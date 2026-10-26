@@ -1,0 +1,276 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  Cpu,
+  FileLock2,
+  FileSearch,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { AgentCouncil } from "@/components/dashboard/AgentCouncil";
+import { CyberCard } from "@/components/CyberCard";
+import { Badge } from "@/components/ui/Badge";
+import { ProjectDossier } from "@/components/ingestion/ProjectDossier";
+import { TelemetryRail } from "@/components/ingestion/TelemetryRail";
+import { UploadConsole, type IngestPhase, type InputMode } from "@/components/ingestion/UploadConsole";
+import {
+  createDefenseProject,
+  DocumentIngestionError,
+  parsePastedText,
+  parseUploadedFile,
+} from "@/lib/pdf-parser";
+import { persistProject } from "@/lib/session";
+import type { DefenseProject, ProjectProfile } from "@/types";
+
+export function IngestionWorkspace() {
+  const router = useRouter();
+  const [phase, setPhase] = useState<IngestPhase>("idle");
+  const [mode, setMode] = useState<InputMode>("upload");
+  const [project, setProject] = useState<DefenseProject | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [parseStage, setParseStage] = useState(0);
+  const [pendingFileName, setPendingFileName] = useState("");
+  const navigationTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    router.prefetch("/studio");
+    return () => {
+      if (navigationTimer.current) {
+        window.clearTimeout(navigationTimer.current);
+      }
+    };
+  }, [router]);
+
+  const ingestFile = async (file: File) => {
+    if (phase === "parsing" || phase === "starting") return;
+    await runIngestion(file.name, () => parseUploadedFile(file));
+  };
+
+  const ingestText = async (text: string) => {
+    if (phase === "parsing" || phase === "starting") return;
+    await runIngestion("raw-brief.txt", () => Promise.resolve(parsePastedText(text)));
+  };
+
+  const runIngestion = async (
+    fileName: string,
+    resolveSource: () => Promise<Awaited<ReturnType<typeof parseUploadedFile>>>,
+  ) => {
+    setPhase("parsing");
+    setError(null);
+    setProject(null);
+    setParseStage(0);
+    setPendingFileName(fileName);
+
+    const startedAt = Date.now();
+    const stageTimer = window.setInterval(() => {
+      setParseStage((current) => Math.min(2, current + 1));
+    }, 380);
+
+    try {
+      const source = await resolveSource();
+      const nextProject = createDefenseProject(source);
+      const elapsed = Date.now() - startedAt;
+
+      if (elapsed < 950) {
+        await wait(950 - elapsed);
+      }
+
+      window.clearInterval(stageTimer);
+      setParseStage(3);
+      await wait(240);
+      setProject(nextProject);
+      setPhase("ready");
+    } catch (caught) {
+      window.clearInterval(stageTimer);
+      setError(
+        caught instanceof DocumentIngestionError
+          ? caught.message
+          : "The ingestion node hit an unexpected fault. Please retry.",
+      );
+      setPhase("idle");
+    }
+  };
+
+  const handleStart = () => {
+    if (!project || phase === "starting") return;
+
+    persistProject(project);
+    setPhase("starting");
+    navigationTimer.current = window.setTimeout(() => {
+      router.push("/studio");
+    }, 820);
+  };
+
+  const handleReset = () => {
+    setProject(null);
+    setPhase("idle");
+    setError(null);
+    setParseStage(0);
+    setPendingFileName("");
+  };
+
+  const handleSaveProfile = (profile: ProjectProfile) => {
+    setProject((current) =>
+      current
+        ? {
+            ...current,
+            profile,
+            updatedAt: new Date().toISOString(),
+          }
+        : current,
+    );
+  };
+
+  return (
+    <>
+      <div className="grid items-start gap-5 xl:grid-cols-12">
+        <div className="xl:col-span-8">
+          {project ? (
+            <ProjectDossier
+              project={project}
+              isStarting={phase === "starting"}
+              onSaveProfile={handleSaveProfile}
+              onReset={handleReset}
+              onStart={handleStart}
+            />
+          ) : (
+            <UploadConsole
+              phase={phase}
+              mode={mode}
+              error={error}
+              parseStage={parseStage}
+              pendingFileName={pendingFileName}
+              onModeChange={setMode}
+              onFile={ingestFile}
+              onText={ingestText}
+              onClearError={() => setError(null)}
+            />
+          )}
+        </div>
+
+        <aside className="space-y-5 xl:col-span-4">
+          <TelemetryRail project={project} phase={phase} />
+
+          <CyberCard className="overflow-hidden">
+            <div className="flex items-center justify-between border-b border-white/[0.055] px-4 py-3.5">
+              <div className="flex items-center gap-2">
+                <Cpu className="h-3.5 w-3.5 text-cyan-300/80" strokeWidth={1.6} />
+                <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
+                  Agent routing
+                </span>
+              </div>
+              <Badge
+                tone={project ? "cyan" : "neutral"}
+                dot
+                pulse={Boolean(project)}
+              >
+                {project ? "Calibrated" : "05 standby"}
+              </Badge>
+            </div>
+            <AgentCouncil dense calibrated={Boolean(project)} />
+            <div className="border-t border-white/[0.05] px-4 py-3">
+              <p className="text-[10px] leading-5 text-slate-600">
+                {project
+                  ? "Each agent is anchored to your indexed dossier. Launch the room to begin interrogation."
+                  : "The council calibrates automatically once a dossier is indexed."}
+              </p>
+            </div>
+          </CyberCard>
+
+          <CyberCard className="p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <FileLock2 className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.6} />
+              <span className="font-mono text-[8.5px] uppercase tracking-[0.2em] text-slate-500">
+                Extraction notes
+              </span>
+            </div>
+            <ul className="space-y-2.5">
+              <Note icon={<FileSearch className="h-3 w-3" />}>
+                Scanned PDFs without a text layer cannot be decoded.
+              </Note>
+              <Note icon={<Sparkles className="h-3 w-3" />}>
+                Labelled sections improve metadata confidence.
+              </Note>
+              <Note icon={<ShieldCheck className="h-3 w-3" />}>
+                Dossiers remain inside this browser session.
+              </Note>
+            </ul>
+          </CyberCard>
+        </aside>
+      </div>
+
+      {phase === "starting" ? (
+        <TransitionOverlay project={project} />
+      ) : null}
+    </>
+  );
+}
+
+function Note({
+  icon,
+  children,
+}: {
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex items-start gap-2.5 text-[10px] leading-5 text-slate-600">
+      <span className="mt-0.5 text-slate-700">{icon}</span>
+      {children}
+    </li>
+  );
+}
+
+function TransitionOverlay({ project }: { project: DefenseProject | null }) {
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center overflow-hidden bg-[#04060b]/92 px-6 backdrop-blur-xl"
+      role="status"
+      aria-live="assertive"
+    >
+      <div className="pointer-events-none absolute inset-0 bg-grid opacity-45 mask-fade" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-24 animate-scan bg-gradient-to-b from-transparent via-cyan-300/[0.08] to-transparent" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[440px] w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-400/[0.045] blur-[90px]" />
+
+      <div className="relative w-full max-w-md animate-fade-up text-center">
+        <div className="relative mx-auto grid h-28 w-28 place-items-center">
+          <span className="absolute inset-0 rounded-full border border-cyan-300/15" />
+          <span className="absolute inset-2 rounded-full border border-dashed border-cyan-300/35 animate-[spin_7s_linear_infinite]" />
+          <span className="absolute inset-5 animate-pulse-ring rounded-full border border-violet-300/30" />
+          <span className="absolute inset-6 rounded-full border border-cyan-300/25 bg-cyan-400/[0.07]" />
+          <ShieldCheck className="relative h-8 w-8 text-cyan-200" strokeWidth={1.4} />
+        </div>
+
+        <p className="mt-7 font-mono text-[9px] uppercase tracking-[0.35em] text-cyan-300/70">
+          Establishing neural uplink
+        </p>
+        <h2 className="mt-3 truncate text-xl font-medium tracking-[-0.025em] text-white">
+          {project?.profile.title ?? "Opening defense room"}
+        </h2>
+        <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
+          Serializing dossier // calibrating agents // mounting room
+        </p>
+
+        <div className="mx-auto mt-7 h-1 w-full max-w-xs overflow-hidden rounded-full bg-white/[0.055]">
+          <div className="h-full w-2/3 animate-shimmer rounded-full bg-[linear-gradient(90deg,rgba(34,211,238,0.35),rgba(167,139,250,0.9),rgba(232,121,249,0.45))] bg-[length:200%_100%]" />
+        </div>
+
+        <div className="mt-7 flex items-center justify-center gap-2 font-mono text-[7.5px] uppercase tracking-[0.2em] text-slate-700">
+          <span className="text-emerald-300/60">Secure handoff</span>
+          <span className="h-1 w-1 rounded-full bg-slate-700" />
+          <span>Session-local</span>
+          <ArrowRight className="h-3 w-3" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function wait(duration: number) {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, duration);
+  });
+}

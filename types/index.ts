@@ -1,0 +1,106 @@
+export type DocumentKind = "pdf" | "markdown" | "text";
+
+export type DocumentSource = "file" | "paste";
+
+export type ProjectStatus = "draft" | "indexed" | "in-defense" | "evaluated";
+
+export type AgentId =
+  | "methodology"
+  | "innovation"
+  | "engineering"
+  | "security"
+  | "business";
+
+export type AgentStatus = "standby" | "calibrating" | "active" | "complete";
+
+export type AgentAccent = "cyan" | "violet" | "magenta" | "emerald" | "amber";
+
+export interface DocumentChunk {
+  id: string;
+  index: number;
+  content: string;
+  tokenEstimate: number;
+}
+
+export interface IngestedDocument {
+  id: string;
+  fileName: string;
+  kind: DocumentKind;
+  source: DocumentSource;
+  mimeType: string;
+  size: number;
+  pageCount: number;
+  wordCount: number;
+  charCount: number;
+  content: string;
+  chunks: DocumentChunk[];
+  ingestedAt: string;
+}
+
+export interface ProjectProfile {
+  title: string;
+  domain: string;
+  techStack: string[];
+  abstract: string;
+  innovations: string[];
+}
+
+export interface ProjectAnalysis {
+  confidence: number;
+  detectedSections: string[];
+  indexedAt: string;
+}
+
+export interface DefenseProject {
+  id: string;
+  status: ProjectStatus;
+  profile: ProjectProfile;
+  document: IngestedDocument;
+  analysis: ProjectAnalysis;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DefenseAgent {
+  id: AgentId;
+  name: string;
+  callsign: string;
+  role: string;
+  description: string;
+  specialty: string;
+  accent: AgentAccent;
+  status: AgentStatus;
+}
+
+export interface EvaluationDimension {
+  id: string;
+  label: string;
+  score: number;
+  weight: number;
+  rationale: string;
+}
+
+export type EvaluationVerdict = "pass" | "conditional" | "revise";
+
+export interface EvaluationReport {
+  id: string;
+  projectId: string;
+  agentId: AgentId;
+  overallScore: number;
+  verdict: EvaluationVerdict;
+  summary: string;
+  strengths: string[];
+  vulnerabilities: string[];
+  recommendations: string[];
+  dimensions: EvaluationDimension[];
+  generatedAt: string;
+}
+
+export interface DefenseSession {
+  id: string;
+  projectId: string;
+  status: "standby" | "live" | "debrief";
+  round: number;
+  agents: DefenseAgent[];
+  startedAt?: string;
+}
