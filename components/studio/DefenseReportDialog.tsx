@@ -1,0 +1,543 @@
+"use client";
+
+import { useEffect } from "react";
+import {
+  CircleAlert,
+  Loader2,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  TrendingUp,
+  TriangleAlert,
+  Wrench,
+  X,
+} from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { ACCENT_STYLES } from "@/lib/agents";
+import {
+  PERSONA_PROFILES,
+  PERSONA_ORDER,
+} from "@/lib/personas";
+import { cn } from "@/lib/utils";
+import type { DefenseReport, EvaluationVerdict } from "@/types";
+import { PERSONA_ICONS } from "./persona-visuals";
+
+export type ReportStatus = "idle" | "loading" | "ready" | "error";
+
+interface DefenseReportDialogProps {
+  open: boolean;
+  status: ReportStatus;
+  report: DefenseReport | null;
+  error: string | null;
+  onClose: () => void;
+  onRetry: () => void;
+}
+
+const VERDICT_META: Record<
+  EvaluationVerdict,
+  { label: string; copy: string; hex: string; tone: "emerald" | "amber" | "magenta" }
+> = {
+  pass: {
+    label: "Pass",
+    copy: "Cleared for defense",
+    hex: "#34d399",
+    tone: "emerald",
+  },
+  conditional: {
+    label: "Conditional",
+    copy: "Cleared with conditions",
+    hex: "#fbbf24",
+    tone: "amber",
+  },
+  revise: {
+    label: "Revise",
+    copy: "Not cleared — rework required",
+    hex: "#e879f9",
+    tone: "magenta",
+  },
+};
+
+const LOADING_STEPS = [
+  "Reading the defense transcript",
+  "Weighing each examiner's line of attack",
+  "Scoring novelty, systems and viability",
+  "Sealing the committee verdict",
+];
+
+function formatTimestamp(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "unknown";
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+export function DefenseReportDialog({
+  open,
+  status,
+  report,
+  error,
+  onClose,
+  onRetry,
+}: DefenseReportDialogProps) {
+  useEffect(() => {
+    if (!open) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-[#02040a]/80 p-3 backdrop-blur-md sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="report-dialog-title"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="relative my-auto w-full max-w-4xl overflow-hidden rounded-xl border border-white/[0.09] bg-[#070c16]/97 shadow-[0_0_60px_-12px_rgba(34,211,238,0.28)]">
+        <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.18]" />
+
+        <div className="relative flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="grid h-7 w-7 place-items-center rounded border border-cyan-400/25 bg-cyan-400/[0.08]">
+              <ShieldCheck className="h-3.5 w-3.5 text-cyan-300" strokeWidth={1.6} />
+            </span>
+            <div className="min-w-0">
+              <p
+                id="report-dialog-title"
+                className="truncate font-mono text-[10px] uppercase tracking-[0.2em] text-slate-300"
+              >
+                Committee verdict
+              </p>
+              <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+                Compiled from the live defense transcript
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {status === "ready" && report ? (
+              <Badge tone={VERDICT_META[report.verdict].tone} dot>
+                {VERDICT_META[report.verdict].label}
+              </Badge>
+            ) : null}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close report"
+              className="grid h-7 w-7 place-items-center rounded border border-white/[0.07] bg-white/[0.02] text-slate-500 transition-colors hover:border-white/15 hover:text-slate-200"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="relative max-h-[calc(100dvh-140px)] overflow-y-auto px-4 py-5 sm:px-6">
+          {status === "loading" ? <CompilingState /> : null}
+
+          {status === "error" ? (
+            <div className="flex flex-col items-center justify-center gap-4 py-14 text-center">
+              <span className="grid h-14 w-14 place-items-center rounded-full border border-fuchsia-400/25 bg-fuchsia-400/[0.07]">
+                <CircleAlert className="h-6 w-6 text-fuchsia-300" strokeWidth={1.5} />
+              </span>
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-fuchsia-200/80">
+                  Compilation failed
+                </p>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">
+                  {error ?? "The report compiler could not seal a verdict."}
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={onRetry}>
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry compilation
+              </Button>
+            </div>
+          ) : null}
+
+          {status === "ready" && report ? (
+            <ReportBody report={report} />
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CompilingState() {
+  return (
+    <div className="flex flex-col items-center justify-center gap-6 py-12 text-center">
+      <div className="relative grid h-20 w-20 place-items-center">
+        <span className="absolute inset-0 rounded-full border border-white/[0.07]" />
+        <span className="absolute inset-1 rounded-full border border-dashed border-cyan-400/25 animate-[spin_9s_linear_infinite]" />
+        <span className="absolute inset-4 rounded-full border border-violet-400/20" />
+        <Loader2 className="h-6 w-6 animate-spin text-cyan-300" strokeWidth={1.5} />
+      </div>
+
+      <div>
+        <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-cyan-200/80">
+          Compiling verdict
+        </p>
+        <p className="mt-2 max-w-sm text-[12px] leading-5 text-slate-500">
+          The panel is replaying the transcript and scoring every unresolved
+          claim. This takes a moment.
+        </p>
+      </div>
+
+      <div className="w-full max-w-sm space-y-2">
+        {LOADING_STEPS.map((step, index) => (
+          <div
+            key={step}
+            className="flex animate-fade-up items-center gap-2.5 rounded border border-white/[0.05] bg-white/[0.015] px-3 py-2"
+            style={{ animationDelay: `${index * 260}ms` }}
+          >
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-300 opacity-50" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-cyan-300" />
+            </span>
+            <span className="font-mono text-[8px] uppercase tracking-[0.15em] text-slate-500">
+              {step}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ReportBody({ report }: { report: DefenseReport }) {
+  const verdict = VERDICT_META[report.verdict];
+
+  return (
+    <div className="space-y-5">
+      <section className="flex flex-col gap-5 rounded-lg border border-white/[0.07] bg-white/[0.015] p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
+        <ScoreDial score={report.overallScore} hex={verdict.hex} />
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={verdict.tone} dot>
+              {verdict.label}
+            </Badge>
+            <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
+              {verdict.copy}
+            </span>
+          </div>
+          <h2 className="mt-3 text-balance text-xl font-semibold leading-snug tracking-[-0.025em] text-white sm:text-[1.35rem]">
+            {report.headline}
+          </h2>
+          <p className="mt-2 text-[12.5px] leading-6 text-slate-400">
+            {report.summary}
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <SectionLabel icon={Target} label="Examiner scores" />
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+          {PERSONA_ORDER.map((agentId) => {
+            const examiner = report.examiners.find(
+              (item) => item.agentId === agentId,
+            );
+            const persona = PERSONA_PROFILES[agentId];
+            const accent = ACCENT_STYLES[persona.accent];
+            const Icon = PERSONA_ICONS[agentId];
+            const score = examiner?.score ?? 0;
+            const examinerVerdict = VERDICT_META[examiner?.verdict ?? "revise"];
+
+            return (
+              <div
+                key={agentId}
+                className="rounded-lg border border-white/[0.06] bg-white/[0.015] p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        "grid h-7 w-7 place-items-center rounded border",
+                        accent.border,
+                        accent.bg,
+                      )}
+                    >
+                      <Icon
+                        className={cn("h-3.5 w-3.5", accent.text)}
+                        strokeWidth={1.5}
+                      />
+                    </span>
+                    <span
+                      className={cn(
+                        "font-mono text-[8px] font-semibold uppercase tracking-[0.18em]",
+                        accent.text,
+                      )}
+                    >
+                      {persona.callsign}
+                    </span>
+                  </div>
+                  <span
+                    className="font-mono text-[15px] font-semibold tabular-nums"
+                    style={{ color: examinerVerdict.hex }}
+                  >
+                    {score}
+                  </span>
+                </div>
+
+                <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-white/[0.06]">
+                  <span
+                    className="block h-full rounded-full transition-[width] duration-700"
+                    style={{
+                      width: `${Math.max(2, score)}%`,
+                      background: `linear-gradient(90deg, ${examinerVerdict.hex}88, ${examinerVerdict.hex})`,
+                    }}
+                  />
+                </div>
+
+                <p className="mt-2.5 text-[10.5px] leading-[1.6] text-slate-500">
+                  {examiner?.comment ?? "No examiner statement recorded."}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {report.dimensions.length > 0 ? (
+        <section>
+          <SectionLabel icon={TrendingUp} label="Scored dimensions" />
+          <div className="mt-3 space-y-2.5">
+            {report.dimensions.map((dimension) => (
+              <div key={dimension.id}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="truncate text-[11.5px] font-medium text-slate-300">
+                    {dimension.label}
+                  </span>
+                  <span className="shrink-0 font-mono text-[9px] tabular-nums text-slate-500">
+                    {dimension.score}
+                    <span className="ml-1 text-slate-700">
+                      · {Math.round(dimension.weight * 100)}%
+                    </span>
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/[0.05]">
+                  <span
+                    className="block h-full rounded-full bg-gradient-to-r from-cyan-400/50 via-cyan-300 to-cyan-200 transition-[width] duration-700"
+                    style={{ width: `${Math.max(2, dimension.score)}%` }}
+                  />
+                </div>
+                {dimension.rationale ? (
+                  <p className="mt-1 text-[10px] leading-[1.55] text-slate-600">
+                    {dimension.rationale}
+                  </p>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <ReportList
+          icon={Sparkles}
+          title="Verified strengths"
+          tone="emerald"
+          items={report.strengths}
+          empty="The panel recorded no evidence-backed strengths."
+        />
+        <ReportList
+          icon={TriangleAlert}
+          title="Open vulnerabilities"
+          tone="fuchsia"
+          items={report.vulnerabilities}
+          empty="No unresolved vulnerabilities were logged."
+        />
+      </div>
+
+      <ReportList
+        icon={Wrench}
+        title="Next actions"
+        tone="cyan"
+        items={report.recommendations}
+        empty="No corrective actions were requested."
+        ordered
+      />
+
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.055] pt-4 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-700">
+        <span className="flex items-center gap-3">
+          <span>{report.rounds} rounds</span>
+          <span className="h-1 w-1 rounded-full bg-slate-800" />
+          <span>{report.model}</span>
+        </span>
+        <span>{formatTimestamp(report.generatedAt)}</span>
+      </footer>
+    </div>
+  );
+}
+
+function SectionLabel({
+  icon: Icon,
+  label,
+}: {
+  icon: typeof Target;
+  label: string;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <Icon className="h-3 w-3 text-cyan-300/60" strokeWidth={1.6} />
+      <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">
+        {label}
+      </span>
+      <span className="h-px flex-1 bg-gradient-to-r from-white/[0.08] to-transparent" />
+    </div>
+  );
+}
+
+const LIST_TONES = {
+  emerald: {
+    border: "border-emerald-400/15",
+    bg: "bg-emerald-400/[0.035]",
+    text: "text-emerald-300/80",
+    marker: "bg-emerald-300",
+  },
+  fuchsia: {
+    border: "border-fuchsia-400/15",
+    bg: "bg-fuchsia-400/[0.035]",
+    text: "text-fuchsia-300/80",
+    marker: "bg-fuchsia-300",
+  },
+  cyan: {
+    border: "border-cyan-400/15",
+    bg: "bg-cyan-400/[0.035]",
+    text: "text-cyan-300/80",
+    marker: "bg-cyan-300",
+  },
+} as const;
+
+function ReportList({
+  icon: Icon,
+  title,
+  tone,
+  items,
+  empty,
+  ordered = false,
+}: {
+  icon: typeof Sparkles;
+  title: string;
+  tone: keyof typeof LIST_TONES;
+  items: string[];
+  empty: string;
+  ordered?: boolean;
+}) {
+  const styles = LIST_TONES[tone];
+
+  return (
+    <section className={cn("rounded-lg border p-3.5", styles.border, styles.bg)}>
+      <div className="flex items-center gap-2">
+        <Icon className={cn("h-3.5 w-3.5", styles.text)} strokeWidth={1.6} />
+        <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-400">
+          {title}
+        </span>
+        <span className="ml-auto font-mono text-[8px] tabular-nums text-slate-600">
+          {items.length}
+        </span>
+      </div>
+
+      {items.length === 0 ? (
+        <p className="mt-2.5 text-[10.5px] leading-[1.6] text-slate-600">
+          {empty}
+        </p>
+      ) : (
+        <ul className="mt-2.5 space-y-2">
+          {items.map((item, index) => (
+            <li key={`${title}-${index}`} className="flex gap-2">
+              {ordered ? (
+                <span
+                  className={cn(
+                    "mt-[3px] grid h-3.5 w-3.5 shrink-0 place-items-center rounded-sm font-mono text-[8px] leading-none text-[#04060b]",
+                    styles.marker,
+                  )}
+                >
+                  {index + 1}
+                </span>
+              ) : (
+                <span
+                  className={cn(
+                    "mt-[7px] h-1 w-1 shrink-0 rounded-full",
+                    styles.marker,
+                  )}
+                />
+              )}
+              <span className="text-[10.5px] leading-[1.6] text-slate-400">
+                {item}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ScoreDial({ score, hex }: { score: number; hex: string }) {
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - Math.max(0, Math.min(100, score)) / 100);
+
+  return (
+    <div className="relative mx-auto grid h-[112px] w-[112px] shrink-0 place-items-center sm:mx-0">
+      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+        <circle
+          cx="50"
+          cy="50"
+          r={radius}
+          fill="none"
+          stroke="rgba(148,163,184,0.12)"
+          strokeWidth="6"
+        />
+        <circle
+          cx="50"
+          cy="50"
+          r={radius}
+          fill="none"
+          stroke={hex}
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          style={{
+            transition: "stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1)",
+            filter: `drop-shadow(0 0 6px ${hex}66)`,
+          }}
+        />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center">
+        <div>
+          <p
+            className="font-mono text-[2rem] font-semibold leading-none tabular-nums"
+            style={{ color: hex }}
+          >
+            {score}
+          </p>
+          <p className="mt-1 font-mono text-[7.5px] uppercase tracking-[0.18em] text-slate-600">
+            / 100
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

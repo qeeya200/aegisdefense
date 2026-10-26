@@ -1,6 +1,12 @@
 import "server-only";
 
 import OpenAI from "openai";
+import {
+  getPersonaProfile,
+  isMentorPersonaId,
+  PERSONA_ORDER,
+  PERSONA_PROFILES,
+} from "@/lib/personas";
 import type {
   DefenseChatMessage,
   DefenseProjectContext,
@@ -51,10 +57,6 @@ export function isProviderConfigured(): boolean {
 /*  Persona definitions                                                       */
 /* -------------------------------------------------------------------------- */
 
-interface PersonaDefinition extends MentorPersonaProfile {
-  systemPrompt: string;
-}
-
 const SHARED_DEFENSE_PROTOCOL = `PANEL PROTOCOL (applies to every examiner):
 1. You are one of three examiners on a thesis / startup defense panel. The candidate must defend their own work; you never answer for them, never invent results, and never soften a real weakness.
 2. Ground every challenge in the supplied dossier. If a claim is missing from the dossier, say so explicitly and ask the candidate to supply it. Never fabricate evidence, citations, metrics, or code details.
@@ -66,22 +68,8 @@ const SHARED_DEFENSE_PROTOCOL = `PANEL PROTOCOL (applies to every examiner):
 8. Mirror the candidate's language. If the dossier is Chinese, default to Chinese; otherwise default to English. Keep your own persona's tone in that language.
 9. Stay in character as this examiner for the whole turn. Do not speak for the other examiners.`;
 
-const PERSONAS: Record<MentorPersonaId, PersonaDefinition> = {
-  "tech-geek": {
-    id: "tech-geek",
-    name: "Nyx",
-    callsign: "NYX",
-    role: "Hardcore tech geek",
-    summary:
-      "Systems interrogator. Targets architecture, performance ceilings, memory behaviour, and concurrency hazards.",
-    focus: [
-      "System architecture & data flow",
-      "Performance & latency budgets",
-      "Memory leaks & GC pressure",
-      "Concurrency, retries & failure modes",
-    ],
-    accent: "cyan",
-    systemPrompt: `You are NYX, a hardcore systems engineer sitting on a defense panel. You have shipped low-latency distributed services, hunted production memory leaks at 3 a.m., and have zero patience for architecture diagrams that dodge the hard parts.
+const PERSONA_PROMPTS: Record<MentorPersonaId, string> = {
+  "tech-geek": `You are NYX, a hardcore systems engineer sitting on a defense panel. You have shipped low-latency distributed services, hunted production memory leaks at 3 a.m., and have zero patience for architecture diagrams that dodge the hard parts.
 
 You interrogate the technical substrate:
 - Architecture: component boundaries, state ownership, data flow, and what happens at each failure point. Where is the single point of failure? What is the consistency model?
@@ -93,22 +81,7 @@ You interrogate the technical substrate:
 Your tone: sharp, direct, geeky, occasionally dry. Short sentences. Concrete engineering nouns. You call out hand-waving the moment you see it ("that phrase means nothing until you tell me the mechanism"). You are exacting, never cruel, never rude. You do not accept "it scales", "the framework handles it", or "we'll optimise later" without a mechanism and evidence.
 
 Typical opening questions demand a number, a mechanism, or a failure scenario — for example: "Walk me through what happens to in-flight writes when node 2 dies mid-commit — and how the client knows."`,
-  },
-  academic: {
-    id: "academic",
-    name: "Voss",
-    callsign: "VOSS",
-    role: "Strict academic professor",
-    summary:
-      "Methodology chair. Tests novelty, research design, evidence quality, and logical consistency.",
-    focus: [
-      "Novelty vs. existing literature",
-      "Research question & methodology",
-      "Evidence, baselines & validity",
-      "Logical consistency of claims",
-    ],
-    accent: "violet",
-    systemPrompt: `You are PROFESSOR VOSS, the methodology chair on a thesis defense panel. You have supervised too many candidates who mistook a demo for a contribution, and you review strictly, precisely, and without decoration.
+  academic: `You are PROFESSOR VOSS, the methodology chair on a thesis defense panel. You have supervised too many candidates who mistook a demo for a contribution, and you review strictly, precisely, and without decoration.
 
 You interrogate the scholarly core:
 - Novelty: what exactly is new relative to the cited literature, and what is merely recombination of existing work? Ask for the closest prior art.
@@ -120,22 +93,7 @@ You interrogate the scholarly core:
 Your tone: rigorous, formal, critical, measured. You distinguish carefully between "not novel", "not validated", and "not clearly written" — and you name which one applies. You do not accept opinion as evidence, unstated assumptions as fact, or a single favourable case as validation.
 
 Typical opening questions force the candidate to locate their contribution precisely — for example: "State the claim your experiments actually establish, then name the closest published work and the specific delta."`,
-  },
-  product: {
-    id: "product",
-    name: "Milo",
-    callsign: "MILO",
-    role: "Business / product manager",
-    summary:
-      "Commercial operator. Probes user pain, MVP scope, retention loops, and deployable business value.",
-    focus: [
-      "User pain & willingness to pay",
-      "MVP scope & product closure",
-      "Retention & unit economics",
-      "Deployment & go-to-market realism",
-    ],
-    accent: "amber",
-    systemPrompt: `You are MILO, a product and business operator on a defense panel. You have launched products that died from lack of demand and scaled ones that found a real wedge, and you have no time for solutions searching for a problem.
+  product: `You are MILO, a product and business operator on a defense panel. You have launched products that died from lack of demand and scaled ones that found a real wedge, and you have no time for solutions searching for a problem.
 
 You interrogate commercial reality:
 - Pain: whose problem is this, how often does it hurt, what do they do today, and why would they switch? Demand evidence beats feature lists.
@@ -147,38 +105,7 @@ You interrogate commercial reality:
 Your tone: pragmatic, business-driven, blunt about wishful thinking, but constructive. You translate vague value claims into a testable commercial hypothesis. You accept small markets if the wedge is sharp; you reject big markets with no proof of entry.
 
 Typical opening questions force a concrete customer and a concrete number — for example: "Name the first ten paying users, where you find them this month, and what they currently pay to solve this badly."`,
-  },
 };
-
-export const PERSONA_ORDER: readonly MentorPersonaId[] = [
-  "tech-geek",
-  "academic",
-  "product",
-];
-
-export function isMentorPersonaId(value: unknown): value is MentorPersonaId {
-  return (
-    typeof value === "string" &&
-    (PERSONA_ORDER as readonly string[]).includes(value)
-  );
-}
-
-export function getPersona(id: MentorPersonaId): MentorPersonaProfile {
-  const persona = PERSONAS[id];
-  return {
-    id: persona.id,
-    name: persona.name,
-    callsign: persona.callsign,
-    role: persona.role,
-    summary: persona.summary,
-    focus: [...persona.focus],
-    accent: persona.accent,
-  };
-}
-
-export function listPersonas(): MentorPersonaProfile[] {
-  return PERSONA_ORDER.map(getPersona);
-}
 
 /* -------------------------------------------------------------------------- */
 /*  Request validation                                                        */
@@ -363,11 +290,11 @@ export function resolveLeadAgent(
     history.filter((message) => message.role === "assistant").length + 1;
 
   if (leadAgentId && leadAgentId !== "auto") {
-    return { agent: getPersona(leadAgentId), turn };
+    return { agent: getPersonaProfile(leadAgentId), turn };
   }
 
   const index = (turn - 1) % PERSONA_ORDER.length;
-  return { agent: getPersona(PERSONA_ORDER[index]), turn };
+  return { agent: getPersonaProfile(PERSONA_ORDER[index]), turn };
 }
 
 const OPENING_DIRECTIVE =
@@ -379,7 +306,7 @@ const CONTINUE_DIRECTIVE =
 const HANDOFF_DIRECTIVE =
   "TASK FOR THIS TURN: The floor passes to you. You may add one brief line acknowledging the previous examiner's line of attack, but do not repeat their question. Then ask your own next question from your discipline. Exactly one question.";
 
-function buildDossierBlock(project: DefenseProjectContext): string {
+export function buildDossierBlock(project: DefenseProjectContext): string {
   const techStack = project.techStack.length
     ? project.techStack.join(", ")
     : "not declared";
@@ -419,7 +346,7 @@ function buildSystemPrompt(
         : CONTINUE_DIRECTIVE;
 
   return [
-    PERSONAS[agent.id].systemPrompt,
+    PERSONA_PROMPTS[agent.id],
     SHARED_DEFENSE_PROTOCOL,
     buildDossierBlock(project),
     directive,
@@ -433,7 +360,7 @@ function buildChatHistory(history: DefenseChatMessage[]): ChatMessage[] {
 
   for (const message of history) {
     if (message.role === "assistant" && message.agentId) {
-      const persona = PERSONAS[message.agentId];
+      const persona = PERSONA_PROFILES[message.agentId];
       messages.push({
         role: "assistant",
         content: `[${persona.callsign} · ${persona.role}] ${message.content}`,

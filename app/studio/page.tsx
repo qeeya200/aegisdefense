@@ -14,13 +14,13 @@ export default function StudioPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Simulation room // phase 02 staging"
-        title="Five minds. One dossier. Nowhere to hide."
-        description="The council is calibrated to your evidence. This is the staging state of the multi-agent defense room; the live interrogation runtime connects here next."
+        eyebrow="Simulation room // live interrogation"
+        title="Three minds. One dossier. Nowhere to hide."
+        description="The panel is armed and streaming. Each examiner takes the floor, extracts the weakest claim in your dossier, and asks one question that cannot be answered with adjectives."
         actions={
           <>
-            <Badge tone="amber" dot pulse>
-              Room standby
+            <Badge tone="emerald" dot pulse>
+              Uplink live
             </Badge>
             <Link
               href="/upload"

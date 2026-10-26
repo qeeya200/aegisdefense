@@ -145,3 +145,49 @@ export interface MentorPersonaProfile {
   focus: string[];
   accent: AgentAccent;
 }
+
+export interface DefenseRoomMessage {
+  id: string;
+  role: DefenseChatRole;
+  content: string;
+  agentId?: MentorPersonaId;
+  streaming?: boolean;
+  failed?: boolean;
+}
+
+export type DefenseRoomPhase =
+  | "staged"
+  | "thinking"
+  | "streaming"
+  | "awaiting"
+  | "error";
+
+export interface DefenseReportExaminer {
+  agentId: MentorPersonaId;
+  score: number;
+  verdict: EvaluationVerdict;
+  comment: string;
+}
+
+export interface DefenseReportDimension {
+  id: string;
+  label: string;
+  score: number;
+  weight: number;
+  rationale: string;
+}
+
+export interface DefenseReport {
+  headline: string;
+  summary: string;
+  overallScore: number;
+  verdict: EvaluationVerdict;
+  examiners: DefenseReportExaminer[];
+  dimensions: DefenseReportDimension[];
+  strengths: string[];
+  vulnerabilities: string[];
+  recommendations: string[];
+  rounds: number;
+  model: string;
+  generatedAt: string;
+}

@@ -1,73 +1,433 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  ChevronRight,
+  FileBarChart2,
   FileText,
-  Layers,
+  Loader2,
   LockKeyhole,
   Radio,
-  ShieldCheck,
-  Sparkles,
+  RotateCcw,
   Terminal,
-  Users,
 } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
-import { ACCENT_STYLES, AGENT_ICONS, DEFENSE_AGENTS } from "@/lib/agents";
+import { consumeDefenseStream, DefenseStreamError } from "@/lib/defense-stream";
+import {
+  getPersonaProfile,
+  nextPersonaId,
+} from "@/lib/personas";
 import { loadProject } from "@/lib/session";
-import { cn, formatNumber } from "@/lib/utils";
-import type { DefenseProject } from "@/types";
+import { createId } from "@/lib/utils";
+import type {
+  DefenseChatMessage,
+  DefenseProject,
+  DefenseProjectContext,
+  DefenseReport,
+  DefenseRoomMessage,
+  DefenseRoomPhase,
+  LeadAgentSelection,
+  MentorPersonaId,
+  MentorPersonaProfile,
+} from "@/types";
+import { DefenseComposer } from "./DefenseComposer";
+import {
+  DefenseReportDialog,
+  type ReportStatus,
+} from "./DefenseReportDialog";
+import { DefenseTranscript } from "./DefenseTranscript";
+import { DossierRail } from "./DossierRail";
+import { PersonaPanel } from "./PersonaPanel";
 
-const NODE_POSITIONS = [
-  { x: 50, y: 7 },
-  { x: 87, y: 32 },
-  { x: 68, y: 88 },
-  { x: 32, y: 88 },
-  { x: 13, y: 32 },
-];
+const STATUS_BADGES: Record<
+  DefenseRoomPhase,
+  { tone: "neutral" | "amber" | "emerald" | "cyan" | "magenta"; label: string; pulse: boolean }
+> = {
+  staged: { tone: "neutral", label: "Session staged", pulse: false },
+  thinking: { tone: "amber", label: "Formulating", pulse: true },
+  streaming: { tone: "emerald", label: "Transmitting", pulse: true },
+  awaiting: { tone: "cyan", label: "Awaiting reply", pulse: false },
+  error: { tone: "magenta", label: "Link unstable", pulse: true },
+};
 
-const ROUNDS = [
-  {
-    code: "R01",
-    title: "Claim architecture",
-    description: "Framing, novelty, and what the project actually promises.",
-  },
-  {
-    code: "R02",
-    title: "Method stress test",
-    description: "Baselines, evidence quality, and validity boundaries.",
-  },
-  {
-    code: "R03",
-    title: "Systems under fire",
-    description: "Architecture, security, scale, and failure behavior.",
-  },
-  {
-    code: "R04",
-    title: "Defense debrief",
-    description: "Consolidated scorecard, vulnerability map, and next actions.",
-  },
-];
+function toProjectContext(project: DefenseProject): DefenseProjectContext {
+  return {
+    title: project.profile.title,
+    domain: project.profile.domain,
+    abstract: project.profile.abstract,
+    techStack: project.profile.techStack,
+    innovations: project.profile.innovations,
+    documentExcerpt: project.document.content.slice(0, 9_000),
+  };
+}
+
+function toChatHistory(items: DefenseRoomMessage[]): DefenseChatMessage[] {
+  return items
+    .filter((message) => message.content.trim().length > 0 && !message.failed)
+    .map((message) => {
+      const entry: DefenseChatMessage = {
+        role: message.role,
+        content: message.content,
+      };
+      if (message.agentId) entry.agentId = message.agentId;
+      return entry;
+    });
+}
+
+async function readReportFailure(response: Response): Promise<string> {
+  try {
+    const payload: unknown = await response.json();
+    if (
+      typeof payload === "object" &&
+      payload !== null &&
+      "error" in payload &&
+      typeof (payload as { error?: unknown }).error === "object" &&
+      (payload as { error?: { message?: unknown } }).error !== null
+    ) {
+      const message = (payload as { error?: { message?: unknown } }).error
+        ?.message;
+      if (typeof message === "string" && message.trim()) return message;
+    }
+  } catch {
+    // The compiler answered without structured JSON; use the fallback below.
+  }
+  return "The report compiler could not seal a verdict. Retry the compilation.";
+}
 
 export function DefenseRoom() {
   const [project, setProject] = useState<DefenseProject | null | undefined>(
     undefined,
   );
+  const [messages, setMessages] = useState<DefenseRoomMessage[]>([]);
+  const [phase, setPhase] = useState<DefenseRoomPhase>("staged");
+  const [activeAgent, setActiveAgent] =
+    useState<MentorPersonaProfile | null>(null);
+  const [leadSelection, setLeadSelection] =
+    useState<LeadAgentSelection>("auto");
+  const [turn, setTurn] = useState(1);
+  const [model, setModel] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportStatus, setReportStatus] = useState<ReportStatus>("idle");
+  const [report, setReport] = useState<DefenseReport | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
+
+  const messagesRef = useRef<DefenseRoomMessage[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
+  const reportAbortRef = useRef<AbortController | null>(null);
+  const runIdRef = useRef(0);
+  const lastHistoryRef = useRef<DefenseChatMessage[]>([]);
 
   useEffect(() => {
     setProject(loadProject());
+    return () => {
+      runIdRef.current += 1;
+      abortRef.current?.abort();
+      reportAbortRef.current?.abort();
+    };
   }, []);
+
+  const commitMessages = useCallback(
+    (updater: (previous: DefenseRoomMessage[]) => DefenseRoomMessage[]) => {
+      setMessages((previous) => {
+        const next = updater(previous);
+        messagesRef.current = next;
+        return next;
+      });
+    },
+    [],
+  );
+
+  const busy = phase === "thinking" || phase === "streaming";
+
+  const runTurn = useCallback(
+    async (history: DefenseChatMessage[]) => {
+      if (!project || abortRef.current) return;
+
+      const controller = new AbortController();
+      const runId = ++runIdRef.current;
+      const isCurrent = () => runIdRef.current === runId;
+
+      abortRef.current = controller;
+      lastHistoryRef.current = history;
+      setError(null);
+      setPhase("thinking");
+
+      const assistantTurns = history.filter(
+        (message) => message.role === "assistant",
+      ).length;
+      const expectedAgent =
+        leadSelection === "auto"
+          ? getPersonaProfile(nextPersonaId(assistantTurns))
+          : getPersonaProfile(leadSelection);
+
+      setActiveAgent(expectedAgent);
+      setTurn(assistantTurns + 1);
+
+      const context = toProjectContext(project);
+
+      let agentForTurn = expectedAgent;
+      let streamingId: string | null = null;
+      let failedLocally = false;
+      let doneReceived = false;
+
+      const markStreamingState = (patch: Partial<DefenseRoomMessage>) => {
+        if (!streamingId) return;
+        const id = streamingId;
+        commitMessages((previous) =>
+          previous.map((message) =>
+            message.id === id ? { ...message, ...patch } : message,
+          ),
+        );
+      };
+
+      try {
+        const response = await fetch("/api/defense", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            project: context,
+            messages: history,
+            leadAgentId: leadSelection,
+          }),
+          signal: controller.signal,
+        });
+
+        await consumeDefenseStream(response, (event) => {
+          if (!isCurrent()) return;
+
+          if (event.type === "meta") {
+            agentForTurn = event.agent;
+            setActiveAgent(event.agent);
+            setModel(event.model);
+            setTurn(event.turn);
+            return;
+          }
+
+          if (event.type === "delta") {
+            if (!streamingId) {
+              const id = createId("msg");
+              streamingId = id;
+              const agentId = agentForTurn.id;
+              commitMessages((previous) => [
+                ...previous,
+                {
+                  id,
+                  role: "assistant",
+                  agentId,
+                  content: event.text,
+                  streaming: true,
+                },
+              ]);
+            } else {
+              const id = streamingId;
+              commitMessages((previous) =>
+                previous.map((message) =>
+                  message.id === id
+                    ? { ...message, content: message.content + event.text }
+                    : message,
+                ),
+              );
+            }
+            setPhase("streaming");
+            return;
+          }
+
+          if (event.type === "done") {
+            doneReceived = true;
+            markStreamingState({ streaming: false });
+            setPhase("awaiting");
+            return;
+          }
+
+          if (event.type === "error") {
+            failedLocally = true;
+            setError(event.message);
+            setPhase("error");
+            markStreamingState({ streaming: false, failed: true });
+            controller.abort();
+          }
+        });
+
+        if (!isCurrent()) return;
+
+        if (!doneReceived && !failedLocally) {
+          markStreamingState({ streaming: false });
+          setPhase("awaiting");
+        }
+      } catch (caught) {
+        if (!isCurrent()) return;
+
+        if (controller.signal.aborted) {
+          if (!failedLocally) {
+            markStreamingState({ streaming: false });
+            setPhase("awaiting");
+          }
+          return;
+        }
+
+        setError(
+          caught instanceof DefenseStreamError
+            ? caught.message
+            : "The defense uplink is unreachable. Check the channel and retry.",
+        );
+        setPhase("error");
+        markStreamingState({ streaming: false, failed: true });
+      } finally {
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+        }
+      }
+    },
+    [project, leadSelection, commitMessages],
+  );
+
+  const invalidateReport = useCallback(() => {
+    reportAbortRef.current?.abort();
+    reportAbortRef.current = null;
+    setReportOpen(false);
+    setReportStatus("idle");
+    setReport(null);
+    setReportError(null);
+  }, []);
+
+  const handleGenerateReport = useCallback(async () => {
+    if (!project || reportAbortRef.current) return;
+
+    const history = toChatHistory(messagesRef.current);
+    if (!history.some((message) => message.role === "assistant")) return;
+
+    const controller = new AbortController();
+    reportAbortRef.current = controller;
+
+    setReportOpen(true);
+    setReportStatus("loading");
+    setReportError(null);
+
+    try {
+      const response = await fetch("/api/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project: toProjectContext(project),
+          messages: history,
+          leadAgentId: "auto",
+        }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        throw new Error(await readReportFailure(response));
+      }
+
+      const payload: unknown = await response.json();
+      const nextReport =
+        typeof payload === "object" && payload !== null && "report" in payload
+          ? (payload as { report?: unknown }).report
+          : null;
+
+      if (!nextReport || typeof nextReport !== "object") {
+        throw new Error(
+          "The report compiler returned an empty verdict. Retry the compilation.",
+        );
+      }
+
+      if (controller.signal.aborted) return;
+
+      setReport(nextReport as DefenseReport);
+      setReportStatus("ready");
+    } catch (caught) {
+      if (controller.signal.aborted) return;
+
+      setReportError(
+        caught instanceof Error
+          ? caught.message
+          : "The report compiler could not seal a verdict. Retry the compilation.",
+      );
+      setReportStatus("error");
+    } finally {
+      if (reportAbortRef.current === controller) {
+        reportAbortRef.current = null;
+      }
+    }
+  }, [project]);
+
+  const handleOpenReport = () => {
+    if (reportStatus === "ready" && report) {
+      setReportOpen(true);
+      return;
+    }
+    void handleGenerateReport();
+  };
+
+  const handleCloseReport = () => {
+    setReportOpen(false);
+    if (reportStatus === "loading" || reportStatus === "error") {
+      reportAbortRef.current?.abort();
+      reportAbortRef.current = null;
+      setReportStatus("idle");
+      setReportError(null);
+    }
+  };
+
+  const handleOpen = () => {
+    if (project && !busy) void runTurn([]);
+  };
+
+  const handleSend = () => {
+    const text = draft.trim();
+    if (!text || !project || busy) return;
+
+    if (reportStatus !== "idle") invalidateReport();
+
+    const userMessage: DefenseRoomMessage = {
+      id: createId("msg"),
+      role: "user",
+      content: text,
+    };
+    const next = [...messagesRef.current, userMessage];
+
+    commitMessages(() => next);
+    setDraft("");
+    void runTurn(toChatHistory(next));
+  };
+
+  const handleStop = () => {
+    abortRef.current?.abort();
+  };
+
+  const handleRetry = () => {
+    if (!project || busy) return;
+    if (reportStatus !== "idle") invalidateReport();
+    void runTurn(lastHistoryRef.current);
+  };
+
+  const handleReset = () => {
+    runIdRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    invalidateReport();
+    messagesRef.current = [];
+    lastHistoryRef.current = [];
+    setMessages([]);
+    setPhase("staged");
+    setActiveAgent(null);
+    setTurn(1);
+    setModel(null);
+    setError(null);
+    setDraft("");
+  };
 
   if (project === undefined) {
     return (
       <div className="grid gap-5 xl:grid-cols-12">
-        <CyberCard className="h-[560px] animate-pulse xl:col-span-8" />
+        <CyberCard className="h-[640px] animate-pulse xl:col-span-8" />
         <div className="space-y-5 xl:col-span-4">
-          <CyberCard className="h-[300px] animate-pulse" />
+          <CyberCard className="h-[420px] animate-pulse" />
           <CyberCard className="h-[240px] animate-pulse" />
         </div>
       </div>
@@ -78,6 +438,32 @@ export function DefenseRoom() {
     return <EmptyRoom />;
   }
 
+  const completedTurns = messages.filter(
+    (message) => message.role === "assistant" && !message.streaming,
+  ).length;
+  const nextLeadId: MentorPersonaId =
+    leadSelection === "auto" ? nextPersonaId(completedTurns) : leadSelection;
+  const openingAgent = getPersonaProfile(
+    leadSelection === "auto" ? nextPersonaId(0) : leadSelection,
+  );
+  const status = STATUS_BADGES[phase];
+  const canGenerateReport =
+    !busy &&
+    reportStatus !== "loading" &&
+    messages.some(
+      (message) =>
+        message.role === "assistant" &&
+        !message.streaming &&
+        !message.failed &&
+        message.content.trim().length > 0,
+    );
+  const reportLabel =
+    reportStatus === "loading"
+      ? "Compiling"
+      : reportStatus === "ready"
+        ? "Report ready"
+        : "Generate report";
+
   return (
     <div className="space-y-5">
       <div className="grid gap-5 xl:grid-cols-12">
@@ -85,366 +471,119 @@ export function DefenseRoom() {
           accent="cyan"
           bracket
           scan
-          className="overflow-hidden xl:col-span-8"
+          className="flex h-[calc(100dvh-230px)] min-h-[620px] flex-col overflow-hidden xl:col-span-8"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.055] bg-white/[0.012] px-4 py-3 md:px-5">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-rose-400/70" />
                 <span className="h-2 w-2 rounded-full bg-amber-300/70" />
                 <span className="h-2 w-2 rounded-full bg-emerald-300/70" />
               </div>
-              <span className="h-4 w-px bg-white/[0.08]" />
-              <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">
-                Defense chamber <span className="text-slate-700">{"//"}</span>{" "}
-                <span className="text-slate-400">room_01</span>
-              </span>
-            </div>
-            <Badge tone="emerald" dot>
-              Session staged
-            </Badge>
-          </div>
-
-          <div className="relative min-h-[500px] overflow-hidden p-5 md:p-7">
-            <div className="pointer-events-none absolute inset-0 bg-grid opacity-35 mask-fade" />
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-24 animate-scan bg-gradient-to-b from-transparent via-cyan-300/[0.06] to-transparent" />
-            <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-400/[0.04] blur-3xl" />
-
-            <div className="relative mx-auto aspect-square w-full max-w-[540px]">
-              <svg
-                viewBox="0 0 500 500"
-                className="absolute inset-0 h-full w-full"
-                aria-hidden="true"
-              >
-                <circle
-                  cx="250"
-                  cy="250"
-                  r="225"
-                  fill="none"
-                  stroke="rgba(148,163,184,0.08)"
-                  strokeDasharray="2 8"
-                />
-                <circle
-                  cx="250"
-                  cy="250"
-                  r="184"
-                  fill="none"
-                  stroke="rgba(34,211,238,0.12)"
-                />
-                <circle
-                  cx="250"
-                  cy="250"
-                  r="118"
-                  fill="none"
-                  stroke="rgba(139,92,246,0.12)"
-                  strokeDasharray="3 6"
-                />
-                <circle
-                  cx="250"
-                  cy="250"
-                  r="62"
-                  fill="rgba(34,211,238,0.025)"
-                  stroke="rgba(34,211,238,0.18)"
-                />
-                <polygon
-                  points="250,35 435,160 340,440 160,440 65,160"
-                  fill="none"
-                  stroke="rgba(34,211,238,0.10)"
-                  strokeDasharray="3 7"
-                />
-                {NODE_POSITIONS.map((position, index) => (
-                  <line
-                    key={index}
-                    x1="250"
-                    y1="250"
-                    x2={(position.x / 100) * 500}
-                    y2={(position.y / 100) * 500}
-                    stroke="rgba(167,139,250,0.11)"
-                    strokeDasharray="2 7"
-                  />
-                ))}
-                <g
-                  className="animate-[spin_40s_linear_infinite]"
-                  style={{ transformOrigin: "250px 250px" }}
-                >
-                  <circle
-                    cx="250"
-                    cy="250"
-                    r="225"
-                    fill="none"
-                    stroke="rgba(34,211,238,0.28)"
-                    strokeWidth="1"
-                    strokeDasharray="1 16 42 10"
-                  />
-                </g>
-              </svg>
-
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                <div className="relative grid h-24 w-24 place-items-center">
-                  <span className="absolute inset-0 animate-pulse-ring rounded-full border border-cyan-300/35" />
-                  <span className="absolute inset-0 rounded-full border border-dashed border-cyan-300/20 animate-[spin_18s_linear_infinite]" />
-                  <span className="absolute inset-3 rotate-45 rounded-xl border border-cyan-300/30 bg-[#07101b]/90 shadow-[0_0_40px_-8px_rgba(34,211,238,0.55)]" />
-                  <span className="absolute inset-5 rotate-45 rounded-lg border border-violet-300/20" />
-                  <ShieldCheck
-                    className="relative h-7 w-7 text-cyan-200"
-                    strokeWidth={1.4}
-                  />
-                </div>
-                <p className="absolute left-1/2 top-[112px] -translate-x-1/2 whitespace-nowrap font-mono text-[7px] uppercase tracking-[0.25em] text-cyan-300/60">
-                  Aegis core
+              <span className="h-4 w-px shrink-0 bg-white/[0.08]" />
+              <div className="min-w-0">
+                <p className="truncate font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">
+                  Defense chamber <span className="text-slate-700">{"//"}</span>{" "}
+                  <span className="text-slate-400">room_01</span>
+                </p>
+                <p className="mt-0.5 truncate text-[10.5px] text-slate-500">
+                  {project.profile.title}
                 </p>
               </div>
-
-              {DEFENSE_AGENTS.map((agent, index) => {
-                const Icon = AGENT_ICONS[agent.id];
-                const accent = ACCENT_STYLES[agent.accent];
-                const position = NODE_POSITIONS[index];
-                return (
-                  <div
-                    key={agent.id}
-                    className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
-                    style={{
-                      left: `${position.x}%`,
-                      top: `${position.y}%`,
-                    }}
-                  >
-                    <div className="absolute bottom-full mb-2 hidden whitespace-nowrap text-center sm:block">
-                      <p className="font-mono text-[7px] uppercase tracking-[0.17em] text-slate-600">
-                        {agent.name}
-                      </p>
-                    </div>
-                    <div
-                      className={cn(
-                        "relative grid h-12 w-12 place-items-center rounded-full border bg-[#070c15] shadow-[0_0_28px_-10px_rgba(0,0,0,0.8)] sm:h-14 sm:w-14",
-                        accent.border,
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "absolute inset-1.5 rounded-full border",
-                          accent.border,
-                        )}
-                      />
-                      <Icon
-                        className={cn("h-4 w-4 sm:h-[18px] sm:w-[18px]", accent.text)}
-                        strokeWidth={1.5}
-                      />
-                      <span
-                        className={cn(
-                          "absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border border-[#070c15]",
-                          accent.dot,
-                        )}
-                      />
-                    </div>
-                    <div className="mt-2 flex flex-col items-center">
-                      <span
-                        className={cn(
-                          "font-mono text-[8px] font-semibold tracking-[0.16em]",
-                          accent.text,
-                        )}
-                      >
-                        {agent.callsign}
-                      </span>
-                      <span className="mt-0.5 hidden font-mono text-[6.5px] uppercase tracking-[0.14em] text-slate-700 sm:block">
-                        {agent.role}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
             </div>
 
-            <div className="relative mx-auto mt-2 flex max-w-md items-center justify-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-400/[0.035] px-4 py-2 font-mono text-[8px] uppercase tracking-[0.2em] text-emerald-300/70">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-60" />
-                <span className="relative h-1.5 w-1.5 rounded-full bg-emerald-300" />
-              </span>
-              Council synchronized // awaiting round 01
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleOpenReport}
+                disabled={!canGenerateReport}
+                title={
+                  canGenerateReport
+                    ? "Compile a committee report from this transcript"
+                    : "At least one examiner question is required"
+                }
+                className={buttonVariants({
+                  variant: reportStatus === "ready" ? "outline" : "subtle",
+                  size: "sm",
+                  className: "h-7 gap-1.5 px-2 font-mono text-[8px]",
+                })}
+              >
+                {reportStatus === "loading" ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <FileBarChart2 className="h-3 w-3" />
+                )}
+                {reportLabel}
+              </button>
+              {messages.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  title="Reset session transcript"
+                  aria-label="Reset session transcript"
+                  className="grid h-7 w-7 place-items-center rounded border border-white/[0.07] bg-white/[0.02] text-slate-600 transition-colors hover:border-white/15 hover:text-slate-300"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                </button>
+              ) : null}
+              <Badge tone={status.tone} dot pulse={status.pulse}>
+                {status.label}
+              </Badge>
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-white/[0.055] bg-black/20 p-4 sm:flex-row sm:items-center sm:justify-between md:px-5">
-            <div className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
-              <LockKeyhole className="h-3.5 w-3.5 text-amber-300/50" />
-              Interrogation runtime // phase 02 locked
-            </div>
-            <button
-              type="button"
-              disabled
-              title="The agent runtime arrives in the next module"
-              className={buttonVariants({
-                variant: "subtle",
-                size: "lg",
-                className: "w-full cursor-not-allowed opacity-45 sm:w-auto",
-              })}
-            >
-              <LockKeyhole className="h-3.5 w-3.5" />
-              Launch round 01
-            </button>
-          </div>
+          <DefenseTranscript
+            projectTitle={project.profile.title}
+            messages={messages}
+            phase={phase}
+            activeAgent={activeAgent}
+            openingAgent={openingAgent}
+            error={error}
+            busy={busy}
+            onOpen={handleOpen}
+            onRetry={handleRetry}
+          />
+
+          <DefenseComposer
+            value={draft}
+            onChange={setDraft}
+            onSend={handleSend}
+            onStop={handleStop}
+            busy={busy}
+            locked={messages.length === 0}
+            round={turn}
+          />
         </CyberCard>
 
         <div className="space-y-5 xl:col-span-4">
-          <CyberCard accent="violet" className="overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/[0.055] px-4 py-3.5">
-              <div className="flex items-center gap-2">
-                <FileText className="h-3.5 w-3.5 text-violet-300/80" strokeWidth={1.6} />
-                <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
-                  Mission dossier
-                </span>
-              </div>
-              <Badge tone="emerald" dot>
-                Indexed
-              </Badge>
-            </div>
+          <PersonaPanel
+            phase={phase}
+            activeAgentId={activeAgent?.id ?? null}
+            leadSelection={leadSelection}
+            nextLeadId={nextLeadId}
+            onSelectLead={(id) => setLeadSelection(id)}
+            onSelectAuto={() => setLeadSelection("auto")}
+          />
 
-            <div className="p-5">
-              <Badge tone="violet">{project.profile.domain}</Badge>
-              <h2 className="mt-3 text-xl font-semibold leading-tight tracking-[-0.03em] text-white">
-                {project.profile.title}
-              </h2>
-              <p className="mt-3 line-clamp-4 text-[11.5px] leading-5 text-slate-500">
-                {project.profile.abstract}
-              </p>
+          <DossierRail
+            project={project}
+            turn={turn}
+            phase={phase}
+            model={model}
+          />
 
-              <div className="mt-5 grid grid-cols-3 divide-x divide-white/[0.05] rounded-lg border border-white/[0.055] bg-black/20">
-                <RoomMetric
-                  icon={<Layers className="h-3 w-3" />}
-                  label="Chunks"
-                  value={formatNumber(project.document.chunks.length)}
-                />
-                <RoomMetric
-                  icon={<Sparkles className="h-3 w-3" />}
-                  label="Claims"
-                  value={String(project.profile.innovations.length)}
-                />
-                <RoomMetric
-                  icon={<ShieldCheck className="h-3 w-3" />}
-                  label="Conf."
-                  value={`${Math.round(project.analysis.confidence * 100)}%`}
-                />
-              </div>
-
-              <div className="mt-5">
-                <p className="font-mono text-[7.5px] uppercase tracking-[0.17em] text-slate-600">
-                  Stack signatures
-                </p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {project.profile.techStack.slice(0, 7).map((technology) => (
-                    <span
-                      key={technology}
-                      className="rounded border border-white/[0.06] bg-white/[0.02] px-1.5 py-1 font-mono text-[7px] uppercase tracking-[0.1em] text-slate-500"
-                    >
-                      {technology}
-                    </span>
-                  ))}
-                  {project.profile.techStack.length === 0 ? (
-                    <span className="font-mono text-[8px] text-slate-700">
-                      No stack signatures
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-
-            <div className="border-t border-white/[0.05] px-5 py-3">
-              <Link
-                href="/upload"
-                className="flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600 transition-colors hover:text-cyan-200"
-              >
-                Ingest another dossier
-                <ChevronRight className="h-3 w-3" />
-              </Link>
-            </div>
-          </CyberCard>
-
-          <CyberCard className="overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/[0.055] px-4 py-3.5">
-              <div className="flex items-center gap-2">
-                <Users className="h-3.5 w-3.5 text-cyan-300/80" strokeWidth={1.6} />
-                <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
-                  Round sequence
-                </span>
-              </div>
-              <Badge tone="amber" dot>
-                04 queued
-              </Badge>
-            </div>
-
-            <div className="divide-y divide-white/[0.045]">
-              {ROUNDS.map((round, index) => (
-                <div key={round.code} className="flex items-start gap-3 px-4 py-3">
-                  <span className="mt-0.5 font-mono text-[8px] tracking-[0.12em] text-slate-700">
-                    {round.code}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-medium text-slate-300">
-                      {round.title}
-                    </p>
-                    <p className="mt-1 text-[10px] leading-4 text-slate-600">
-                      {round.description}
-                    </p>
-                  </div>
-                  <span
-                    className={cn(
-                      "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full",
-                      index === 0 ? "bg-cyan-300/70" : "bg-slate-700",
-                    )}
-                  />
-                </div>
-              ))}
-            </div>
-
-            <div className="border-t border-white/[0.05] p-4">
-              <div className="rounded-md border border-amber-400/15 bg-amber-400/[0.035] px-3 py-2.5">
-                <p className="font-mono text-[7.5px] uppercase tracking-[0.16em] text-amber-300/65">
-                  Phase 02
-                </p>
-                <p className="mt-1 text-[10px] leading-4 text-slate-500">
-                  The room foundation is armed. Agent interrogation logic plugs
-                  into this state next.
-                </p>
-              </div>
-            </div>
-          </CyberCard>
-        </div>
-      </div>
-
-      <CyberCard className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.055] px-4 py-3">
-          <div className="flex items-center gap-2">
-            <Terminal className="h-3.5 w-3.5 text-emerald-300/70" strokeWidth={1.6} />
-            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
-              Room telemetry
+          <div className="flex items-center justify-between px-1">
+            <span className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-700">
+              <Terminal className="h-3 w-3 text-emerald-300/50" />
+              Streaming uplink
+            </span>
+            <span className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.16em] text-emerald-300/50">
+              <Radio className="h-3 w-3" />
+              SSE active
             </span>
           </div>
-          <Badge tone="neutral" dot>
-            Session-local feed
-          </Badge>
         </div>
-        <div className="bg-[#03060b] p-4 font-mono text-[10px] leading-6 md:p-5">
-          <LogLine time="T+00:01" tone="emerald" label="Handshake">
-            Session authenticated {"//"} {project.id}
-          </LogLine>
-          <LogLine time="T+00:01" tone="cyan" label="Dossier">
-            {project.document.fileName} {"//"} {formatNumber(project.document.wordCount)} words
-          </LogLine>
-          <LogLine time="T+00:02" tone="violet" label="Retrieval">
-            {formatNumber(project.document.chunks.length)} semantic chunks mounted {"//"} RAG ready
-          </LogLine>
-          <LogLine time="T+00:03" tone="emerald" label="Council">
-            05 agents synchronized {"//"} calibration complete
-          </LogLine>
-          <LogLine time="T+00:03" tone="amber" label="Authorization">
-            Round 01 pending {"//"} phase 02 runtime offline
-          </LogLine>
-          <p className="mt-2 flex items-center gap-2 text-slate-700">
-            <span className="text-emerald-300/60">aegis@room_01</span>
-            <span>:</span>
-            <span className="terminal-cursor" />
-          </p>
-        </div>
-      </CyberCard>
+      </div>
 
       <div className="flex items-center justify-between">
         <Link
@@ -454,11 +593,20 @@ export function DefenseRoom() {
           <ArrowLeft className="h-3.5 w-3.5" />
           Command center
         </Link>
-        <div className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.17em] text-emerald-300/50">
-          <Radio className="h-3.5 w-3.5" />
-          Room link stable
-        </div>
+        <span className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.17em] text-slate-700">
+          <span className="h-1 w-1 rounded-full bg-emerald-300/60" />
+          Session-local transcript · 3 examiners
+        </span>
       </div>
+
+      <DefenseReportDialog
+        open={reportOpen}
+        status={reportStatus}
+        report={report}
+        error={reportError}
+        onClose={handleCloseReport}
+        onRetry={() => void handleGenerateReport()}
+      />
     </div>
   );
 }
@@ -483,63 +631,22 @@ function EmptyRoom() {
           can calibrate. Start with ingestion, then return to this room.
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/upload" className={buttonVariants({ variant: "primary", size: "lg" })}>
+          <Link
+            href="/upload"
+            className={buttonVariants({ variant: "primary", size: "lg" })}
+          >
             <FileText className="h-4 w-4" />
             Ingest a dossier
           </Link>
-          <Link href="/" className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <Link
+            href="/"
+            className={buttonVariants({ variant: "outline", size: "lg" })}
+          >
             <ArrowLeft className="h-4 w-4" />
             Command center
           </Link>
         </div>
       </div>
     </CyberCard>
-  );
-}
-
-function RoomMetric({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="px-2 py-2.5 text-center">
-      <div className="flex items-center justify-center gap-1 font-mono text-[6.5px] uppercase tracking-[0.12em] text-slate-600">
-        <span className="text-slate-700">{icon}</span>
-        {label}
-      </div>
-      <p className="mt-1 font-mono text-[10px] text-slate-300">{value}</p>
-    </div>
-  );
-}
-
-function LogLine({
-  time,
-  tone,
-  label,
-  children,
-}: {
-  time: string;
-  tone: "emerald" | "cyan" | "violet" | "amber";
-  label: string;
-  children: React.ReactNode;
-}) {
-  const toneStyles = {
-    emerald: "text-emerald-300/70",
-    cyan: "text-cyan-300/70",
-    violet: "text-violet-300/70",
-    amber: "text-amber-300/70",
-  };
-
-  return (
-    <p className="flex flex-wrap items-baseline gap-x-2">
-      <span className="text-slate-700">[{time}]</span>
-      <span className={toneStyles[tone]}>{label.toUpperCase()}</span>
-      <span className="text-slate-500">{children}</span>
-    </p>
   );
 }
