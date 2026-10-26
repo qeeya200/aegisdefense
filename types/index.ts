@@ -169,12 +169,30 @@ export interface DefenseReportExaminer {
   comment: string;
 }
 
+export type EvaluationDimensionId =
+  | "technical-depth"
+  | "defense-expression"
+  | "innovation-rigor"
+  | "practical-deployment";
+
+export type VulnerabilitySeverity = "critical" | "high" | "medium";
+
 export interface DefenseReportDimension {
-  id: string;
-  label: string;
+  id: EvaluationDimensionId;
   score: number;
   weight: number;
   rationale: string;
+}
+
+export interface DefenseReportVulnerability {
+  id: string;
+  title: string;
+  challenge: string;
+  agentId: MentorPersonaId;
+  severity: VulnerabilitySeverity;
+  dimensionId: EvaluationDimensionId;
+  fix: string[];
+  acceptance: string[];
 }
 
 export interface DefenseReport {
@@ -185,7 +203,7 @@ export interface DefenseReport {
   examiners: DefenseReportExaminer[];
   dimensions: DefenseReportDimension[];
   strengths: string[];
-  vulnerabilities: string[];
+  vulnerabilities: DefenseReportVulnerability[];
   recommendations: string[];
   rounds: number;
   model: string;

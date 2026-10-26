@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import {
+  ArrowUpRight,
   CircleAlert,
   Loader2,
   RefreshCw,
@@ -13,15 +15,18 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { ScoreDial } from "@/components/report/ScoreDial";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { ACCENT_STYLES } from "@/lib/agents";
 import {
   PERSONA_PROFILES,
   PERSONA_ORDER,
 } from "@/lib/personas";
+import { REPORT_DIMENSIONS, SEVERITY_META } from "@/lib/report-dimensions";
+import { VERDICT_META } from "@/lib/report-verdict";
 import { cn } from "@/lib/utils";
-import type { DefenseReport, EvaluationVerdict } from "@/types";
+import type { DefenseReport } from "@/types";
 import { PERSONA_ICONS } from "./persona-visuals";
 
 export type ReportStatus = "idle" | "loading" | "ready" | "error";
@@ -35,34 +40,10 @@ interface DefenseReportDialogProps {
   onRetry: () => void;
 }
 
-const VERDICT_META: Record<
-  EvaluationVerdict,
-  { label: string; copy: string; hex: string; tone: "emerald" | "amber" | "magenta" }
-> = {
-  pass: {
-    label: "Pass",
-    copy: "Cleared for defense",
-    hex: "#34d399",
-    tone: "emerald",
-  },
-  conditional: {
-    label: "Conditional",
-    copy: "Cleared with conditions",
-    hex: "#fbbf24",
-    tone: "amber",
-  },
-  revise: {
-    label: "Revise",
-    copy: "Not cleared — rework required",
-    hex: "#e879f9",
-    tone: "magenta",
-  },
-};
-
 const LOADING_STEPS = [
   "Reading the defense transcript",
   "Weighing each examiner's line of attack",
-  "Scoring novelty, systems and viability",
+  "Scoring the four evaluation dimensions",
   "Sealing the committee verdict",
 ];
 
@@ -229,7 +210,9 @@ function ReportBody({ report }: { report: DefenseReport }) {
   return (
     <div className="space-y-5">
       <section className="flex flex-col gap-5 rounded-lg border border-white/[0.07] bg-white/[0.015] p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
-        <ScoreDial score={report.overallScore} hex={verdict.hex} />
+        <div className="mx-auto sm:mx-0">
+          <ScoreDial score={report.overallScore} hex={verdict.hex} />
+        </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -325,7 +308,7 @@ function ReportBody({ report }: { report: DefenseReport }) {
               <div key={dimension.id}>
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="truncate text-[11.5px] font-medium text-slate-300">
-                    {dimension.label}
+                    {REPORT_DIMENSIONS[dimension.id].label}
                   </span>
                   <span className="shrink-0 font-mono text-[9px] tabular-nums text-slate-500">
                     {dimension.score}
@@ -359,13 +342,7 @@ function ReportBody({ report }: { report: DefenseReport }) {
           items={report.strengths}
           empty="The panel recorded no evidence-backed strengths."
         />
-        <ReportList
-          icon={TriangleAlert}
-          title="Open vulnerabilities"
-          tone="fuchsia"
-          items={report.vulnerabilities}
-          empty="No unresolved vulnerabilities were logged."
-        />
+        <VulnerabilitySummary items={report.vulnerabilities} />
       </div>
 
       <ReportList
@@ -376,6 +353,19 @@ function ReportBody({ report }: { report: DefenseReport }) {
         empty="No corrective actions were requested."
         ordered
       />
+
+      <Link
+        href="/report"
+        className={buttonVariants({
+          variant: "subtle",
+          size: "sm",
+          className:
+            "w-full justify-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em]",
+        })}
+      >
+        Open full analysis — radar, vulnerabilities & fix prompts
+        <ArrowUpRight className="h-3.5 w-3.5" />
+      </Link>
 
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.055] pt-4 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-700">
         <span className="flex items-center gap-3">
@@ -493,51 +483,82 @@ function ReportList({
   );
 }
 
-function ScoreDial({ score, hex }: { score: number; hex: string }) {
-  const radius = 42;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference * (1 - Math.max(0, Math.min(100, score)) / 100);
-
+function VulnerabilitySummary({
+  items,
+}: {
+  items: DefenseReport["vulnerabilities"];
+}) {
   return (
-    <div className="relative mx-auto grid h-[112px] w-[112px] shrink-0 place-items-center sm:mx-0">
-      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-        <circle
-          cx="50"
-          cy="50"
-          r={radius}
-          fill="none"
-          stroke="rgba(148,163,184,0.12)"
-          strokeWidth="6"
+    <section className="rounded-lg border border-fuchsia-400/15 bg-fuchsia-400/[0.035] p-3.5">
+      <div className="flex items-center gap-2">
+        <TriangleAlert
+          className="h-3.5 w-3.5 text-fuchsia-300/80"
+          strokeWidth={1.6}
         />
-        <circle
-          cx="50"
-          cy="50"
-          r={radius}
-          fill="none"
-          stroke={hex}
-          strokeWidth="6"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          style={{
-            transition: "stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1)",
-            filter: `drop-shadow(0 0 6px ${hex}66)`,
-          }}
-        />
-      </svg>
-      <div className="absolute inset-0 grid place-items-center text-center">
-        <div>
-          <p
-            className="font-mono text-[2rem] font-semibold leading-none tabular-nums"
-            style={{ color: hex }}
-          >
-            {score}
-          </p>
-          <p className="mt-1 font-mono text-[7.5px] uppercase tracking-[0.18em] text-slate-600">
-            / 100
-          </p>
-        </div>
+        <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-400">
+          Fatal vulnerabilities
+        </span>
+        <span className="ml-auto font-mono text-[8px] tabular-nums text-slate-600">
+          {items.length}
+        </span>
       </div>
-    </div>
+
+      {items.length === 0 ? (
+        <p className="mt-2.5 text-[10.5px] leading-[1.6] text-slate-600">
+          No unresolved vulnerabilities were logged.
+        </p>
+      ) : (
+        <>
+          <ul className="mt-2.5 space-y-2">
+            {items.slice(0, 4).map((item) => {
+              const severity = SEVERITY_META[item.severity];
+              const persona = PERSONA_PROFILES[item.agentId];
+              const accent = ACCENT_STYLES[persona.accent];
+
+              return (
+                <li
+                  key={item.id}
+                  className="rounded border border-white/[0.055] bg-black/20 px-2 py-1.5"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={cn("h-1 w-1 rounded-full", severity.dot)}
+                    />
+                    <span
+                      className={cn(
+                        "font-mono text-[7px] uppercase tracking-[0.14em]",
+                        severity.text,
+                      )}
+                    >
+                      {severity.label}
+                    </span>
+                    <span className="font-mono text-[7px] text-slate-700">·</span>
+                    <span
+                      className={cn(
+                        "font-mono text-[7px] uppercase tracking-[0.14em]",
+                        accent.text,
+                      )}
+                    >
+                      {persona.callsign}
+                    </span>
+                    <span className="ml-auto font-mono text-[7px] uppercase tracking-[0.1em] text-slate-600">
+                      {REPORT_DIMENSIONS[item.dimensionId].shortLabel}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[10.5px] leading-[1.55] text-slate-300">
+                    {item.title}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+          {items.length > 4 ? (
+            <p className="mt-2 font-mono text-[7.5px] uppercase tracking-[0.13em] text-fuchsia-300/50">
+              +{items.length - 4} more in the full analysis
+            </p>
+          ) : null}
+        </>
+      )}
+    </section>
   );
 }

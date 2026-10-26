@@ -21,6 +21,7 @@ import {
   nextPersonaId,
 } from "@/lib/personas";
 import { loadProject } from "@/lib/session";
+import { persistDefenseReport } from "@/lib/report-session";
 import { createId } from "@/lib/utils";
 import type {
   DefenseChatMessage,
@@ -338,8 +339,10 @@ export function DefenseRoom() {
 
       if (controller.signal.aborted) return;
 
-      setReport(nextReport as DefenseReport);
+      const generated = nextReport as DefenseReport;
+      setReport(generated);
       setReportStatus("ready");
+      persistDefenseReport(generated, toProjectContext(project));
     } catch (caught) {
       if (controller.signal.aborted) return;
 

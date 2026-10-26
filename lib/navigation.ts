@@ -1,4 +1,5 @@
 import {
+  FileBarChart2,
   FileText,
   LayoutDashboard,
   ShieldCheck,
@@ -35,6 +36,13 @@ export const NAV_ITEMS: NavItem[] = [
     code: "DEF_03",
     icon: ShieldCheck,
   },
+  {
+    href: "/report",
+    label: "Analysis Report",
+    shortLabel: "Report",
+    code: "RPT_04",
+    icon: FileBarChart2,
+  },
 ];
 
 export const PAGE_META: Record<
@@ -44,4 +52,5 @@ export const PAGE_META: Record<
   "/": { label: "Command Center", code: "CMD_01", status: "Monitoring" },
   "/upload": { label: "Ingest Intel", code: "ING_02", status: "Parser online" },
   "/studio": { label: "Defense Studio", code: "DEF_03", status: "Room standby" },
+  "/report": { label: "Analysis Report", code: "RPT_04", status: "Verdict compiled" },
 };

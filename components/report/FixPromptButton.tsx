@@ -1,0 +1,95 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy, TriangleAlert } from "lucide-react";
+import { buildFixPrompt, type FixPromptProject } from "@/lib/fix-prompt";
+import { cn } from "@/lib/utils";
+import type { DefenseReport, DefenseReportVulnerability } from "@/types";
+
+interface FixPromptButtonProps {
+  report: DefenseReport;
+  vulnerability: DefenseReportVulnerability;
+  project: FixPromptProject;
+  className?: string;
+}
+
+type CopyState = "idle" | "copied" | "error";
+
+async function writeClipboard(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // Permission-denied in this context: fall back to the legacy path.
+    }
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "true");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+
+  const copied = document.execCommand("copy");
+  document.body.removeChild(textarea);
+  if (!copied) throw new Error("Clipboard unavailable");
+}
+
+export function FixPromptButton({
+  report,
+  vulnerability,
+  project,
+  className,
+}: FixPromptButtonProps) {
+  const [state, setState] = useState<CopyState>("idle");
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handleCopy = async () => {
+    const prompt = buildFixPrompt(report, vulnerability, project);
+
+    try {
+      await writeClipboard(prompt);
+      setState("copied");
+    } catch {
+      setState("error");
+    }
+
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setState("idle"), 2_200);
+  };
+
+  const Icon = state === "copied" ? Check : state === "error" ? TriangleAlert : Copy;
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      title="Generate a Cursor / Trae fix prompt and copy it"
+      className={cn(
+        "group inline-flex items-center gap-1.5 rounded border px-2 py-1 font-mono text-[8px] uppercase tracking-[0.13em] transition-all duration-200",
+        state === "copied"
+          ? "border-emerald-400/35 bg-emerald-400/[0.08] text-emerald-300"
+          : state === "error"
+            ? "border-amber-400/35 bg-amber-400/[0.07] text-amber-300"
+            : "border-cyan-400/25 bg-cyan-400/[0.05] text-cyan-300/80 hover:border-cyan-300/50 hover:bg-cyan-400/[0.1] hover:text-cyan-200",
+        className,
+      )}
+    >
+      <Icon className="h-3 w-3" strokeWidth={1.8} />
+      {state === "copied"
+        ? "Copied · paste in Cursor"
+        : state === "error"
+          ? "Copy blocked"
+          : "Copy fix prompt"}
+    </button>
+  );
+}
