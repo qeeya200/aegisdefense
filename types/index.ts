@@ -104,3 +104,44 @@ export interface DefenseSession {
   agents: DefenseAgent[];
   startedAt?: string;
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Multi-agent defense engine (server-side personas)                          */
+/* -------------------------------------------------------------------------- */
+
+export type MentorPersonaId = "tech-geek" | "academic" | "product";
+
+export type LeadAgentSelection = MentorPersonaId | "auto";
+
+export type DefenseChatRole = "user" | "assistant";
+
+export interface DefenseChatMessage {
+  role: DefenseChatRole;
+  content: string;
+  agentId?: MentorPersonaId;
+}
+
+export interface DefenseProjectContext {
+  title: string;
+  domain: string;
+  abstract: string;
+  techStack: string[];
+  innovations: string[];
+  documentExcerpt?: string;
+}
+
+export interface DefenseRequestPayload {
+  project: DefenseProjectContext;
+  messages: DefenseChatMessage[];
+  leadAgentId: LeadAgentSelection;
+}
+
+export interface MentorPersonaProfile {
+  id: MentorPersonaId;
+  name: string;
+  callsign: string;
+  role: string;
+  summary: string;
+  focus: string[];
+  accent: AgentAccent;
+}
