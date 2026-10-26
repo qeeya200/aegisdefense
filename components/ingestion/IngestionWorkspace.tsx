@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { AgentCouncil } from "@/components/dashboard/AgentCouncil";
 import { CyberCard } from "@/components/CyberCard";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { ProjectDossier } from "@/components/ingestion/ProjectDossier";
 import { TelemetryRail } from "@/components/ingestion/TelemetryRail";
@@ -27,6 +28,7 @@ import type { DefenseProject, ProjectProfile } from "@/types";
 
 export function IngestionWorkspace() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [phase, setPhase] = useState<IngestPhase>("idle");
   const [mode, setMode] = useState<InputMode>("upload");
   const [project, setProject] = useState<DefenseProject | null>(null);
@@ -88,7 +90,7 @@ export function IngestionWorkspace() {
       setError(
         caught instanceof DocumentIngestionError
           ? caught.message
-          : "The ingestion node hit an unexpected fault. Please retry.",
+          : t("upload.workspace.error.unexpected"),
       );
       setPhase("idle");
     }
@@ -159,7 +161,7 @@ export function IngestionWorkspace() {
               <div className="flex items-center gap-2">
                 <Cpu className="h-3.5 w-3.5 text-cyan-300/80" strokeWidth={1.6} />
                 <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
-                  Agent routing
+                  {t("upload.workspace.routing.title")}
                 </span>
               </div>
               <Badge
@@ -167,15 +169,17 @@ export function IngestionWorkspace() {
                 dot
                 pulse={Boolean(project)}
               >
-                {project ? "Calibrated" : "05 standby"}
+                {project
+                  ? t("upload.workspace.routing.calibrated")
+                  : t("upload.workspace.routing.standby")}
               </Badge>
             </div>
             <AgentCouncil dense calibrated={Boolean(project)} />
             <div className="border-t border-white/[0.05] px-4 py-3">
               <p className="text-[10px] leading-5 text-slate-600">
                 {project
-                  ? "Each agent is anchored to your indexed dossier. Launch the room to begin interrogation."
-                  : "The council calibrates automatically once a dossier is indexed."}
+                  ? t("upload.workspace.routing.noteReady")
+                  : t("upload.workspace.routing.noteIdle")}
               </p>
             </div>
           </CyberCard>
@@ -184,18 +188,18 @@ export function IngestionWorkspace() {
             <div className="mb-3 flex items-center gap-2">
               <FileLock2 className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.6} />
               <span className="font-mono text-[8.5px] uppercase tracking-[0.2em] text-slate-500">
-                Extraction notes
+                {t("upload.workspace.notes.title")}
               </span>
             </div>
             <ul className="space-y-2.5">
               <Note icon={<FileSearch className="h-3 w-3" />}>
-                Scanned PDFs without a text layer cannot be decoded.
+                {t("upload.workspace.notes.scanned")}
               </Note>
               <Note icon={<Sparkles className="h-3 w-3" />}>
-                Labelled sections improve metadata confidence.
+                {t("upload.workspace.notes.sections")}
               </Note>
               <Note icon={<ShieldCheck className="h-3 w-3" />}>
-                Dossiers remain inside this browser session.
+                {t("upload.workspace.notes.session")}
               </Note>
             </ul>
           </CyberCard>
@@ -225,9 +229,11 @@ function Note({
 }
 
 function TransitionOverlay({ project }: { project: DefenseProject | null }) {
+  const { t } = useLanguage();
+
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center overflow-hidden bg-[#04060b]/92 px-6 backdrop-blur-xl"
+      className="fixed inset-0 z-[80] flex items-center justify-center overflow-hidden bg-canvas/92 px-6 backdrop-blur-xl"
       role="status"
       aria-live="assertive"
     >
@@ -245,23 +251,25 @@ function TransitionOverlay({ project }: { project: DefenseProject | null }) {
         </div>
 
         <p className="mt-7 font-mono text-[9px] uppercase tracking-[0.35em] text-cyan-300/70">
-          Establishing neural uplink
+          {t("upload.workspace.transition.establishing")}
         </p>
         <h2 className="mt-3 truncate text-xl font-medium tracking-[-0.025em] text-white">
-          {project?.profile.title ?? "Opening defense room"}
+          {project?.profile.title ?? t("upload.workspace.transition.opening")}
         </h2>
         <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
-          Serializing dossier // calibrating agents // mounting room
+          {t("upload.workspace.transition.serializing")}
         </p>
 
         <div className="mx-auto mt-7 h-1 w-full max-w-xs overflow-hidden rounded-full bg-white/[0.055]">
-          <div className="h-full w-2/3 animate-shimmer rounded-full bg-[linear-gradient(90deg,rgba(34,211,238,0.35),rgba(167,139,250,0.9),rgba(232,121,249,0.45))] bg-[length:200%_100%]" />
+          <div className="h-full w-2/3 animate-shimmer rounded-full bg-gradient-to-r from-cyan-400/35 via-violet-400/90 to-fuchsia-400/45 bg-[length:200%_100%]" />
         </div>
 
         <div className="mt-7 flex items-center justify-center gap-2 font-mono text-[7.5px] uppercase tracking-[0.2em] text-slate-700">
-          <span className="text-emerald-300/60">Secure handoff</span>
+          <span className="text-emerald-300/60">
+            {t("upload.workspace.transition.secureHandoff")}
+          </span>
           <span className="h-1 w-1 rounded-full bg-slate-700" />
-          <span>Session-local</span>
+          <span>{t("upload.workspace.transition.sessionLocal")}</span>
           <ArrowRight className="h-3 w-3" />
         </div>
       </div>

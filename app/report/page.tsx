@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { ReportWorkspace } from "@/components/report/ReportWorkspace";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { buttonVariants } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { T } from "@/components/ui/T";
 
 export const metadata: Metadata = {
   title: "Analysis Report",
@@ -15,9 +16,9 @@ export default function ReportPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Debrief // final analysis"
-        title="The verdict, decoded."
-        description="A four-axis evaluation of the defense, the exact challenges that cracked it, and ready-to-run fix prompts for Cursor or Trae."
+        eyebrowKey="pages.report.eyebrow"
+        titleKey="pages.report.title"
+        descriptionKey="pages.report.description"
         actions={
           <>
             <Link
@@ -25,13 +26,13 @@ export default function ReportPage() {
               className={buttonVariants({ variant: "outline", size: "sm" })}
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Defense room
+              <T k="pages.report.defenseRoom" />
             </Link>
             <Link
               href="/upload"
               className={buttonVariants({ variant: "primary", size: "sm" })}
             >
-              New dossier
+              <T k="pages.report.newDossier" />
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </>

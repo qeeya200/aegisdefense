@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { Shield } from "lucide-react";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { cn } from "@/lib/utils";
 
 interface AegisBrandProps {
@@ -8,10 +11,12 @@ interface AegisBrandProps {
 }
 
 export function AegisBrand({ compact = false, className }: AegisBrandProps) {
+  const { t } = useLanguage();
+
   return (
     <Link
       href="/"
-      aria-label="Aegis Defense Studio home"
+      aria-label={t("common.brandHome")}
       className={cn("group flex items-center gap-3", className)}
     >
       <span className="relative grid h-9 w-9 shrink-0 place-items-center">
@@ -30,7 +35,7 @@ export function AegisBrand({ compact = false, className }: AegisBrandProps) {
             <span className="text-slate-400">STUDIO</span>
           </span>
           <span className="mt-1.5 font-mono text-[8px] uppercase tracking-[0.28em] text-slate-500">
-            Defense intelligence
+            {t("common.brandTagline")}
           </span>
         </span>
       ) : null}

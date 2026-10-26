@@ -17,66 +17,85 @@ import { DefenseRadar } from "@/components/dashboard/DefenseRadar";
 import { CyberCard } from "@/components/CyberCard";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
+import { T } from "@/components/ui/T";
+import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Command Center",
 };
 
-const CAPABILITIES = [
-  { value: "05", label: "Adversarial agents", code: "COUNCIL" },
-  { value: "03", label: "Defense rounds", code: "SEQUENCE" },
-  { value: "07", label: "Evaluation axes", code: "PROTOCOL" },
-  { value: "RAG", label: "Evidence grounded", code: "RETRIEVAL" },
+const CAPABILITIES: Array<{
+  value: string;
+  labelKey: TranslationKey;
+  code: string;
+}> = [
+  {
+    value: "05",
+    labelKey: "dashboard.capabilities.adversarialAgents",
+    code: "COUNCIL",
+  },
+  {
+    value: "03",
+    labelKey: "dashboard.capabilities.defenseRounds",
+    code: "SEQUENCE",
+  },
+  {
+    value: "07",
+    labelKey: "dashboard.capabilities.evaluationAxes",
+    code: "PROTOCOL",
+  },
+  {
+    value: "RAG",
+    labelKey: "dashboard.capabilities.evidenceGrounded",
+    code: "RETRIEVAL",
+  },
 ];
 
 const PROTOCOL_STEPS: Array<{
   code: string;
-  title: string;
-  description: string;
+  titleKey: TranslationKey;
+  descriptionKey: TranslationKey;
   icon: LucideIcon;
   accent: string;
 }> = [
   {
     code: "01",
-    title: "Ingest your dossier",
-    description:
-      "Drop in a PDF, Markdown brief, or raw text. Aegis extracts the strongest signals from your title, stack, abstract, and innovation claims.",
+    titleKey: "dashboard.steps.ingest.title",
+    descriptionKey: "dashboard.steps.ingest.description",
     icon: FileUp,
     accent: "text-cyan-300",
   },
   {
     code: "02",
-    title: "Index the evidence",
-    description:
-      "The parser splits your document into overlapping semantic windows, preparing a grounded retrieval layer for every agent.",
+    titleKey: "dashboard.steps.index.title",
+    descriptionKey: "dashboard.steps.index.description",
     icon: Database,
     accent: "text-violet-300",
   },
   {
     code: "03",
-    title: "Face the council",
-    description:
-      "Five specialist agents interrogate methodology, novelty, engineering, security, and viability from inside your own evidence.",
+    titleKey: "dashboard.steps.council.title",
+    descriptionKey: "dashboard.steps.council.description",
     icon: Swords,
     accent: "text-fuchsia-300",
   },
 ];
 
-const EVALUATION_AXES = [
-  "Novelty",
-  "Methodology",
-  "Feasibility",
-  "Security",
-  "Ethics",
-  "Market",
-  "Defensibility",
+const EVALUATION_AXES: TranslationKey[] = [
+  "dashboard.axes.novelty",
+  "dashboard.axes.methodology",
+  "dashboard.axes.feasibility",
+  "dashboard.axes.security",
+  "dashboard.axes.ethics",
+  "dashboard.axes.market",
+  "dashboard.axes.defensibility",
 ];
 
 export default function CommandCenterPage() {
   return (
     <div className="space-y-5">
-      <section className="relative overflow-hidden rounded-2xl border border-white/[0.075] bg-[#060a12]/80 shadow-[0_30px_90px_-50px_rgba(0,0,0,1)]">
+      <section className="relative overflow-hidden rounded-2xl border border-white/[0.075] bg-surface/80 shadow-[0_30px_90px_-50px_rgba(0,0,0,1)]">
         <div className="pointer-events-none absolute inset-0 bg-grid mask-fade opacity-75" />
         <div className="pointer-events-none absolute -left-32 top-0 h-[420px] w-[420px] rounded-full bg-cyan-400/[0.055] blur-[90px]" />
         <div className="pointer-events-none absolute -right-20 top-10 h-[380px] w-[380px] rounded-full bg-violet-500/[0.07] blur-[90px]" />
@@ -86,25 +105,22 @@ export default function CommandCenterPage() {
         <div className="relative grid items-center gap-6 px-6 pb-8 pt-9 md:px-10 md:pb-10 md:pt-12 xl:grid-cols-[1.05fr_0.95fr] xl:pr-4 xl:gap-2 xl:py-3">
           <div className="relative z-10 max-w-2xl py-2">
             <Badge tone="cyan" dot pulse className="mb-6">
-              Agentic defense protocol // online
+              <T k="dashboard.hero.badge" />
             </Badge>
 
             <h1 className="text-balance text-[2.65rem] font-semibold leading-[1.02] tracking-[-0.05em] text-white md:text-[4.15rem]">
-              Every thesis has
+              <T k="dashboard.hero.titleLine1" />
               <br />
-              a blind spot.
+              <T k="dashboard.hero.titleLine2" />
               <span className="mt-2 block text-gradient md:mt-3">
-                We send five agents
+                <T k="dashboard.hero.accentLine1" />
                 <br />
-                to find it.
+                <T k="dashboard.hero.accentLine2" />
               </span>
             </h1>
 
             <p className="mt-6 max-w-xl text-pretty text-sm leading-6 text-slate-400 md:text-[15px] md:leading-7">
-              Aegis is an adversarial defense room for your graduation project or
-              startup pitch. Ingest the brief, build a grounded evidence index,
-              then let a specialist agent council pressure-test every claim
-              before the real room does.
+              <T k="dashboard.hero.description" />
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -113,7 +129,7 @@ export default function CommandCenterPage() {
                 className={buttonVariants({ variant: "primary", size: "lg" })}
               >
                 <FileUp className="h-4 w-4" />
-                Initialize dossier
+                <T k="dashboard.hero.initialize" />
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link
@@ -121,19 +137,23 @@ export default function CommandCenterPage() {
                 className={buttonVariants({ variant: "outline", size: "lg" })}
               >
                 <Swords className="h-4 w-4" />
-                Enter defense room
+                <T k="dashboard.hero.enterRoom" />
               </Link>
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/[0.055] pt-4 font-mono text-[8.5px] uppercase tracking-[0.19em] text-slate-600">
               <span className="flex items-center gap-2">
                 <Terminal className="h-3 w-3 text-cyan-300/50" />
-                Input vector: PDF / MD / TXT
+                <T k="dashboard.hero.inputVector" />
               </span>
               <span className="h-1 w-1 rounded-full bg-slate-700" />
-              <span>Local session encryption</span>
+              <span>
+                <T k="dashboard.hero.localEncryption" />
+              </span>
               <span className="h-1 w-1 rounded-full bg-slate-700" />
-              <span className="text-emerald-300/55">Parser v0.1 ready</span>
+              <span className="text-emerald-300/55">
+                <T k="dashboard.hero.parserReady" />
+              </span>
             </div>
           </div>
 
@@ -157,7 +177,9 @@ export default function CommandCenterPage() {
                   {item.code}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-slate-500">{item.label}</p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                <T k={item.labelKey} />
+              </p>
             </div>
           ))}
         </div>
@@ -167,10 +189,12 @@ export default function CommandCenterPage() {
         <div className="flex items-center gap-2.5">
           <span className="h-px w-7 bg-gradient-to-r from-cyan-400/70 to-transparent" />
           <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-slate-500">
-            Defense architecture
+            <T k="dashboard.architecture" />
           </span>
         </div>
-        <Badge tone="neutral">Protocol v0.1</Badge>
+        <Badge tone="neutral">
+          <T k="dashboard.protocolVersion" />
+        </Badge>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-12">
@@ -184,14 +208,16 @@ export default function CommandCenterPage() {
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-3.5 w-3.5 text-cyan-300/80" />
                 <h2 className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-300">
-                  Defense sequence
+                  <T k="dashboard.sequence.title" />
                 </h2>
               </div>
               <p className="mt-1.5 text-xs text-slate-500">
-                Brief to battlefield in three deterministic stages.
+                <T k="dashboard.sequence.subtitle" />
               </p>
             </div>
-            <Badge tone="neutral">03 stages</Badge>
+            <Badge tone="neutral">
+              <T k="dashboard.sequence.badge" />
+            </Badge>
           </div>
 
           <div className="flex-1 px-5 py-2 md:px-6">
@@ -220,14 +246,14 @@ export default function CommandCenterPage() {
                   <div className="min-w-0 flex-1 pt-0.5">
                     <div className="flex items-center justify-between gap-3">
                       <h3 className="text-sm font-medium text-slate-200">
-                        {step.title}
+                        <T k={step.titleKey} />
                       </h3>
                       <span className="font-mono text-[9px] tracking-[0.18em] text-slate-700">
                         /{step.code}
                       </span>
                     </div>
                     <p className="mt-1.5 max-w-xl text-xs leading-5 text-slate-500">
-                      {step.description}
+                      <T k={step.descriptionKey} />
                     </p>
                   </div>
                 </div>
@@ -242,7 +268,7 @@ export default function CommandCenterPage() {
                   key={axis}
                   className="rounded border border-white/[0.06] bg-white/[0.018] px-2 py-1 font-mono text-[7.5px] uppercase tracking-[0.14em] text-slate-600"
                 >
-                  {axis}
+                  <T k={axis} />
                 </span>
               ))}
             </div>
@@ -255,7 +281,7 @@ export default function CommandCenterPage() {
             >
               <span className="flex items-center gap-2">
                 <Sparkles className="h-3.5 w-3.5 text-cyan-300/70" />
-                Begin with a project brief
+                <T k="dashboard.sequence.begin" />
               </span>
               <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
             </Link>
@@ -268,15 +294,15 @@ export default function CommandCenterPage() {
               <div className="flex items-center gap-2">
                 <MessageSquare className="h-3.5 w-3.5 text-violet-300/80" />
                 <h2 className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-300">
-                  Agent council
+                  <T k="dashboard.council.title" />
                 </h2>
               </div>
               <p className="mt-1.5 text-xs text-slate-500">
-                Five distinct adversarial lenses.
+                <T k="dashboard.council.subtitle" />
               </p>
             </div>
             <Badge tone="violet" dot>
-              05 standby
+              <T k="dashboard.council.badge" />
             </Badge>
           </div>
 
@@ -286,7 +312,7 @@ export default function CommandCenterPage() {
 
           <div className="flex items-center justify-between border-t border-white/[0.055] px-5 py-3">
             <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
-              Auto-calibrates on dossier ingest
+              <T k="dashboard.council.autoCalibrates" />
             </span>
             <span className="relative flex h-1.5 w-1.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-300 opacity-50" />
@@ -300,11 +326,11 @@ export default function CommandCenterPage() {
         <div className="flex items-center gap-2.5">
           <span className="h-px w-7 bg-gradient-to-r from-violet-400/70 to-transparent" />
           <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-slate-500">
-            Session ledger
+            <T k="dashboard.ledger.title" />
           </span>
         </div>
         <span className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-700">
-          Browser-local // ephemeral
+          <T k="dashboard.ledger.ephemeral" />
         </span>
       </div>
 

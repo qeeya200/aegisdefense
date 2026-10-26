@@ -10,12 +10,9 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { ACCENT_STYLES } from "@/lib/agents";
-import {
-  PERSONA_LABELS,
-  PERSONA_PROFILES,
-  PERSONA_STATUS_COPY,
-} from "@/lib/personas";
+import { PERSONA_PROFILES } from "@/lib/personas";
 import { cn } from "@/lib/utils";
 import type {
   DefenseRoomMessage,
@@ -47,6 +44,7 @@ export function DefenseTranscript({
   onOpen,
   onRetry,
 }: DefenseTranscriptProps) {
+  const { t, dictionary } = useLanguage();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -75,7 +73,7 @@ export function DefenseTranscript({
         <span className="h-px flex-1 bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
         <span className="flex items-center gap-1.5">
           <Radio className="h-2.5 w-2.5 text-emerald-300/60" />
-          Secure channel
+          {t("common.secureChannel")}
         </span>
         <span className="h-px flex-1 bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
       </div>
@@ -90,7 +88,7 @@ export function DefenseTranscript({
             <span className="absolute inset-0 rounded-full border border-cyan-300/15" />
             <span className="absolute inset-0 animate-[spin_24s_linear_infinite] rounded-full border border-dashed border-cyan-300/20" />
             <span className="absolute inset-3 animate-pulse-ring rounded-full border border-cyan-300/25" />
-            <span className="absolute inset-4 rotate-45 rounded-xl border border-cyan-300/25 bg-[#08101b]/90 shadow-[0_0_34px_-10px_rgba(34,211,238,0.65)]" />
+            <span className="absolute inset-4 rotate-45 rounded-xl border border-cyan-300/25 bg-surface/90 shadow-[0_0_34px_-10px_rgba(34,211,238,0.65)]" />
             <ShieldCheck
               className="relative h-6 w-6 text-cyan-200"
               strokeWidth={1.4}
@@ -98,24 +96,24 @@ export function DefenseTranscript({
           </div>
 
           <Badge tone="emerald" dot pulse>
-            Channel armed
+            {t("studio.transcript.channelArmed")}
           </Badge>
           <h3 className="mt-4 max-w-sm text-balance text-xl font-semibold leading-tight tracking-[-0.02em] text-slate-100">
-            The dossier is locked. The panel is waiting.
+            {t("studio.transcript.emptyTitle")}
           </h3>
           <p className="mt-2.5 max-w-sm text-xs leading-5 text-slate-500">
-            {projectTitle} is indexed and mounted in the retrieval layer.{" "}
-            {openingAgent.callsign} opens the interrogation and the others will
-            rotate in behind them.
+            {t("studio.transcript.emptyBody")
+              .replace("{project}", projectTitle)
+              .replace("{callsign}", openingAgent.callsign)}
           </p>
 
           <Button onClick={onOpen} size="lg" className="mt-6">
-            Open interrogation
+            {t("studio.transcript.open")}
             <ArrowRight className="h-4 w-4" />
           </Button>
 
           <p className="mt-3 font-mono text-[7.5px] uppercase tracking-[0.17em] text-slate-700">
-            {openingAgent.name} · {PERSONA_LABELS[openingAgent.id]}
+            {openingAgent.name} · {dictionary.personas[openingAgent.id].label}
           </p>
         </div>
       ) : (
@@ -154,7 +152,7 @@ export function DefenseTranscript({
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-300" />
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-rose-300/80">
-              Uplink error
+              {t("studio.transcript.uplinkError")}
             </p>
             <p className="mt-1 text-xs leading-5 text-rose-100/70">{error}</p>
           </div>
@@ -165,7 +163,7 @@ export function DefenseTranscript({
             className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded border border-rose-300/25 bg-rose-400/[0.08] px-2 font-mono text-[8px] uppercase tracking-[0.14em] text-rose-200 transition-colors hover:bg-rose-400/[0.16] disabled:opacity-40"
           >
             <RotateCcw className="h-3 w-3" />
-            Retry
+            {t("studio.transcript.retry")}
           </button>
         </div>
       ) : null}
@@ -174,12 +172,14 @@ export function DefenseTranscript({
 }
 
 function UserBubble({ message }: { message: DefenseRoomMessage }) {
+  const { t } = useLanguage();
+
   return (
     <div className="flex animate-fade-up justify-end">
       <div className="max-w-[88%]">
         <div className="mb-1.5 flex items-center justify-end gap-2">
           <span className="font-mono text-[7.5px] uppercase tracking-[0.18em] text-slate-600">
-            Candidate
+            {t("studio.transcript.candidate")}
           </span>
           <span className="h-1 w-1 rounded-full bg-cyan-300/60" />
         </div>
@@ -200,6 +200,7 @@ function AgentBubble({
   agent: MentorPersonaProfile;
   round: number;
 }) {
+  const { t, dictionary } = useLanguage();
   const accent = ACCENT_STYLES[agent.accent];
 
   return (
@@ -217,10 +218,13 @@ function AgentBubble({
           </span>
           <span className="text-[8px] text-slate-700">{"//"}</span>
           <span className="font-mono text-[8px] uppercase tracking-[0.13em] text-slate-600">
-            {PERSONA_LABELS[agent.id]}
+            {dictionary.personas[agent.id].label}
           </span>
           <span className="ml-auto font-mono text-[7px] uppercase tracking-[0.16em] text-slate-700">
-            Round {String(round).padStart(2, "0")}
+            {t("studio.transcript.round").replace(
+              "{round}",
+              String(round).padStart(2, "0"),
+            )}
           </span>
         </div>
 
@@ -243,7 +247,7 @@ function AgentBubble({
           </p>
           {message.failed ? (
             <p className="mt-2 font-mono text-[7.5px] uppercase tracking-[0.15em] text-rose-300/70">
-              Transmission interrupted
+              {t("studio.transcript.interrupted")}
             </p>
           ) : null}
         </div>
@@ -253,8 +257,9 @@ function AgentBubble({
 }
 
 function ThinkingRow({ agent }: { agent: MentorPersonaProfile }) {
+  const { t, dictionary } = useLanguage();
   const accent = ACCENT_STYLES[agent.accent];
-  const copy = PERSONA_STATUS_COPY[agent.id];
+  const copy = dictionary.personas[agent.id].status;
 
   return (
     <div className="flex animate-fade-up gap-3">
@@ -270,7 +275,7 @@ function ThinkingRow({ agent }: { agent: MentorPersonaProfile }) {
             {agent.callsign}
           </span>
           <span className="font-mono text-[8px] uppercase tracking-[0.13em] text-slate-600">
-            Formulating a question
+            {t("studio.transcript.formulating")}
           </span>
         </div>
 
@@ -307,7 +312,7 @@ function ThinkingRow({ agent }: { agent: MentorPersonaProfile }) {
             </span>
           </div>
           <p className="mt-2 text-[10px] leading-4 text-slate-600">
-            Retrieving dossier evidence and pressure-testing the weakest claim.
+            {t("studio.transcript.retrieving")}
           </p>
         </div>
       </div>
@@ -344,7 +349,7 @@ function PersonaAvatar({
       <Icon className={cn("h-4 w-4", accent.text)} strokeWidth={1.5} />
       <span
         className={cn(
-          "absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full border border-[#070c15]",
+          "absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full border border-panel",
           accent.dot,
           pulse && "animate-pulse",
         )}

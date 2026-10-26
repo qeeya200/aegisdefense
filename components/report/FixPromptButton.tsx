@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, TriangleAlert } from "lucide-react";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { buildFixPrompt, type FixPromptProject } from "@/lib/fix-prompt";
 import { cn } from "@/lib/utils";
 import type { DefenseReport, DefenseReportVulnerability } from "@/types";
@@ -44,6 +45,7 @@ export function FixPromptButton({
   project,
   className,
 }: FixPromptButtonProps) {
+  const { t } = useLanguage();
   const [state, setState] = useState<CopyState>("idle");
   const timerRef = useRef<number | null>(null);
 
@@ -68,12 +70,20 @@ export function FixPromptButton({
   };
 
   const Icon = state === "copied" ? Check : state === "error" ? TriangleAlert : Copy;
+  const actionLabel =
+    state === "copied"
+      ? t("report.fixPrompt.copied")
+      : state === "error"
+        ? t("report.fixPrompt.blocked")
+        : t("report.fixPrompt.copy");
+  const description = t("report.fixPrompt.title");
 
   return (
     <button
       type="button"
       onClick={() => void handleCopy()}
-      title="Generate a Cursor / Trae fix prompt and copy it"
+      title={description}
+      aria-label={actionLabel}
       className={cn(
         "group inline-flex items-center gap-1.5 rounded border px-2 py-1 font-mono text-[8px] uppercase tracking-[0.13em] transition-all duration-200",
         state === "copied"
@@ -85,11 +95,7 @@ export function FixPromptButton({
       )}
     >
       <Icon className="h-3 w-3" strokeWidth={1.8} />
-      {state === "copied"
-        ? "Copied · paste in Cursor"
-        : state === "error"
-          ? "Copy blocked"
-          : "Copy fix prompt"}
+      {actionLabel}
     </button>
   );
 }

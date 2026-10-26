@@ -3,27 +3,154 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
+  :root,
+  [data-theme="dark"] {
+    color-scheme: dark;
+
+    --canvas: 4 6 11;
+    --surface: 8 13 23;
+    --panel: 11 16 28;
+    --elevated: 16 24 39;
+    --overlay: 2 4 10;
+    --line: 27 38 56;
+    --ink: 226 232 240;
+    --glass: 9 14 24;
+
+    --white: 255 255 255;
+    --black: 0 0 0;
+
+    --slate-100: 241 245 249;
+    --slate-200: 226 232 240;
+    --slate-300: 203 213 225;
+    --slate-400: 148 163 184;
+    --slate-500: 100 116 139;
+    --slate-600: 71 85 105;
+    --slate-700: 51 65 85;
+    --slate-800: 30 41 59;
+
+    --cyan-50: 236 254 255;
+    --cyan-100: 207 250 254;
+    --cyan-200: 165 243 252;
+    --cyan-300: 103 232 249;
+    --cyan-400: 34 211 238;
+    --cyan-500: 6 182 212;
+    --cyan-600: 8 145 178;
+
+    --violet-200: 221 214 254;
+    --violet-300: 196 181 253;
+    --violet-400: 167 139 250;
+    --violet-500: 139 92 246;
+
+    --fuchsia-200: 245 208 254;
+    --fuchsia-300: 240 171 252;
+    --fuchsia-400: 232 121 249;
+    --fuchsia-500: 217 70 239;
+
+    --emerald-200: 167 243 208;
+    --emerald-300: 110 231 183;
+    --emerald-400: 52 211 153;
+
+    --amber-200: 253 230 138;
+    --amber-300: 252 211 77;
+    --amber-400: 251 191 36;
+
+    --rose-100: 255 228 230;
+    --rose-200: 254 205 211;
+    --rose-300: 253 164 175;
+    --rose-400: 251 113 133;
+
+    --accent-cyan: 34 211 238;
+    --accent-violet: 167 139 250;
+    --accent-emerald: 52 211 153;
+    --accent-amber: 251 191 36;
+    --accent-fuchsia: 232 121 249;
+
     --cyber-cyan: 34 211 238;
     --cyber-violet: 139 92 246;
     --cyber-magenta: 217 70 239;
     --cyber-emerald: 52 211 153;
   }
 
+  [data-theme="light"] {
+    color-scheme: light;
+
+    --canvas: 246 248 252;
+    --surface: 255 255 255;
+    --panel: 255 255 255;
+    --elevated: 240 244 249;
+    --overlay: 15 23 42;
+    --line: 15 23 42;
+    --ink: 15 23 42;
+    --glass: 255 255 255;
+
+    --white: 15 23 42;
+    --black: 226 232 240;
+
+    --slate-100: 15 23 42;
+    --slate-200: 15 23 42;
+    --slate-300: 30 41 59;
+    --slate-400: 51 65 85;
+    --slate-500: 71 85 105;
+    --slate-600: 100 116 139;
+    --slate-700: 100 116 139;
+    --slate-800: 148 163 184;
+
+    --cyan-50: 14 116 144;
+    --cyan-100: 14 116 144;
+    --cyan-200: 8 145 178;
+    --cyan-300: 8 145 178;
+    --cyan-400: 8 145 178;
+    --cyan-500: 14 116 144;
+    --cyan-600: 21 94 117;
+
+    --violet-200: 109 40 217;
+    --violet-300: 109 40 217;
+    --violet-400: 124 58 237;
+    --violet-500: 91 33 182;
+
+    --fuchsia-200: 162 28 175;
+    --fuchsia-300: 162 28 175;
+    --fuchsia-400: 192 38 211;
+    --fuchsia-500: 134 25 143;
+
+    --emerald-200: 4 120 87;
+    --emerald-300: 4 120 87;
+    --emerald-400: 5 150 105;
+
+    --amber-200: 180 83 9;
+    --amber-300: 180 83 9;
+    --amber-400: 217 119 6;
+
+    --rose-100: 159 18 57;
+    --rose-200: 190 18 60;
+    --rose-300: 225 29 72;
+    --rose-400: 225 29 72;
+
+    --accent-cyan: 8 145 178;
+    --accent-violet: 109 40 217;
+    --accent-emerald: 5 150 105;
+    --accent-amber: 180 83 9;
+    --accent-fuchsia: 162 28 175;
+
+    --cyber-cyan: 8 145 178;
+    --cyber-violet: 109 40 217;
+    --cyber-magenta: 162 28 175;
+    --cyber-emerald: 5 150 105;
+  }
+
   * {
-    border-color: rgba(148, 163, 184, 0.09);
+    border-color: rgb(var(--white) / 0.09);
   }
 
   html {
-    color-scheme: dark;
     scroll-behavior: smooth;
-    background-color: #04060b;
+    background-color: rgb(var(--canvas));
   }
 
   body {
     min-height: 100vh;
     background-color: transparent;
-    color: rgb(226 232 240);
+    color: rgb(var(--ink));
     font-feature-settings:
       "ss01" 1,
       "cv01" 1,
@@ -32,8 +159,8 @@
   }
 
   ::selection {
-    background: rgba(34, 211, 238, 0.28);
-    color: #ffffff;
+    background: rgb(var(--cyan-400) / 0.28);
+    color: rgb(var(--white));
   }
 
   ::-webkit-scrollbar {
@@ -42,34 +169,40 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: #04060b;
+    background: rgb(var(--canvas));
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #1d2a3d;
+    background: rgb(var(--slate-700));
     border-radius: 999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #2d4059;
+    background: rgb(var(--slate-600));
   }
 
   :focus-visible {
-    outline: 1px solid rgba(34, 211, 238, 0.65);
+    outline: 1px solid rgb(var(--cyan-400) / 0.65);
     outline-offset: 3px;
   }
 }
 
 @layer utilities {
   .text-gradient {
-    background: linear-gradient(118deg, #f8fafc 12%, #a5f3fc 44%, #c4b5fd 76%, #f0abfc);
+    background: linear-gradient(
+      118deg,
+      rgb(var(--slate-100)) 12%,
+      rgb(var(--cyan-200)) 44%,
+      rgb(var(--violet-200)) 76%,
+      rgb(var(--fuchsia-200))
+    );
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
   .text-gradient-subtle {
-    background: linear-gradient(120deg, #e2e8f0, #94a3b8);
+    background: linear-gradient(120deg, rgb(var(--slate-200)), rgb(var(--slate-400)));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -77,20 +210,20 @@
 
   .text-glow-cyan {
     text-shadow:
-      0 0 18px rgba(34, 211, 238, 0.45),
-      0 0 48px rgba(34, 211, 238, 0.15);
+      0 0 18px rgb(var(--cyan-400) / 0.45),
+      0 0 48px rgb(var(--cyan-400) / 0.15);
   }
 
   .bg-grid {
     background-image:
-      linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+      linear-gradient(rgb(var(--slate-400) / 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--slate-400) / 0.055) 1px, transparent 1px);
     background-size: 54px 54px;
   }
 
   .bg-dots {
     background-image: radial-gradient(
-      rgba(148, 163, 184, 0.18) 0.75px,
+      rgb(var(--slate-400) / 0.18) 0.75px,
       transparent 0.75px
     );
     background-size: 18px 18px;
@@ -115,14 +248,14 @@
       to bottom,
       transparent 0,
       transparent 2px,
-      rgba(255, 255, 255, 0.018) 3px,
+      rgb(var(--white) / 0.018) 3px,
       transparent 4px
     );
     mix-blend-mode: screen;
   }
 
   .glass {
-    background: rgba(9, 14, 24, 0.72);
+    background: rgb(var(--glass) / 0.72);
     backdrop-filter: blur(18px);
   }
 
@@ -159,6 +292,35 @@
   }
 }
 
+/* Theme swap transition: applied only for a short window so hover states stay snappy. */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.25s ease,
+    fill 0.25s ease,
+    stroke 0.25s ease,
+    box-shadow 0.35s ease !important;
+}
+
+html.lang-transition main {
+  animation: lang-fade 0.3s ease-out both;
+}
+
+@keyframes lang-fade {
+  from {
+    opacity: 0.35;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .site-backdrop {
   position: fixed;
   inset: 0;
@@ -167,20 +329,20 @@
   background:
     radial-gradient(
       ellipse 70% 50% at 50% -12%,
-      rgba(34, 211, 238, 0.13),
+      rgb(var(--cyan-400) / 0.13),
       transparent 62%
     ),
     radial-gradient(
       ellipse 42% 38% at 92% 18%,
-      rgba(139, 92, 246, 0.12),
+      rgb(var(--violet-500) / 0.12),
       transparent 65%
     ),
     radial-gradient(
       ellipse 38% 34% at 6% 74%,
-      rgba(217, 70, 239, 0.06),
+      rgb(var(--fuchsia-500) / 0.06),
       transparent 70%
     ),
-    #04060b;
+    rgb(var(--canvas));
 }
 
 .site-backdrop::before {
@@ -188,8 +350,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+    linear-gradient(rgb(var(--slate-400) / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--slate-400) / 0.05) 1px, transparent 1px);
   background-size: 54px 54px;
   mask-image: radial-gradient(ellipse at 50% 20%, black 5%, transparent 78%);
 }
@@ -201,9 +363,46 @@
   background: linear-gradient(
     to bottom,
     transparent,
-    rgba(4, 6, 11, 0.35) 60%,
-    #04060b
+    rgb(var(--canvas) / 0.35) 60%,
+    rgb(var(--canvas))
   );
+}
+
+[data-theme="light"] .site-backdrop {
+  background:
+    radial-gradient(
+      ellipse 70% 50% at 50% -12%,
+      rgb(var(--cyan-400) / 0.1),
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 42% 38% at 92% 18%,
+      rgb(var(--violet-500) / 0.08),
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse 38% 34% at 6% 74%,
+      rgb(var(--fuchsia-500) / 0.045),
+      transparent 70%
+    ),
+    rgb(var(--canvas));
+}
+
+[data-theme="light"] .site-backdrop::after {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(var(--canvas) / 0.4) 60%,
+    rgb(var(--canvas))
+  );
+}
+
+[data-theme="light"] .scanlines::after {
+  mix-blend-mode: multiply;
+}
+
+[data-theme="light"] .text-glow-cyan {
+  text-shadow: 0 0 18px rgb(var(--cyan-400) / 0.18);
 }
 
 .terminal-cursor::after {

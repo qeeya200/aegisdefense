@@ -16,14 +16,16 @@ import {
   X,
 } from "lucide-react";
 import { ScoreDial } from "@/components/report/ScoreDial";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { ACCENT_STYLES } from "@/lib/agents";
+import type { TranslationKey } from "@/lib/i18n";
 import {
   PERSONA_PROFILES,
   PERSONA_ORDER,
 } from "@/lib/personas";
-import { REPORT_DIMENSIONS, SEVERITY_META } from "@/lib/report-dimensions";
+import { SEVERITY_META } from "@/lib/report-dimensions";
 import { VERDICT_META } from "@/lib/report-verdict";
 import { cn } from "@/lib/utils";
 import type { DefenseReport } from "@/types";
@@ -40,17 +42,21 @@ interface DefenseReportDialogProps {
   onRetry: () => void;
 }
 
-const LOADING_STEPS = [
-  "Reading the defense transcript",
-  "Weighing each examiner's line of attack",
-  "Scoring the four evaluation dimensions",
-  "Sealing the committee verdict",
+const LOADING_STEP_KEYS: readonly TranslationKey[] = [
+  "studio.report.steps.transcript",
+  "studio.report.steps.attacks",
+  "studio.report.steps.dimensions",
+  "studio.report.steps.verdict",
 ];
 
-function formatTimestamp(value: string): string {
+function formatTimestamp(
+  value: string,
+  locale: string,
+  fallback: string,
+): string {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "unknown";
-  return new Intl.DateTimeFormat(undefined, {
+  if (Number.isNaN(date.getTime())) return fallback;
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
@@ -64,6 +70,8 @@ export function DefenseReportDialog({
   onClose,
   onRetry,
 }: DefenseReportDialogProps) {
+  const { t, dictionary } = useLanguage();
+
   useEffect(() => {
     if (!open) return;
 
@@ -85,7 +93,7 @@ export function DefenseReportDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-[#02040a]/80 p-3 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-overlay/80 p-3 backdrop-blur-md sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-dialog-title"
@@ -93,7 +101,7 @@ export function DefenseReportDialog({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="relative my-auto w-full max-w-4xl overflow-hidden rounded-xl border border-white/[0.09] bg-[#070c16]/97 shadow-[0_0_60px_-12px_rgba(34,211,238,0.28)]">
+      <div className="relative my-auto w-full max-w-4xl overflow-hidden rounded-xl border border-white/[0.09] bg-panel/97 shadow-[0_0_60px_-12px_rgba(34,211,238,0.28)]">
         <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.18]" />
 
         <div className="relative flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-6">
@@ -106,10 +114,10 @@ export function DefenseReportDialog({
                 id="report-dialog-title"
                 className="truncate font-mono text-[10px] uppercase tracking-[0.2em] text-slate-300"
               >
-                Committee verdict
+                {t("studio.report.title")}
               </p>
               <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
-                Compiled from the live defense transcript
+                {t("studio.report.subtitle")}
               </p>
             </div>
           </div>
@@ -117,13 +125,13 @@ export function DefenseReportDialog({
           <div className="flex items-center gap-2">
             {status === "ready" && report ? (
               <Badge tone={VERDICT_META[report.verdict].tone} dot>
-                {VERDICT_META[report.verdict].label}
+                {dictionary.verdict[report.verdict].label}
               </Badge>
             ) : null}
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close report"
+              aria-label={t("studio.report.close")}
               className="grid h-7 w-7 place-items-center rounded border border-white/[0.07] bg-white/[0.02] text-slate-500 transition-colors hover:border-white/15 hover:text-slate-200"
             >
               <X className="h-3.5 w-3.5" />
@@ -141,15 +149,15 @@ export function DefenseReportDialog({
               </span>
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-fuchsia-200/80">
-                  Compilation failed
+                  {t("studio.report.failed")}
                 </p>
                 <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">
-                  {error ?? "The report compiler could not seal a verdict."}
+                  {error ?? t("studio.room.errors.reportFailed")}
                 </p>
               </div>
               <Button variant="outline" size="sm" onClick={onRetry}>
                 <RefreshCw className="h-3.5 w-3.5" />
-                Retry compilation
+                {t("studio.report.retry")}
               </Button>
             </div>
           ) : null}
@@ -164,6 +172,8 @@ export function DefenseReportDialog({
 }
 
 function CompilingState() {
+  const { t } = useLanguage();
+
   return (
     <div className="flex flex-col items-center justify-center gap-6 py-12 text-center">
       <div className="relative grid h-20 w-20 place-items-center">
@@ -175,18 +185,17 @@ function CompilingState() {
 
       <div>
         <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-cyan-200/80">
-          Compiling verdict
+          {t("studio.report.compilingTitle")}
         </p>
         <p className="mt-2 max-w-sm text-[12px] leading-5 text-slate-500">
-          The panel is replaying the transcript and scoring every unresolved
-          claim. This takes a moment.
+          {t("studio.report.compilingBody")}
         </p>
       </div>
 
       <div className="w-full max-w-sm space-y-2">
-        {LOADING_STEPS.map((step, index) => (
+        {LOADING_STEP_KEYS.map((key, index) => (
           <div
-            key={step}
+            key={key}
             className="flex animate-fade-up items-center gap-2.5 rounded border border-white/[0.05] bg-white/[0.015] px-3 py-2"
             style={{ animationDelay: `${index * 260}ms` }}
           >
@@ -195,7 +204,7 @@ function CompilingState() {
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-cyan-300" />
             </span>
             <span className="font-mono text-[8px] uppercase tracking-[0.15em] text-slate-500">
-              {step}
+              {t(key)}
             </span>
           </div>
         ))}
@@ -205,11 +214,13 @@ function CompilingState() {
 }
 
 function ReportBody({ report }: { report: DefenseReport }) {
+  const { language, t, dictionary } = useLanguage();
   const verdict = VERDICT_META[report.verdict];
+  const verdictCopy = dictionary.verdict[report.verdict];
 
   return (
     <div className="space-y-5">
-      <section className="flex flex-col gap-5 rounded-lg border border-white/[0.07] bg-white/[0.015] p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
+      <section className="flex flex-col gap-5 rounded-lg border border-white/[0.07] bg-elevated/50 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
         <div className="mx-auto sm:mx-0">
           <ScoreDial score={report.overallScore} hex={verdict.hex} />
         </div>
@@ -217,10 +228,10 @@ function ReportBody({ report }: { report: DefenseReport }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={verdict.tone} dot>
-              {verdict.label}
+              {verdictCopy.label}
             </Badge>
             <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
-              {verdict.copy}
+              {verdictCopy.copy}
             </span>
           </div>
           <h2 className="mt-3 text-balance text-xl font-semibold leading-snug tracking-[-0.025em] text-white sm:text-[1.35rem]">
@@ -233,7 +244,7 @@ function ReportBody({ report }: { report: DefenseReport }) {
       </section>
 
       <section>
-        <SectionLabel icon={Target} label="Examiner scores" />
+        <SectionLabel icon={Target} label={t("studio.report.examinerScores")} />
         <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
           {PERSONA_ORDER.map((agentId) => {
             const examiner = report.examiners.find(
@@ -248,7 +259,7 @@ function ReportBody({ report }: { report: DefenseReport }) {
             return (
               <div
                 key={agentId}
-                className="rounded-lg border border-white/[0.06] bg-white/[0.015] p-3"
+                className="rounded-lg border border-white/[0.06] bg-elevated/50 p-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -286,13 +297,13 @@ function ReportBody({ report }: { report: DefenseReport }) {
                     className="block h-full rounded-full transition-[width] duration-700"
                     style={{
                       width: `${Math.max(2, score)}%`,
-                      background: `linear-gradient(90deg, ${examinerVerdict.hex}88, ${examinerVerdict.hex})`,
+                      background: `linear-gradient(90deg, color-mix(in srgb, ${examinerVerdict.hex} 55%, transparent), ${examinerVerdict.hex})`,
                     }}
                   />
                 </div>
 
                 <p className="mt-2.5 text-[10.5px] leading-[1.6] text-slate-500">
-                  {examiner?.comment ?? "No examiner statement recorded."}
+                  {examiner?.comment ?? t("studio.report.noStatement")}
                 </p>
               </div>
             );
@@ -302,13 +313,13 @@ function ReportBody({ report }: { report: DefenseReport }) {
 
       {report.dimensions.length > 0 ? (
         <section>
-          <SectionLabel icon={TrendingUp} label="Scored dimensions" />
+          <SectionLabel icon={TrendingUp} label={t("studio.report.scoredDimensions")} />
           <div className="mt-3 space-y-2.5">
             {report.dimensions.map((dimension) => (
               <div key={dimension.id}>
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="truncate text-[11.5px] font-medium text-slate-300">
-                    {REPORT_DIMENSIONS[dimension.id].label}
+                    {dictionary.dimensions[dimension.id].label}
                   </span>
                   <span className="shrink-0 font-mono text-[9px] tabular-nums text-slate-500">
                     {dimension.score}
@@ -337,20 +348,20 @@ function ReportBody({ report }: { report: DefenseReport }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <ReportList
           icon={Sparkles}
-          title="Verified strengths"
+          title={t("studio.report.strengths")}
           tone="emerald"
           items={report.strengths}
-          empty="The panel recorded no evidence-backed strengths."
+          empty={t("studio.report.strengthsEmpty")}
         />
         <VulnerabilitySummary items={report.vulnerabilities} />
       </div>
 
       <ReportList
         icon={Wrench}
-        title="Next actions"
+        title={t("studio.report.recommendations")}
         tone="cyan"
         items={report.recommendations}
-        empty="No corrective actions were requested."
+        empty={t("studio.report.recommendationsEmpty")}
         ordered
       />
 
@@ -363,17 +374,28 @@ function ReportBody({ report }: { report: DefenseReport }) {
             "w-full justify-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em]",
         })}
       >
-        Open full analysis — radar, vulnerabilities & fix prompts
+        {t("studio.report.openFull")}
         <ArrowUpRight className="h-3.5 w-3.5" />
       </Link>
 
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.055] pt-4 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-700">
         <span className="flex items-center gap-3">
-          <span>{report.rounds} rounds</span>
+          <span>
+            {t("studio.report.rounds").replace(
+              "{count}",
+              String(report.rounds),
+            )}
+          </span>
           <span className="h-1 w-1 rounded-full bg-slate-800" />
           <span>{report.model}</span>
         </span>
-        <span>{formatTimestamp(report.generatedAt)}</span>
+        <span>
+          {formatTimestamp(
+            report.generatedAt,
+            language === "cn" ? "zh-CN" : "en-GB",
+            t("studio.report.unknownTime"),
+          )}
+        </span>
       </footer>
     </div>
   );
@@ -458,7 +480,7 @@ function ReportList({
               {ordered ? (
                 <span
                   className={cn(
-                    "mt-[3px] grid h-3.5 w-3.5 shrink-0 place-items-center rounded-sm font-mono text-[8px] leading-none text-[#04060b]",
+                    "mt-[3px] grid h-3.5 w-3.5 shrink-0 place-items-center rounded-sm font-mono text-[8px] leading-none text-canvas",
                     styles.marker,
                   )}
                 >
@@ -488,6 +510,8 @@ function VulnerabilitySummary({
 }: {
   items: DefenseReport["vulnerabilities"];
 }) {
+  const { t, dictionary } = useLanguage();
+
   return (
     <section className="rounded-lg border border-fuchsia-400/15 bg-fuchsia-400/[0.035] p-3.5">
       <div className="flex items-center gap-2">
@@ -496,7 +520,7 @@ function VulnerabilitySummary({
           strokeWidth={1.6}
         />
         <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-400">
-          Fatal vulnerabilities
+          {t("studio.report.vulnerabilities")}
         </span>
         <span className="ml-auto font-mono text-[8px] tabular-nums text-slate-600">
           {items.length}
@@ -505,7 +529,7 @@ function VulnerabilitySummary({
 
       {items.length === 0 ? (
         <p className="mt-2.5 text-[10.5px] leading-[1.6] text-slate-600">
-          No unresolved vulnerabilities were logged.
+          {t("studio.report.vulnerabilitiesEmpty")}
         </p>
       ) : (
         <>
@@ -530,7 +554,7 @@ function VulnerabilitySummary({
                         severity.text,
                       )}
                     >
-                      {severity.label}
+                      {dictionary.severity[item.severity].label}
                     </span>
                     <span className="font-mono text-[7px] text-slate-700">·</span>
                     <span
@@ -542,7 +566,7 @@ function VulnerabilitySummary({
                       {persona.callsign}
                     </span>
                     <span className="ml-auto font-mono text-[7px] uppercase tracking-[0.1em] text-slate-600">
-                      {REPORT_DIMENSIONS[item.dimensionId].shortLabel}
+                      {dictionary.dimensions[item.dimensionId].short}
                     </span>
                   </div>
                   <p className="mt-1 text-[10.5px] leading-[1.55] text-slate-300">
@@ -554,7 +578,10 @@ function VulnerabilitySummary({
           </ul>
           {items.length > 4 ? (
             <p className="mt-2 font-mono text-[7.5px] uppercase tracking-[0.13em] text-fuchsia-300/50">
-              +{items.length - 4} more in the full analysis
+              {t("studio.report.more").replace(
+                "{count}",
+                String(items.length - 4),
+              )}
             </p>
           ) : null}
         </>

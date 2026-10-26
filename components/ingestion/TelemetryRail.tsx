@@ -2,6 +2,8 @@
 
 import { Activity, Database, FileText, Layers } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { useTheme } from "@/components/providers/ThemeProvider";
 import { Badge } from "@/components/ui/Badge";
 import { formatNumber } from "@/lib/utils";
 import type { DefenseProject } from "@/types";
@@ -15,7 +17,27 @@ interface TelemetryRailProps {
 const GAUGE_RADIUS = 44;
 const GAUGE_CIRCUMFERENCE = 2 * Math.PI * GAUGE_RADIUS;
 
+const GAUGE_PALETTE = {
+  dark: {
+    track: "rgba(148,163,184,0.08)",
+    ring: "rgba(34,211,238,0.10)",
+    start: "#22d3ee",
+    mid: "#a78bfa",
+    end: "#e879f9",
+  },
+  light: {
+    track: "rgba(15,23,42,0.08)",
+    ring: "rgba(8,145,178,0.16)",
+    start: "#0891b2",
+    mid: "#6d28d9",
+    end: "#a21caf",
+  },
+} as const;
+
 export function TelemetryRail({ project, phase }: TelemetryRailProps) {
+  const { t } = useLanguage();
+  const { theme } = useTheme();
+  const gauge = GAUGE_PALETTE[theme];
   const confidence = project
     ? Math.round(project.analysis.confidence * 100)
     : 0;
@@ -30,7 +52,7 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
         <div className="flex items-center gap-2">
           <Activity className="h-3.5 w-3.5 text-violet-300/80" strokeWidth={1.6} />
           <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
-            Session telemetry
+            {t("upload.telemetry.title")}
           </span>
         </div>
         <Badge
@@ -38,7 +60,11 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
           dot
           pulse={phase === "parsing"}
         >
-          {isIndexed ? "Indexed" : phase === "parsing" ? "Syncing" : "Idle"}
+          {isIndexed
+            ? t("upload.telemetry.status.indexed")
+            : phase === "parsing"
+              ? t("upload.telemetry.status.syncing")
+              : t("upload.telemetry.status.idle")}
         </Badge>
       </div>
 
@@ -50,7 +76,7 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
               cy="60"
               r={GAUGE_RADIUS}
               fill="none"
-              stroke="rgba(148,163,184,0.08)"
+              stroke={gauge.track}
               strokeWidth="5"
             />
             <circle
@@ -58,7 +84,7 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
               cy="60"
               r={GAUGE_RADIUS}
               fill="none"
-              stroke="rgba(34,211,238,0.10)"
+              stroke={gauge.ring}
               strokeWidth="10"
               strokeDasharray="1 4"
             />
@@ -79,16 +105,16 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
             />
             <defs>
               <linearGradient id="telemetry-gauge" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#22d3ee" />
-                <stop offset="55%" stopColor="#a78bfa" />
-                <stop offset="100%" stopColor="#e879f9" />
+                <stop offset="0%" stopColor={gauge.start} />
+                <stop offset="55%" stopColor={gauge.mid} />
+                <stop offset="100%" stopColor={gauge.end} />
               </linearGradient>
             </defs>
           </svg>
 
           <div className="relative flex flex-col items-center">
             <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
-              Confidence
+              {t("upload.telemetry.confidence")}
             </span>
             <span className="mt-1 font-mono text-3xl text-white">
               {isIndexed ? confidence : "--"}
@@ -101,7 +127,9 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
                 isIndexed ? "text-cyan-300/60" : "text-slate-700"
               }`}
             >
-              {isIndexed ? "Signal locked" : "Awaiting dossier"}
+              {isIndexed
+                ? t("upload.telemetry.signalLocked")
+                : t("upload.telemetry.awaiting")}
             </span>
           </div>
         </div>
@@ -109,31 +137,35 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
         <div className="mt-5 grid grid-cols-2 divide-x divide-y divide-white/[0.045] rounded-lg border border-white/[0.055] bg-black/20">
           <Metric
             icon={<FileText className="h-3 w-3" />}
-            label="Words"
+            label={t("upload.telemetry.metrics.words")}
             value={project ? formatNumber(project.document.wordCount) : "—"}
           />
           <Metric
             icon={<Layers className="h-3 w-3" />}
-            label="Chunks"
+            label={t("upload.telemetry.metrics.chunks")}
             value={project ? formatNumber(project.document.chunks.length) : "—"}
           />
           <Metric
             icon={<Database className="h-3 w-3" />}
-            label="Pages"
+            label={t("upload.telemetry.metrics.pages")}
             value={project ? String(project.document.pageCount) : "—"}
           />
           <Metric
             icon={<Activity className="h-3 w-3" />}
-            label="Sections"
+            label={t("upload.telemetry.metrics.sections")}
             value={project ? String(project.analysis.detectedSections.length) : "—"}
           />
         </div>
 
         <div className="mt-5">
           <div className="flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.16em]">
-            <span className="text-slate-600">Retrieval layer</span>
+            <span className="text-slate-600">
+              {t("upload.telemetry.retrieval")}
+            </span>
             <span className={isIndexed ? "text-emerald-300/70" : "text-slate-700"}>
-              {isIndexed ? "Mounted" : "Offline"}
+              {isIndexed
+                ? t("upload.telemetry.mounted")
+                : t("upload.telemetry.offline")}
             </span>
           </div>
           <div className="mt-2.5 flex h-9 items-end gap-1">
@@ -146,7 +178,7 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
                   className={`flex-1 rounded-sm transition-all duration-500 ${
                     active
                       ? "bg-gradient-to-t from-cyan-500/25 via-cyan-400/55 to-violet-300/70"
-                      : "bg-white/[0.045]"
+                      : "bg-slate-400/15"
                   }`}
                   style={{
                     height: `${height}px`,
@@ -158,14 +190,14 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
           </div>
           <div className="mt-2 flex items-center justify-between font-mono text-[7px] uppercase tracking-[0.12em] text-slate-700">
             <span>0x00</span>
-            <span>{project ? "semantic windows" : "no signal"}</span>
+            <span>{project ? t("upload.telemetry.windows") : t("upload.telemetry.noSignal")}</span>
             <span>RAG</span>
           </div>
         </div>
       </div>
 
       <div className="border-t border-white/[0.05] px-4 py-3 font-mono text-[7.5px] uppercase tracking-[0.15em] text-slate-700">
-        Scope: browser session // zero external retention
+        {t("upload.telemetry.scope")}
       </div>
     </CyberCard>
   );

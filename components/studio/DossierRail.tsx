@@ -10,7 +10,9 @@ import {
   Waves,
 } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
+import type { TranslationKey } from "@/lib/i18n";
 import { cn, formatNumber } from "@/lib/utils";
 import type {
   DefenseProject,
@@ -24,12 +26,12 @@ interface DossierRailProps {
   model: string | null;
 }
 
-const PHASE_LABEL: Record<DefenseRoomPhase, string> = {
-  staged: "Standby",
-  thinking: "Formulating",
-  streaming: "Transmitting",
-  awaiting: "Awaiting reply",
-  error: "Link unstable",
+const PHASE_KEYS: Record<DefenseRoomPhase, TranslationKey> = {
+  staged: "studio.dossier.phase.standby",
+  thinking: "studio.dossier.phase.formulating",
+  streaming: "studio.dossier.phase.transmitting",
+  awaiting: "studio.dossier.phase.awaiting",
+  error: "studio.dossier.phase.unstable",
 };
 
 export function DossierRail({
@@ -38,6 +40,7 @@ export function DossierRail({
   phase,
   model,
 }: DossierRailProps) {
+  const { t } = useLanguage();
   const confidence = Math.round(project.analysis.confidence * 100);
 
   return (
@@ -46,11 +49,11 @@ export function DossierRail({
         <div className="flex items-center gap-2">
           <Database className="h-3.5 w-3.5 text-violet-300/80" strokeWidth={1.6} />
           <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
-            Mounted dossier
+            {t("studio.dossier.title")}
           </span>
         </div>
         <Badge tone="violet" dot>
-          Indexed
+          {t("studio.dossier.indexed")}
         </Badge>
       </div>
 
@@ -68,17 +71,17 @@ export function DossierRail({
         <div className="mt-4 grid grid-cols-3 divide-x divide-white/[0.05] rounded-lg border border-white/[0.055] bg-black/20">
           <Metric
             icon={<Layers className="h-2.5 w-2.5" />}
-            label="Chunks"
+            label={t("studio.dossier.metrics.chunks")}
             value={formatNumber(project.document.chunks.length)}
           />
           <Metric
             icon={<Sparkles className="h-2.5 w-2.5" />}
-            label="Claims"
+            label={t("studio.dossier.metrics.claims")}
             value={String(project.profile.innovations.length)}
           />
           <Metric
             icon={<ShieldCheck className="h-2.5 w-2.5" />}
-            label="Conf."
+            label={t("studio.dossier.metrics.confidence")}
             value={`${confidence}%`}
           />
         </div>
@@ -94,7 +97,7 @@ export function DossierRail({
           ))}
           {project.profile.techStack.length === 0 ? (
             <span className="font-mono text-[8px] text-slate-700">
-              No stack signatures
+              {t("studio.dossier.noStack")}
             </span>
           ) : null}
         </div>
@@ -104,17 +107,30 @@ export function DossierRail({
         <div className="flex items-center gap-2">
           <Waves className="h-3 w-3 text-cyan-300/60" strokeWidth={1.6} />
           <span className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-500">
-            Uplink telemetry
+            {t("studio.dossier.telemetry")}
           </span>
         </div>
 
         <div className="mt-2.5 space-y-1.5 font-mono text-[8px] uppercase tracking-[0.12em]">
-          <TelemetryRow label="Channel" value={PHASE_LABEL[phase]} live={phase !== "staged" && phase !== "error"} />
-          <TelemetryRow label="Round" value={String(Math.max(turn, 1)).padStart(2, "0")} />
-          <TelemetryRow label="Model" value={model ?? "awaiting uplink"} />
           <TelemetryRow
-            label="Evidence"
-            value={`${formatNumber(project.document.wordCount)} words`}
+            label={t("studio.dossier.channel")}
+            value={t(PHASE_KEYS[phase])}
+            live={phase !== "staged" && phase !== "error"}
+          />
+          <TelemetryRow
+            label={t("studio.dossier.round")}
+            value={String(Math.max(turn, 1)).padStart(2, "0")}
+          />
+          <TelemetryRow
+            label={t("studio.dossier.model")}
+            value={model ?? t("studio.dossier.awaitingUplink")}
+          />
+          <TelemetryRow
+            label={t("studio.dossier.evidence")}
+            value={t("studio.dossier.words").replace(
+              "{count}",
+              formatNumber(project.document.wordCount),
+            )}
           />
         </div>
       </div>
@@ -124,7 +140,7 @@ export function DossierRail({
           href="/upload"
           className="flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600 transition-colors hover:text-cyan-200"
         >
-          Swap dossier
+          {t("studio.dossier.swap")}
           <ChevronRight className="h-3 w-3" />
         </Link>
       </div>

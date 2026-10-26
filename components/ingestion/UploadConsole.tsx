@@ -15,9 +15,11 @@ import {
   Zap,
 } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ACCEPTED_FILE_TYPES } from "@/lib/pdf-parser";
+import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type IngestPhase = "idle" | "parsing" | "ready" | "starting";
@@ -35,10 +37,22 @@ interface UploadConsoleProps {
   onClearError: () => void;
 }
 
-const PARSE_STEPS = [
-  { label: "Reading binary signal", detail: "Validating source envelope" },
-  { label: "Extracting semantic blocks", detail: "Title / stack / abstract / claims" },
-  { label: "Preparing retrieval layer", detail: "Building overlapping RAG windows" },
+const PARSE_STEPS: ReadonlyArray<{
+  label: TranslationKey;
+  detail: TranslationKey;
+}> = [
+  {
+    label: "upload.console.parsing.step1.label",
+    detail: "upload.console.parsing.step1.detail",
+  },
+  {
+    label: "upload.console.parsing.step2.label",
+    detail: "upload.console.parsing.step2.detail",
+  },
+  {
+    label: "upload.console.parsing.step3.label",
+    detail: "upload.console.parsing.step3.detail",
+  },
 ];
 
 export function UploadConsole({
@@ -52,6 +66,7 @@ export function UploadConsole({
   onText,
   onClearError,
 }: UploadConsoleProps) {
+  const { t } = useLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [pasteValue, setPasteValue] = useState("");
@@ -91,12 +106,15 @@ export function UploadConsole({
           </div>
           <span className="h-4 w-px bg-white/[0.08]" />
           <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">
-            Ingestion console <span className="text-slate-700">{"//"}</span>{" "}
+            {t("upload.console.title")}{" "}
+            <span className="text-slate-700">{"//"}</span>{" "}
             <span className="text-slate-400">node_01</span>
           </span>
         </div>
         <Badge tone={isParsing ? "amber" : "cyan"} dot pulse={isParsing}>
-          {isParsing ? "Decoding signal" : "Awaiting input"}
+          {isParsing
+            ? t("upload.console.status.decoding")
+            : t("upload.console.status.awaiting")}
         </Badge>
       </div>
 
@@ -115,7 +133,7 @@ export function UploadConsole({
               )}
             >
               <Upload className="h-3 w-3" />
-              File uplink
+              {t("upload.console.tabs.fileUplink")}
             </button>
             <button
               type="button"
@@ -129,12 +147,14 @@ export function UploadConsole({
               )}
             >
               <ClipboardPaste className="h-3 w-3" />
-              Raw brief
+              {t("upload.console.tabs.rawBrief")}
             </button>
           </div>
 
           <span className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-700">
-            {mode === "upload" ? "PDF · MD · TXT" : "TEXT STREAM"}
+            {mode === "upload"
+              ? t("upload.console.mode.upload")
+              : t("upload.console.mode.paste")}
           </span>
         </div>
 
@@ -146,14 +166,14 @@ export function UploadConsole({
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-300" />
             <div className="min-w-0 flex-1">
               <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-rose-300/80">
-                Signal rejected
+                {t("upload.console.error.rejected")}
               </p>
               <p className="mt-1 text-xs leading-5 text-rose-100/70">{error}</p>
             </div>
             <button
               type="button"
               onClick={onClearError}
-              aria-label="Dismiss error"
+              aria-label={t("upload.console.error.dismiss")}
               className="rounded p-1 text-rose-300/50 transition-colors hover:bg-white/[0.04] hover:text-rose-200"
             >
               <X className="h-3.5 w-3.5" />
@@ -176,7 +196,7 @@ export function UploadConsole({
           <div
             role="button"
             tabIndex={0}
-            aria-label="Drop a dossier file or open file browser"
+            aria-label={t("upload.console.dropzone.ariaLabel")}
             onClick={openFileDialog}
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
@@ -197,7 +217,7 @@ export function UploadConsole({
               "group relative flex min-h-[330px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed px-6 py-10 text-center transition-all duration-300 focus-visible:outline-none",
               dragging
                 ? "border-cyan-300/65 bg-cyan-400/[0.055] shadow-[inset_0_0_60px_-30px_rgba(34,211,238,0.45)]"
-                : "border-white/[0.13] bg-[#050912]/70 hover:border-cyan-400/35 hover:bg-cyan-400/[0.025]",
+                : "border-white/[0.13] bg-surface/70 hover:border-cyan-400/35 hover:bg-cyan-400/[0.025]",
             )}
           >
             <div
@@ -238,16 +258,17 @@ export function UploadConsole({
             </div>
 
             <h2 className="relative text-lg font-medium tracking-[-0.02em] text-slate-100">
-              {dragging ? "Release to ingest" : "Drop your dossier here"}
+              {dragging
+                ? t("upload.console.dropzone.dropHeading")
+                : t("upload.console.dropzone.idleHeading")}
             </h2>
             <p className="relative mt-2 max-w-sm text-xs leading-5 text-slate-500">
-              A project proposal, thesis brief, or pitch deck exported as text.
-              The analyst will extract the core signals automatically.
+              {t("upload.console.dropzone.description")}
             </p>
 
             <span className="relative mt-5 inline-flex h-9 items-center gap-2 rounded-md border border-white/[0.09] bg-white/[0.035] px-3.5 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-300 transition-colors group-hover:border-cyan-400/35 group-hover:bg-cyan-400/[0.055] group-hover:text-cyan-200">
               <Upload className="h-3 w-3" />
-              Browse encrypted files
+              {t("upload.console.dropzone.browse")}
             </span>
 
             <div className="relative mt-6 flex flex-wrap items-center justify-center gap-2">
@@ -260,16 +281,16 @@ export function UploadConsole({
                 </span>
               ))}
               <span className="font-mono text-[7.5px] tracking-[0.12em] text-slate-700">
-                MAX 20 MB
+                {t("upload.console.dropzone.maxSize")}
               </span>
             </div>
 
             {dragging ? (
-              <div className="pointer-events-none absolute inset-0 grid place-items-center bg-[#04060b]/55 backdrop-blur-[2px]">
+              <div className="pointer-events-none absolute inset-0 grid place-items-center bg-canvas/55 backdrop-blur-[2px]">
                 <div className="flex flex-col items-center">
                   <Zap className="h-7 w-7 animate-pulse text-cyan-300" />
                   <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.25em] text-cyan-200">
-                    Drop signal
+                    {t("upload.console.dropzone.dragging")}
                   </p>
                 </div>
               </div>
@@ -279,7 +300,7 @@ export function UploadConsole({
           <div className="flex min-h-[330px] flex-col">
             <div className="mb-2 flex items-center justify-between">
               <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
-                Raw brief input
+                {t("upload.console.paste.heading")}
               </span>
               <span
                 className={cn(
@@ -287,14 +308,14 @@ export function UploadConsole({
                   pasteValue.length >= 120 ? "text-emerald-300/70" : "text-slate-700",
                 )}
               >
-                {pasteValue.length} / 120 MIN
+                {pasteValue.length} / 120 {t("upload.console.paste.minChars")}
               </span>
             </div>
             <div className="relative flex-1">
               <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2">
                 <span className="font-mono text-[9px] text-cyan-300/45">&gt;</span>
                 <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-700">
-                  paste project overview
+                  {t("upload.console.paste.placeholderLabel")}
                 </span>
               </div>
               <textarea
@@ -302,12 +323,12 @@ export function UploadConsole({
                 onChange={(event) => setPasteValue(event.target.value)}
                 disabled={isParsing}
                 spellCheck={false}
-                placeholder={`Title: ...\n\nAbstract:\n...\n\nTech Stack:\n...\n\nKey Innovations:\n- ...`}
-                className="min-h-[250px] w-full resize-none rounded-xl border border-white/[0.08] bg-[#050912]/80 px-3.5 pb-4 pt-10 font-mono text-[11px] leading-6 text-slate-300 outline-none transition-colors placeholder:text-slate-700 focus:border-cyan-400/35 focus:bg-cyan-400/[0.015]"
+                placeholder={t("upload.console.paste.placeholder")}
+                className="min-h-[250px] w-full resize-none rounded-xl border border-white/[0.08] bg-surface/80 px-3.5 pb-4 pt-10 font-mono text-[11px] leading-6 text-slate-300 outline-none transition-colors placeholder:text-slate-700 focus:border-cyan-400/35 focus:bg-cyan-400/[0.015]"
               />
               <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-between">
                 <span className="font-mono text-[7.5px] uppercase tracking-[0.16em] text-slate-700">
-                  Tip: labelled sections improve extraction
+                  {t("upload.console.paste.tip")}
                 </span>
                 <span className="font-mono text-[7.5px] text-slate-700">UTF-8</span>
               </div>
@@ -315,7 +336,7 @@ export function UploadConsole({
             <div className="mt-3 flex items-center justify-between gap-4">
               <span className="hidden items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.13em] text-slate-700 sm:flex">
                 <LockKeyhole className="h-3 w-3" />
-                Never leaves this session
+                {t("upload.console.paste.privacy")}
               </span>
               <Button
                 type="button"
@@ -324,7 +345,7 @@ export function UploadConsole({
                 className="w-full sm:w-auto"
               >
                 <ScanLine className="h-3.5 w-3.5" />
-                Analyze brief
+                {t("upload.console.paste.analyze")}
               </Button>
             </div>
           </div>
@@ -334,13 +355,13 @@ export function UploadConsole({
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.05] bg-black/20 px-4 py-3 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600 md:px-5">
         <span className="flex items-center gap-2">
           <ShieldCheck className="h-3 w-3 text-emerald-300/60" />
-          Local session encryption
+          {t("upload.console.footer.encryption")}
         </span>
         <span className="hidden items-center gap-2 sm:flex">
           <FileText className="h-3 w-3 text-slate-600" />
-          Parser v0.1
+          {t("pages.upload.parser")}
         </span>
-        <span>No third-party retention</span>
+        <span>{t("upload.console.footer.retention")}</span>
       </div>
     </CyberCard>
   );
@@ -353,10 +374,11 @@ function ParsingState({
   fileName: string;
   stage: number;
 }) {
+  const { t } = useLanguage();
   const progress = Math.min(94, 20 + stage * 28);
 
   return (
-    <div className="relative flex min-h-[330px] flex-col items-center justify-center overflow-hidden rounded-xl border border-cyan-400/20 bg-[#050912]/80 px-6 py-8">
+    <div className="relative flex min-h-[330px] flex-col items-center justify-center overflow-hidden rounded-xl border border-cyan-400/20 bg-surface/80 px-6 py-8">
       <div className="pointer-events-none absolute inset-0 bg-grid opacity-30 mask-fade" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-16 animate-scan bg-gradient-to-b from-transparent via-cyan-300/[0.08] to-transparent" />
 
@@ -369,7 +391,7 @@ function ParsingState({
       </div>
 
       <p className="font-mono text-[9px] uppercase tracking-[0.28em] text-cyan-200">
-        Decoding signal
+        {t("upload.console.parsing.heading")}
       </p>
       <p className="mt-2 max-w-sm truncate font-mono text-[10px] text-slate-500">
         {fileName || "incoming.envelope"}
@@ -410,10 +432,10 @@ function ParsingState({
                     active ? "text-cyan-200/90" : "text-slate-500",
                   )}
                 >
-                  {step.label}
+                  {t(step.label)}
                 </span>
                 <span className="ml-auto hidden font-mono text-[7.5px] uppercase tracking-[0.12em] text-slate-700 sm:block">
-                  {step.detail}
+                  {t(step.detail)}
                 </span>
               </div>
             );
@@ -422,7 +444,7 @@ function ParsingState({
       </div>
 
       <p className="mt-6 font-mono text-[7.5px] uppercase tracking-[0.2em] text-slate-700 terminal-cursor">
-        Keep this node open
+        {t("upload.console.parsing.keepOpen")}
       </p>
     </div>
   );

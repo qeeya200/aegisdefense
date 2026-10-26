@@ -39,7 +39,7 @@ export const REPORT_DIMENSIONS: Record<EvaluationDimensionId, ReportDimensionMet
     weight: 0.3,
     summary:
       "Architecture, performance ceilings, memory and concurrency hazards, and operational safety under failure.",
-    hex: "#22d3ee",
+    hex: "rgb(var(--accent-cyan))",
     text: "text-cyan-300",
     border: "border-cyan-400/30",
     bg: "bg-cyan-400/[0.07]",
@@ -52,7 +52,7 @@ export const REPORT_DIMENSIONS: Record<EvaluationDimensionId, ReportDimensionMet
     weight: 0.2,
     summary:
       "Clarity, directness and composure under adversarial questioning; whether answers survive follow-up pressure.",
-    hex: "#a78bfa",
+    hex: "rgb(var(--accent-violet))",
     text: "text-violet-300",
     border: "border-violet-400/30",
     bg: "bg-violet-400/[0.07]",
@@ -65,7 +65,7 @@ export const REPORT_DIMENSIONS: Record<EvaluationDimensionId, ReportDimensionMet
     weight: 0.3,
     summary:
       "Novelty against prior art, methodological validity, evidence quality, and the discipline of the claims.",
-    hex: "#34d399",
+    hex: "rgb(var(--accent-emerald))",
     text: "text-emerald-300",
     border: "border-emerald-400/30",
     bg: "bg-emerald-400/[0.07]",
@@ -78,7 +78,7 @@ export const REPORT_DIMENSIONS: Record<EvaluationDimensionId, ReportDimensionMet
     weight: 0.2,
     summary:
       "Commercial viability, MVP closure, distribution path, unit economics, and deployment readiness.",
-    hex: "#fbbf24",
+    hex: "rgb(var(--accent-amber))",
     text: "text-amber-300",
     border: "border-amber-400/30",
     bg: "bg-amber-400/[0.07]",
@@ -97,7 +97,7 @@ export const SEVERITY_META: Record<
 > = {
   critical: {
     label: "Critical",
-    hex: "#e879f9",
+    hex: "rgb(var(--accent-fuchsia))",
     text: "text-fuchsia-300",
     border: "border-fuchsia-400/30",
     bg: "bg-fuchsia-400/[0.07]",
@@ -105,7 +105,7 @@ export const SEVERITY_META: Record<
   },
   high: {
     label: "High",
-    hex: "#fbbf24",
+    hex: "rgb(var(--accent-amber))",
     text: "text-amber-300",
     border: "border-amber-400/30",
     bg: "bg-amber-400/[0.07]",
@@ -113,7 +113,7 @@ export const SEVERITY_META: Record<
   },
   medium: {
     label: "Medium",
-    hex: "#22d3ee",
+    hex: "rgb(var(--accent-cyan))",
     text: "text-cyan-300",
     border: "border-cyan-400/30",
     bg: "bg-cyan-400/[0.07]",

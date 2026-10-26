@@ -6,10 +6,15 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+export type NavKey =
+  | "commandCenter"
+  | "ingestIntel"
+  | "defenseStudio"
+  | "analysisReport";
+
 export interface NavItem {
   href: string;
-  label: string;
-  shortLabel: string;
+  key: NavKey;
   code: string;
   icon: LucideIcon;
 }
@@ -17,40 +22,34 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   {
     href: "/",
-    label: "Command Center",
-    shortLabel: "Command",
+    key: "commandCenter",
     code: "CMD_01",
     icon: LayoutDashboard,
   },
   {
     href: "/upload",
-    label: "Ingest Intel",
-    shortLabel: "Ingest",
+    key: "ingestIntel",
     code: "ING_02",
     icon: FileText,
   },
   {
     href: "/studio",
-    label: "Defense Studio",
-    shortLabel: "Studio",
+    key: "defenseStudio",
     code: "DEF_03",
     icon: ShieldCheck,
   },
   {
     href: "/report",
-    label: "Analysis Report",
-    shortLabel: "Report",
+    key: "analysisReport",
     code: "RPT_04",
     icon: FileBarChart2,
   },
 ];
 
-export const PAGE_META: Record<
-  string,
-  { label: string; code: string; status: string }
-> = {
-  "/": { label: "Command Center", code: "CMD_01", status: "Monitoring" },
-  "/upload": { label: "Ingest Intel", code: "ING_02", status: "Parser online" },
-  "/studio": { label: "Defense Studio", code: "DEF_03", status: "Room standby" },
-  "/report": { label: "Analysis Report", code: "RPT_04", status: "Verdict compiled" },
-};
+export function navItemForPath(pathname: string): NavItem {
+  return (
+    NAV_ITEMS.find((item) =>
+      item.href === "/" ? pathname === "/" : pathname.startsWith(item.href),
+    ) ?? NAV_ITEMS[0]
+  );
+}

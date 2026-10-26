@@ -29,7 +29,7 @@ export function CyberCard({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-xl border border-white/[0.07] bg-[#080d17]/85 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.035),0_18px_50px_-24px_rgba(0,0,0,0.95)] backdrop-blur-xl",
+        "relative overflow-hidden rounded-xl border border-white/[0.07] bg-surface/85 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.035),0_18px_50px_-24px_rgba(0,0,0,0.95)] backdrop-blur-xl",
         accent !== "none" &&
           "before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:content-['']",
         accentStyles[accent],

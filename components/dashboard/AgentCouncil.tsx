@@ -1,3 +1,6 @@
+"use client";
+
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { ACCENT_STYLES, AGENT_ICONS, DEFENSE_AGENTS } from "@/lib/agents";
 import { cn } from "@/lib/utils";
 
@@ -12,11 +15,14 @@ export function AgentCouncil({
   calibrated = false,
   className,
 }: AgentCouncilProps) {
+  const { t, dictionary } = useLanguage();
+
   return (
     <div className={cn("divide-y divide-white/[0.045]", className)}>
       {DEFENSE_AGENTS.map((agent, index) => {
         const Icon = AGENT_ICONS[agent.id];
         const accent = ACCENT_STYLES[agent.accent];
+        const copy = dictionary.dashboard.council[agent.id];
 
         return (
           <div
@@ -37,7 +43,7 @@ export function AgentCouncil({
               <Icon className={cn("h-4 w-4", accent.text)} strokeWidth={1.6} />
               <span
                 className={cn(
-                  "absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full border border-[#080d17]",
+                  "absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full border border-surface",
                   accent.dot,
                 )}
               />
@@ -55,7 +61,7 @@ export function AgentCouncil({
                     {agent.callsign}
                   </span>
                   <span className="truncate text-[10px] text-slate-600">
-                    / {agent.role}
+                    / {copy.role}
                   </span>
                 </div>
                 <span className="font-mono text-[8px] tracking-[0.14em] text-slate-700">
@@ -65,7 +71,7 @@ export function AgentCouncil({
 
               {!dense ? (
                 <p className="mt-1.5 pr-2 text-[11px] leading-5 text-slate-500">
-                  {agent.description}
+                  {copy.description}
                 </p>
               ) : null}
 
@@ -77,11 +83,13 @@ export function AgentCouncil({
                   )}
                 />
                 <span className="font-mono text-[7.5px] uppercase tracking-[0.18em] text-slate-600">
-                  {calibrated ? "Calibrated" : "Standby"}
+                  {calibrated
+                    ? t("dashboard.council.status.calibrated")
+                    : t("dashboard.council.status.standby")}
                 </span>
                 <span className="h-px flex-1 bg-white/[0.035]" />
                 <span className="font-mono text-[7.5px] uppercase tracking-[0.12em] text-slate-700">
-                  {agent.specialty}
+                  {copy.specialty}
                 </span>
               </div>
             </div>

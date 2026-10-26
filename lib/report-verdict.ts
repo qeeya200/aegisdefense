@@ -12,19 +12,19 @@ export const VERDICT_META: Record<
   pass: {
     label: "Pass",
     copy: "Cleared for defense",
-    hex: "#34d399",
+    hex: "rgb(var(--accent-emerald))",
     tone: "emerald",
   },
   conditional: {
     label: "Conditional",
     copy: "Cleared with conditions",
-    hex: "#fbbf24",
+    hex: "rgb(var(--accent-amber))",
     tone: "amber",
   },
   revise: {
     label: "Revise",
     copy: "Not cleared — rework required",
-    hex: "#e879f9",
+    hex: "rgb(var(--accent-fuchsia))",
     tone: "magenta",
   },
 };

@@ -14,6 +14,7 @@ import {
   Target,
   Wrench,
 } from "lucide-react";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { PERSONA_ICONS } from "@/components/studio/persona-visuals";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
@@ -39,10 +40,10 @@ import { EvaluationRadar } from "./EvaluationRadar";
 import { FixPromptButton } from "./FixPromptButton";
 import { ScoreDial } from "./ScoreDial";
 
-function formatTimestamp(value: string): string {
+function formatTimestamp(value: string, locale: string): string | null {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "unknown";
-  return new Intl.DateTimeFormat(undefined, {
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
@@ -58,7 +59,7 @@ function Panel({
   return (
     <section
       className={cn(
-        "relative overflow-hidden rounded-xl border border-white/[0.07] bg-[#070c16]/75 shadow-[0_0_50px_-30px_rgba(34,211,238,0.55)] backdrop-blur-sm",
+        "relative overflow-hidden rounded-xl border border-white/[0.07] bg-panel/75 shadow-[0_0_50px_-30px_rgba(34,211,238,0.55)] backdrop-blur-sm",
         className,
       )}
     >
@@ -100,6 +101,7 @@ function SectionHeading({
 }
 
 export function ReportWorkspace() {
+  const { language, dictionary, t } = useLanguage();
   const [stored, setStored] = useState<StoredDefenseReport | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -108,9 +110,15 @@ export function ReportWorkspace() {
     setLoaded(true);
   }, []);
 
+  const dateLocale = language === "cn" ? "zh-CN" : "en-GB";
+
   if (!loaded) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" role="status" aria-live="polite">
+        <div className="flex items-center gap-2 px-1 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" />
+          {t("report.loading")}
+        </div>
         <div className="h-48 animate-pulse rounded-xl border border-white/[0.06] bg-white/[0.02]" />
         <div className="h-80 animate-pulse rounded-xl border border-white/[0.06] bg-white/[0.02]" />
       </div>
@@ -127,15 +135,13 @@ export function ReportWorkspace() {
           </span>
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-cyan-200/80">
-              No analysis in this session
+              {t("report.empty.eyebrow")}
             </p>
             <h2 className="mt-2 text-xl font-semibold tracking-[-0.02em] text-white">
-              Run the defense, then compile the verdict.
+              {t("report.empty.title")}
             </h2>
             <p className="mx-auto mt-2 max-w-md text-[12.5px] leading-6 text-slate-500">
-              The radar chart and vulnerability breakdown are generated from the
-              live transcript. Finish at least one examiner round in the defense
-              room and click “Generate report”.
+              {t("report.empty.description")}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -144,13 +150,13 @@ export function ReportWorkspace() {
               className={buttonVariants({ variant: "primary", size: "sm" })}
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Return to the defense room
+              {t("report.empty.defenseRoom")}
             </Link>
             <Link
               href="/upload"
               className={buttonVariants({ variant: "outline", size: "sm" })}
             >
-              Ingest a new dossier
+              {t("report.empty.newDossier")}
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -161,12 +167,16 @@ export function ReportWorkspace() {
 
   const { report, project } = stored;
   const verdict = VERDICT_META[report.verdict];
+  const verdictCopy = dictionary.verdict[report.verdict];
   const severityCounts = SEVERITY_ORDER.map((severity) => ({
     severity,
     count: report.vulnerabilities.filter(
       (item) => item.severity === severity,
     ).length,
   }));
+  const generatedAt =
+    formatTimestamp(report.generatedAt, dateLocale) ??
+    t("report.dateUnknown");
 
   return (
     <div className="space-y-4">
@@ -175,10 +185,10 @@ export function ReportWorkspace() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={verdict.tone} dot pulse>
-                {verdict.label}
+                {verdictCopy.label}
               </Badge>
               <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
-                {verdict.copy}
+                {verdictCopy.copy}
               </span>
             </div>
 
@@ -190,6 +200,10 @@ export function ReportWorkspace() {
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/[0.06] pt-4">
+              <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
+                {t("report.summary.project")}
+              </span>
+              <span className="h-1 w-1 rounded-full bg-slate-700" />
               <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-300">
                 {project.title}
               </span>
@@ -212,10 +226,10 @@ export function ReportWorkspace() {
             <ScoreDial score={report.overallScore} hex={verdict.hex} size={164} />
             <div className="text-center">
               <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-500">
-                Weighted committee score
+                {t("report.summary.committeeScore")}
               </p>
               <p className="mt-1 font-mono text-[7.5px] uppercase tracking-[0.12em] text-slate-700">
-                {report.rounds} rounds · {report.model}
+                {report.rounds} {t("report.summary.rounds")} · {report.model}
               </p>
             </div>
           </div>
@@ -227,8 +241,8 @@ export function ReportWorkspace() {
           <div className="border-b border-white/[0.06] px-5 py-4">
             <SectionHeading
               icon={Gauge}
-              title="Multi-dimensional evaluation"
-              note="0-100 · weighted"
+              title={t("report.evaluation.title")}
+              note={t("report.evaluation.note")}
             />
           </div>
           <div className="px-3 pb-4 pt-2">
@@ -252,11 +266,11 @@ export function ReportWorkspace() {
                       className="h-1.5 w-1.5 shrink-0 rounded-full"
                       style={{
                         backgroundColor: meta.hex,
-                        boxShadow: `0 0 8px ${meta.hex}66`,
+                        boxShadow: `0 0 8px color-mix(in srgb, ${meta.hex} 40%, transparent)`,
                       }}
                     />
                     <span className="min-w-0 truncate font-mono text-[8px] uppercase tracking-[0.1em] text-slate-400">
-                      {meta.label}
+                      {dictionary.dimensions[id].label}
                     </span>
                     <span className="ml-auto font-mono text-[10px] font-semibold tabular-nums text-slate-300">
                       {dimension?.score ?? 0}
@@ -272,8 +286,8 @@ export function ReportWorkspace() {
           <div className="border-b border-white/[0.06] px-5 py-4">
             <SectionHeading
               icon={Layers}
-              title="Dimension breakdown"
-              note="weight · rationale"
+              title={t("report.breakdown.title")}
+              note={t("report.breakdown.note")}
             />
           </div>
           <div className="space-y-4 px-5 py-4">
@@ -289,16 +303,14 @@ export function ReportWorkspace() {
                   <div className="flex items-baseline justify-between gap-3">
                     <div className="flex min-w-0 items-baseline gap-2">
                       <span className="truncate text-[12px] font-medium text-slate-200">
-                        {meta.label}
-                      </span>
-                      <span className="shrink-0 font-mono text-[8px] text-slate-600">
-                        {meta.labelZh}
+                        {dictionary.dimensions[id].label}
                       </span>
                     </div>
                     <span className="shrink-0 font-mono text-[10px] tabular-nums text-slate-500">
                       <span style={{ color: meta.hex }}>{score}</span>
                       <span className="ml-1 text-slate-700">
-                        · {Math.round(meta.weight * 100)}%
+                        · {Math.round(meta.weight * 100)}%{" "}
+                        {t("report.breakdown.weight")}
                       </span>
                     </span>
                   </div>
@@ -307,13 +319,13 @@ export function ReportWorkspace() {
                       className="block h-full rounded-full transition-[width] duration-700"
                       style={{
                         width: `${Math.max(2, score)}%`,
-                        background: `linear-gradient(90deg, ${meta.hex}55, ${meta.hex})`,
-                        boxShadow: `0 0 10px ${meta.hex}44`,
+                        background: `linear-gradient(90deg, color-mix(in srgb, ${meta.hex} 34%, transparent), ${meta.hex})`,
+                        boxShadow: `0 0 10px color-mix(in srgb, ${meta.hex} 27%, transparent)`,
                       }}
                     />
                   </div>
                   <p className="mt-1.5 text-[10.5px] leading-[1.6] text-slate-600">
-                    {dimension?.rationale ?? meta.summary}
+                    {dimension?.rationale ?? dictionary.dimensions[id].summary}
                   </p>
                 </div>
               );
@@ -331,10 +343,10 @@ export function ReportWorkspace() {
             />
           </span>
           <h2 className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-300">
-            Fatal vulnerabilities / challenges
+            {t("report.vulnerabilities.title")}
           </h2>
           <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
-            raised by the panel
+            {t("report.vulnerabilities.note")}
           </span>
           <span className="h-px flex-1 bg-gradient-to-r from-white/[0.09] to-transparent" />
           <div className="flex items-center gap-2">
@@ -351,7 +363,7 @@ export function ReportWorkspace() {
                   )}
                 >
                   <span className={cn("h-1 w-1 rounded-full", meta.dot)} />
-                  {meta.label} {count}
+                  {dictionary.severity[severity].label} {count}
                 </span>
               );
             })}
@@ -378,14 +390,14 @@ export function ReportWorkspace() {
           <div className="border-b border-emerald-400/15 px-5 py-4">
             <SectionHeading
               icon={Sparkles}
-              title="Verified strengths"
-              note={`${report.strengths.length} evidence-backed`}
+              title={t("report.strengths.title")}
+              note={`${report.strengths.length} ${t("report.strengths.note")}`}
             />
           </div>
           <div className="px-5 py-4">
             {report.strengths.length === 0 ? (
               <p className="text-[11px] leading-6 text-slate-600">
-                The panel recorded no evidence-backed strengths.
+                {t("report.strengths.empty")}
               </p>
             ) : (
               <ul className="space-y-2.5">
@@ -409,20 +421,20 @@ export function ReportWorkspace() {
           <div className="border-b border-cyan-400/15 px-5 py-4">
             <SectionHeading
               icon={Wrench}
-              title="Next actions"
-              note={`${report.recommendations.length} ordered steps`}
+              title={t("report.actions.title")}
+              note={`${report.recommendations.length} ${t("report.actions.note")}`}
             />
           </div>
           <div className="px-5 py-4">
             {report.recommendations.length === 0 ? (
               <p className="text-[11px] leading-6 text-slate-600">
-                No corrective actions were requested.
+                {t("report.actions.empty")}
               </p>
             ) : (
               <ol className="space-y-2.5">
                 {report.recommendations.map((item, index) => (
                   <li key={`action-${index}`} className="flex gap-2.5">
-                    <span className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-sm bg-cyan-300/80 font-mono text-[8px] leading-none text-[#04060b]">
+                    <span className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-sm bg-cyan-300/80 font-mono text-[8px] leading-none text-overlay">
                       {index + 1}
                     </span>
                     <span className="text-[11px] leading-[1.65] text-slate-400">
@@ -440,14 +452,18 @@ export function ReportWorkspace() {
         <span className="flex flex-wrap items-center gap-3">
           <span className="flex items-center gap-1.5 text-emerald-300/50">
             <ShieldCheck className="h-3 w-3" strokeWidth={1.6} />
-            Session-local analysis
+            {t("report.footer.sessionLocal")}
           </span>
           <span className="h-1 w-1 rounded-full bg-slate-800" />
-          <span>{report.rounds} rounds</span>
+          <span>
+            {report.rounds} {t("report.summary.rounds")}
+          </span>
           <span className="h-1 w-1 rounded-full bg-slate-800" />
           <span>{report.model}</span>
         </span>
-        <span>{formatTimestamp(report.generatedAt)}</span>
+        <span>
+          {t("report.footer.generated")} {generatedAt}
+        </span>
       </footer>
     </div>
   );
@@ -464,7 +480,9 @@ function AgentColumn({
   report: StoredDefenseReport["report"];
   project: StoredDefenseReport["project"];
 }) {
+  const { dictionary, t } = useLanguage();
   const persona = PERSONA_PROFILES[agentId];
+  const personaCopy = dictionary.personas[agentId];
   const accent = ACCENT_STYLES[persona.accent];
   const Icon = PERSONA_ICONS[agentId];
 
@@ -473,7 +491,7 @@ function AgentColumn({
       <span
         className="pointer-events-none absolute inset-x-0 top-0 h-px"
         style={{
-          background: `linear-gradient(90deg, transparent, ${accent.hex}99, transparent)`,
+          background: `linear-gradient(90deg, transparent, color-mix(in srgb, ${accent.hex} 60%, transparent), transparent)`,
         }}
       />
       <header className="flex items-center gap-2.5 border-b border-white/[0.06] px-4 py-3">
@@ -496,7 +514,7 @@ function AgentColumn({
             {persona.callsign}
           </p>
           <p className="truncate font-mono text-[7.5px] uppercase tracking-[0.11em] text-slate-600">
-            {persona.role}
+            {personaCopy.role}
           </p>
         </div>
         <span className="ml-auto rounded border border-white/[0.07] bg-white/[0.02] px-1.5 py-0.5 font-mono text-[8px] tabular-nums text-slate-500">
@@ -509,10 +527,10 @@ function AgentColumn({
           <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-white/[0.07] px-4 py-10 text-center">
             <ShieldCheck className="h-5 w-5 text-emerald-300/40" strokeWidth={1.4} />
             <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
-              No unresolved finding
+              {t("report.vulnerabilities.emptyTitle")}
             </p>
             <p className="max-w-[180px] text-[10px] leading-5 text-slate-700">
-              This examiner recorded no fatal vulnerability in the transcript.
+              {t("report.vulnerabilities.emptyDescription")}
             </p>
           </div>
         ) : (
@@ -539,8 +557,17 @@ function VulnerabilityCard({
   report: StoredDefenseReport["report"];
   project: StoredDefenseReport["project"];
 }) {
+  const { dictionary, t } = useLanguage();
   const severity = SEVERITY_META[vulnerability.severity];
   const dimension = REPORT_DIMENSIONS[vulnerability.dimensionId];
+  const severityCopy = dictionary.severity[vulnerability.severity];
+  const dimensionCopy = dictionary.dimensions[vulnerability.dimensionId];
+  const lens =
+    vulnerability.agentId === "tech-geek"
+      ? t("report.lens.systems")
+      : vulnerability.agentId === "academic"
+        ? t("report.lens.rigor")
+        : t("report.lens.market");
 
   return (
     <article className="group relative rounded-lg border border-white/[0.06] bg-black/25 p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/[0.12] hover:bg-white/[0.025] hover:shadow-[0_10px_30px_-18px_rgba(34,211,238,0.5)]">
@@ -554,7 +581,7 @@ function VulnerabilityCard({
           )}
         >
           <span className={cn("h-1 w-1 rounded-full", severity.dot)} />
-          {severity.label}
+          {severityCopy.label}
         </span>
         <span
           className={cn(
@@ -564,7 +591,7 @@ function VulnerabilityCard({
             dimension.text,
           )}
         >
-          {dimension.label}
+          {dimensionCopy.label}
         </span>
       </div>
 
@@ -578,7 +605,10 @@ function VulnerabilityCard({
       <details className="group/remediation mt-2.5">
         <summary className="flex cursor-pointer list-none items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.13em] text-slate-600 transition-colors hover:text-cyan-300">
           <Wrench className="h-3 w-3" strokeWidth={1.6} />
-          Remediation plan · {vulnerability.fix.length || "guided"} steps
+          {t("report.vulnerabilities.remediation")} ·{" "}
+          {vulnerability.fix.length > 0
+            ? `${vulnerability.fix.length} ${t("report.vulnerabilities.steps")}`
+            : t("report.vulnerabilities.guided")}
           <span className="ml-auto text-slate-700 group-open/remediation:rotate-180 transition-transform">
             ▾
           </span>
@@ -586,8 +616,7 @@ function VulnerabilityCard({
         <div className="mt-2 space-y-2 rounded border border-white/[0.05] bg-white/[0.015] p-2.5">
           {vulnerability.fix.length === 0 ? (
             <p className="text-[10px] leading-5 text-slate-600">
-              The fix prompt will ask the coding agent to trace the root cause
-              and add a regression test first.
+              {t("report.vulnerabilities.fallbackFix")}
             </p>
           ) : (
             <ol className="space-y-1.5">
@@ -607,7 +636,7 @@ function VulnerabilityCard({
           {vulnerability.acceptance.length > 0 ? (
             <div className="border-t border-white/[0.05] pt-2">
               <p className="font-mono text-[7px] uppercase tracking-[0.13em] text-emerald-300/60">
-                Acceptance criteria
+                {t("report.vulnerabilities.acceptance")}
               </p>
               <ul className="mt-1 space-y-1">
                 {vulnerability.acceptance.map((item, index) => (
@@ -632,11 +661,7 @@ function VulnerabilityCard({
           project={project}
         />
         <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-slate-700">
-          {vulnerability.agentId === "tech-geek"
-            ? "systems"
-            : vulnerability.agentId === "academic"
-              ? "rigor"
-              : "market"}
+          {lens}
         </span>
       </div>
     </article>

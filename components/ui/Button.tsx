@@ -16,13 +16,13 @@ const variantStyles: Record<ButtonVariant, string> = {
   primary:
     "border border-cyan-300/60 bg-cyan-400 text-[#041018] shadow-[0_0_28px_-8px_rgba(34,211,238,0.8)] hover:border-cyan-200 hover:bg-cyan-300 hover:shadow-[0_0_36px_-5px_rgba(34,211,238,0.75)]",
   violet:
-    "border border-violet-400/50 bg-violet-500/90 text-white shadow-[0_0_28px_-8px_rgba(139,92,246,0.8)] hover:border-violet-300 hover:bg-violet-400",
+    "border border-violet-400/50 bg-violet-500/90 text-[#f8fafc] shadow-[0_0_28px_-8px_rgba(139,92,246,0.8)] hover:border-violet-300 hover:bg-violet-400",
   outline:
     "border border-white/10 bg-white/[0.025] text-slate-200 hover:border-cyan-400/40 hover:bg-cyan-400/[0.06] hover:text-cyan-100",
   ghost:
     "border border-transparent bg-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-100",
   subtle:
-    "border border-white/[0.06] bg-[#101827] text-slate-300 hover:border-white/15 hover:bg-[#152033] hover:text-white",
+    "border border-white/[0.06] bg-panel-light text-slate-300 hover:border-white/15 hover:bg-elevated hover:text-white",
 };
 
 const sizeStyles: Record<ButtonSize, string> = {

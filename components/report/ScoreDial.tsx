@@ -29,14 +29,15 @@ export function ScoreDial({ score, hex, size = 112 }: ScoreDialProps) {
           cy="50"
           r={radius}
           fill="none"
-          stroke={hex}
           strokeWidth="6"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           style={{
+            stroke: hex,
+            color: hex,
             transition: "stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1)",
-            filter: `drop-shadow(0 0 6px ${hex}66)`,
+            filter: "drop-shadow(0 0 5px currentColor)",
           }}
         />
       </svg>

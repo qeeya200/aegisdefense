@@ -91,7 +91,7 @@ export const ACCENT_STYLES: Record<
     bg: "bg-cyan-400/[0.07]",
     dot: "bg-cyan-300",
     glow: "shadow-[0_0_20px_-4px_rgba(34,211,238,0.55)]",
-    hex: "#22d3ee",
+    hex: "rgb(var(--accent-cyan))",
   },
   violet: {
     text: "text-violet-300",
@@ -99,7 +99,7 @@ export const ACCENT_STYLES: Record<
     bg: "bg-violet-400/[0.07]",
     dot: "bg-violet-300",
     glow: "shadow-[0_0_20px_-4px_rgba(167,139,250,0.55)]",
-    hex: "#a78bfa",
+    hex: "rgb(var(--accent-violet))",
   },
   emerald: {
     text: "text-emerald-300",
@@ -107,7 +107,7 @@ export const ACCENT_STYLES: Record<
     bg: "bg-emerald-400/[0.07]",
     dot: "bg-emerald-300",
     glow: "shadow-[0_0_20px_-4px_rgba(52,211,153,0.5)]",
-    hex: "#34d399",
+    hex: "rgb(var(--accent-emerald))",
   },
   magenta: {
     text: "text-fuchsia-300",
@@ -115,7 +115,7 @@ export const ACCENT_STYLES: Record<
     bg: "bg-fuchsia-400/[0.07]",
     dot: "bg-fuchsia-300",
     glow: "shadow-[0_0_20px_-4px_rgba(232,121,249,0.5)]",
-    hex: "#e879f9",
+    hex: "rgb(var(--accent-fuchsia))",
   },
   amber: {
     text: "text-amber-300",
@@ -123,6 +123,6 @@ export const ACCENT_STYLES: Record<
     bg: "bg-amber-400/[0.07]",
     dot: "bg-amber-300",
     glow: "shadow-[0_0_20px_-4px_rgba(251,191,36,0.45)]",
-    hex: "#fbbf24",
+    hex: "rgb(var(--accent-amber))",
   },
 };

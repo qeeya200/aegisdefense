@@ -1,14 +1,10 @@
 "use client";
 
 import { Shuffle } from "lucide-react";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { ACCENT_STYLES } from "@/lib/agents";
-import {
-  PERSONA_LABELS,
-  PERSONA_ORDER,
-  PERSONA_PROFILES,
-  PERSONA_STATUS_COPY,
-} from "@/lib/personas";
+import { PERSONA_ORDER, PERSONA_PROFILES } from "@/lib/personas";
 import { cn } from "@/lib/utils";
 import type {
   DefenseRoomPhase,
@@ -34,10 +30,11 @@ export function PersonaPanel({
   onSelectLead,
   onSelectAuto,
 }: PersonaPanelProps) {
+  const { t, dictionary } = useLanguage();
   const isAuto = leadSelection === "auto";
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#080d17]/85 backdrop-blur-xl">
+    <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-surface/85 backdrop-blur-xl">
       <div className="flex items-center justify-between border-b border-white/[0.055] bg-white/[0.012] px-4 py-3">
         <div className="flex items-center gap-2">
           <span className="relative flex h-1.5 w-1.5">
@@ -45,7 +42,7 @@ export function PersonaPanel({
             <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-300" />
           </span>
           <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
-            Agent council
+            {t("studio.panel.title")}
           </span>
         </div>
         <button
@@ -60,16 +57,16 @@ export function PersonaPanel({
           )}
         >
           <Shuffle className="h-3 w-3" />
-          Auto rotate
+          {t("studio.panel.autoRotate")}
         </button>
       </div>
 
       <div className="space-y-2.5 p-3.5">
         {PERSONA_ORDER.map((personaId) => {
           const persona = PERSONA_PROFILES[personaId];
+          const copy = dictionary.personas[personaId];
           const accent = ACCENT_STYLES[persona.accent];
           const Icon = PERSONA_ICONS[personaId];
-          const copy = PERSONA_STATUS_COPY[personaId];
           const live =
             activeAgentId === personaId &&
             (phase === "thinking" || phase === "streaming");
@@ -78,11 +75,11 @@ export function PersonaPanel({
 
           const status = live
             ? phase === "thinking"
-              ? copy.thinking
-              : copy.speaking
+              ? copy.status.thinking
+              : copy.status.speaking
             : next
-              ? "Armed · next question"
-              : copy.idle;
+              ? t("studio.panel.armed")
+              : copy.status.idle;
 
           return (
             <button
@@ -125,7 +122,7 @@ export function PersonaPanel({
                   />
                   <span
                     className={cn(
-                      "absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full border border-[#080d17]",
+                      "absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full border border-surface",
                       live ? accent.dot : next ? accent.dot : "bg-slate-700",
                       live && "animate-pulse",
                     )}
@@ -144,25 +141,27 @@ export function PersonaPanel({
                     </span>
                     {live ? (
                       <Badge tone={persona.accent} dot pulse>
-                        Live
+                        {t("studio.panel.live")}
                       </Badge>
                     ) : next ? (
                       <span className="font-mono text-[7px] uppercase tracking-[0.16em] text-slate-500">
-                        {isAuto ? "Next up" : "Lead locked"}
+                        {isAuto
+                          ? t("studio.panel.nextUp")
+                          : t("studio.panel.leadLocked")}
                       </span>
                     ) : null}
                   </div>
                   <p className="mt-1 text-[12.5px] font-medium leading-tight text-slate-100">
-                    {PERSONA_LABELS[personaId]}
+                    {copy.label}
                   </p>
                   <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-slate-600">
-                    {persona.name} · {persona.role}
+                    {persona.name} · {copy.role}
                   </p>
                 </div>
               </div>
 
               <p className="mt-2.5 line-clamp-2 text-[10px] leading-[1.5] text-slate-500">
-                {persona.summary}
+                {copy.summary}
               </p>
 
               <div className="mt-2.5 flex items-center gap-1.5">
@@ -196,9 +195,7 @@ export function PersonaPanel({
 
       <div className="border-t border-white/[0.05] px-4 py-2.5">
         <p className="font-mono text-[7.5px] uppercase leading-4 tracking-[0.14em] text-slate-700">
-          {isAuto
-            ? "Auto rotation // one examiner per round"
-            : "Manual lead // selected examiner holds the floor"}
+          {isAuto ? t("studio.panel.noteAuto") : t("studio.panel.noteManual")}
         </p>
       </div>
     </div>

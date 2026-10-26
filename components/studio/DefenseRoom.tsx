@@ -13,8 +13,10 @@ import {
   Terminal,
 } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
+import type { TranslationKey } from "@/lib/i18n";
 import { consumeDefenseStream, DefenseStreamError } from "@/lib/defense-stream";
 import {
   getPersonaProfile,
@@ -45,13 +47,17 @@ import { PersonaPanel } from "./PersonaPanel";
 
 const STATUS_BADGES: Record<
   DefenseRoomPhase,
-  { tone: "neutral" | "amber" | "emerald" | "cyan" | "magenta"; label: string; pulse: boolean }
+  {
+    tone: "neutral" | "amber" | "emerald" | "cyan" | "magenta";
+    key: TranslationKey;
+    pulse: boolean;
+  }
 > = {
-  staged: { tone: "neutral", label: "Session staged", pulse: false },
-  thinking: { tone: "amber", label: "Formulating", pulse: true },
-  streaming: { tone: "emerald", label: "Transmitting", pulse: true },
-  awaiting: { tone: "cyan", label: "Awaiting reply", pulse: false },
-  error: { tone: "magenta", label: "Link unstable", pulse: true },
+  staged: { tone: "neutral", key: "studio.phases.staged", pulse: false },
+  thinking: { tone: "amber", key: "studio.phases.thinking", pulse: true },
+  streaming: { tone: "emerald", key: "studio.phases.streaming", pulse: true },
+  awaiting: { tone: "cyan", key: "studio.phases.awaiting", pulse: false },
+  error: { tone: "magenta", key: "studio.phases.error", pulse: true },
 };
 
 function toProjectContext(project: DefenseProject): DefenseProjectContext {
@@ -78,7 +84,10 @@ function toChatHistory(items: DefenseRoomMessage[]): DefenseChatMessage[] {
     });
 }
 
-async function readReportFailure(response: Response): Promise<string> {
+async function readReportFailure(
+  response: Response,
+  fallback: string,
+): Promise<string> {
   try {
     const payload: unknown = await response.json();
     if (
@@ -95,10 +104,11 @@ async function readReportFailure(response: Response): Promise<string> {
   } catch {
     // The compiler answered without structured JSON; use the fallback below.
   }
-  return "The report compiler could not seal a verdict. Retry the compilation.";
+  return fallback;
 }
 
 export function DefenseRoom() {
+  const { t } = useLanguage();
   const [project, setProject] = useState<DefenseProject | null | undefined>(
     undefined,
   );
@@ -274,7 +284,7 @@ export function DefenseRoom() {
         setError(
           caught instanceof DefenseStreamError
             ? caught.message
-            : "The defense uplink is unreachable. Check the channel and retry.",
+            : t("studio.room.errors.unreachable"),
         );
         setPhase("error");
         markStreamingState({ streaming: false, failed: true });
@@ -284,7 +294,7 @@ export function DefenseRoom() {
         }
       }
     },
-    [project, leadSelection, commitMessages],
+    [project, leadSelection, commitMessages, t],
   );
 
   const invalidateReport = useCallback(() => {
@@ -322,7 +332,9 @@ export function DefenseRoom() {
       });
 
       if (!response.ok) {
-        throw new Error(await readReportFailure(response));
+        throw new Error(
+          await readReportFailure(response, t("studio.room.errors.reportFailed")),
+        );
       }
 
       const payload: unknown = await response.json();
@@ -332,9 +344,7 @@ export function DefenseRoom() {
           : null;
 
       if (!nextReport || typeof nextReport !== "object") {
-        throw new Error(
-          "The report compiler returned an empty verdict. Retry the compilation.",
-        );
+        throw new Error(t("studio.room.errors.reportEmpty"));
       }
 
       if (controller.signal.aborted) return;
@@ -349,7 +359,7 @@ export function DefenseRoom() {
       setReportError(
         caught instanceof Error
           ? caught.message
-          : "The report compiler could not seal a verdict. Retry the compilation.",
+          : t("studio.room.errors.reportFailed"),
       );
       setReportStatus("error");
     } finally {
@@ -357,7 +367,7 @@ export function DefenseRoom() {
         reportAbortRef.current = null;
       }
     }
-  }, [project]);
+  }, [project, t]);
 
   const handleOpenReport = () => {
     if (reportStatus === "ready" && report) {
@@ -462,10 +472,10 @@ export function DefenseRoom() {
     );
   const reportLabel =
     reportStatus === "loading"
-      ? "Compiling"
+      ? t("studio.room.report.compiling")
       : reportStatus === "ready"
-        ? "Report ready"
-        : "Generate report";
+        ? t("studio.room.report.ready")
+        : t("studio.room.report.generate");
 
   return (
     <div className="space-y-5">
@@ -486,7 +496,8 @@ export function DefenseRoom() {
               <span className="h-4 w-px shrink-0 bg-white/[0.08]" />
               <div className="min-w-0">
                 <p className="truncate font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">
-                  Defense chamber <span className="text-slate-700">{"//"}</span>{" "}
+                  {t("studio.room.chamber")}{" "}
+                  <span className="text-slate-700">{"//"}</span>{" "}
                   <span className="text-slate-400">room_01</span>
                 </p>
                 <p className="mt-0.5 truncate text-[10.5px] text-slate-500">
@@ -502,8 +513,8 @@ export function DefenseRoom() {
                 disabled={!canGenerateReport}
                 title={
                   canGenerateReport
-                    ? "Compile a committee report from this transcript"
-                    : "At least one examiner question is required"
+                    ? t("studio.room.report.compileHint")
+                    : t("studio.room.report.requiresQuestion")
                 }
                 className={buttonVariants({
                   variant: reportStatus === "ready" ? "outline" : "subtle",
@@ -522,15 +533,15 @@ export function DefenseRoom() {
                 <button
                   type="button"
                   onClick={handleReset}
-                  title="Reset session transcript"
-                  aria-label="Reset session transcript"
+                  title={t("studio.room.reset")}
+                  aria-label={t("studio.room.reset")}
                   className="grid h-7 w-7 place-items-center rounded border border-white/[0.07] bg-white/[0.02] text-slate-600 transition-colors hover:border-white/15 hover:text-slate-300"
                 >
                   <RotateCcw className="h-3 w-3" />
                 </button>
               ) : null}
               <Badge tone={status.tone} dot pulse={status.pulse}>
-                {status.label}
+                {t(status.key)}
               </Badge>
             </div>
           </div>
@@ -578,11 +589,11 @@ export function DefenseRoom() {
           <div className="flex items-center justify-between px-1">
             <span className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-700">
               <Terminal className="h-3 w-3 text-emerald-300/50" />
-              Streaming uplink
+              {t("studio.room.uplink")}
             </span>
             <span className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.16em] text-emerald-300/50">
               <Radio className="h-3 w-3" />
-              SSE active
+              {t("studio.room.sse")}
             </span>
           </div>
         </div>
@@ -594,11 +605,11 @@ export function DefenseRoom() {
           className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.17em] text-slate-600 transition-colors hover:text-slate-300"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Command center
+          {t("nav.commandCenter.label")}
         </Link>
         <span className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.17em] text-slate-700">
           <span className="h-1 w-1 rounded-full bg-emerald-300/60" />
-          Session-local transcript · 3 examiners
+          {t("studio.room.sessionNote")}
         </span>
       </div>
 
@@ -615,6 +626,8 @@ export function DefenseRoom() {
 }
 
 function EmptyRoom() {
+  const { t } = useLanguage();
+
   return (
     <CyberCard accent="violet" bracket className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0 bg-grid opacity-30 mask-fade" />
@@ -625,13 +638,12 @@ function EmptyRoom() {
           <span className="absolute inset-5 rounded-full border border-violet-300/10" />
           <LockKeyhole className="h-7 w-7 text-slate-500" strokeWidth={1.4} />
         </div>
-        <Badge tone="neutral">Room sealed</Badge>
+        <Badge tone="neutral">{t("studio.room.empty.badge")}</Badge>
         <h2 className="mt-4 text-2xl font-semibold tracking-[-0.03em] text-slate-200">
-          No dossier has entered the room.
+          {t("studio.room.empty.title")}
         </h2>
         <p className="mt-3 max-w-md text-sm leading-6 text-slate-500">
-          The chamber needs an indexed project brief before the agent council
-          can calibrate. Start with ingestion, then return to this room.
+          {t("studio.room.empty.body")}
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Link
@@ -639,14 +651,14 @@ function EmptyRoom() {
             className={buttonVariants({ variant: "primary", size: "lg" })}
           >
             <FileText className="h-4 w-4" />
-            Ingest a dossier
+            {t("studio.room.empty.ingest")}
           </Link>
           <Link
             href="/"
             className={buttonVariants({ variant: "outline", size: "lg" })}
           >
             <ArrowLeft className="h-4 w-4" />
-            Command center
+            {t("nav.commandCenter.label")}
           </Link>
         </div>
       </div>
