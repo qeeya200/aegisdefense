@@ -11,7 +11,7 @@ interface AegisBrandProps {
 }
 
 export function AegisBrand({ compact = false, className }: AegisBrandProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
 
   return (
     <Link
@@ -30,11 +30,15 @@ export function AegisBrand({ compact = false, className }: AegisBrandProps) {
       </span>
       {!compact ? (
         <span className="flex flex-col">
-          <span className="text-[15px] font-semibold leading-none tracking-[0.18em] text-white">
-            AEGIS<span className="text-cyan-300">{"//"}</span>
-            <span className="text-slate-400">STUDIO</span>
+          <span
+            className={cn(
+              "text-[16px] font-semibold leading-none text-white",
+              language === "cn" ? "tracking-[0.24em]" : "tracking-[0.015em]",
+            )}
+          >
+            {t("common.brandName")}
           </span>
-          <span className="mt-1.5 font-mono text-[8px] uppercase tracking-[0.28em] text-slate-500">
+          <span className="mt-1.5 font-mono text-[8px] uppercase tracking-[0.24em] text-slate-500">
             {t("common.brandTagline")}
           </span>
         </span>

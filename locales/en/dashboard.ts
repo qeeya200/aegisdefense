@@ -1,20 +1,20 @@
 const dashboard = {
   hero: {
-    badge: "Agentic defense protocol // online",
-    titleLine1: "Every thesis has",
+    badge: "Multi-agent cross-examination // live",
+    titleLine1: "Every defense has",
     titleLine2: "a blind spot.",
-    accentLine1: "We send five agents",
-    accentLine2: "to find it.",
+    accentLine1: "Three examiners",
+    accentLine2: "find it first.",
     description:
-      "Aegis is an adversarial defense room for your graduation project or startup pitch. Ingest the brief, build a grounded evidence index, then let a specialist agent council pressure-test every claim before the real room does.",
-    initialize: "Initialize dossier",
+      "AegisDefense indexes your brief, then three examiners cross-examine every claim before the real panel.",
+    initialize: "Start a dossier",
     enterRoom: "Enter defense room",
-    inputVector: "Input vector: PDF / MD / TXT",
-    localEncryption: "Local session encryption",
-    parserReady: "Parser v0.1 ready",
+    inputVector: "Input: PDF / MD / TXT",
+    localEncryption: "Session data stays local",
+    quickRun: "10-Minute Quick Reproduction",
   },
   capabilities: {
-    adversarialAgents: "Adversarial agents",
+    adversarialAgents: "Adversarial lenses",
     defenseRounds: "Defense rounds",
     evaluationAxes: "Evaluation axes",
     evidenceGrounded: "Evidence grounded",
@@ -23,15 +23,15 @@ const dashboard = {
   protocolVersion: "Protocol v0.1",
   sequence: {
     title: "Defense sequence",
-    subtitle: "Brief to battlefield in three deterministic stages.",
+    subtitle: "From brief to verdict in three stages.",
     badge: "03 stages",
-    begin: "Begin with a project brief",
+    begin: "Start with a project brief",
   },
   council: {
     title: "Agent council",
-    subtitle: "Five distinct adversarial lenses.",
-    badge: "05 standby",
-    autoCalibrates: "Auto-calibrates on dossier ingest",
+    subtitle: "Five adversarial lenses.",
+    badge: "05 lenses",
+    autoCalibrates: "Calibrates on dossier ingest",
     status: {
       calibrated: "Calibrated",
       standby: "Standby",
@@ -40,57 +40,57 @@ const dashboard = {
       name: "Methodology Auditor",
       role: "Research Design",
       description:
-        "Interrogates baselines, validity, sample selection, and the logic between claims and evidence.",
+        "Tests baselines, validity, sampling, and the logic linking claims to evidence.",
       specialty: "Rigor & Validity",
     },
     innovation: {
       name: "Novelty Analyst",
       role: "Innovation",
       description:
-        "Pressure-tests the novelty claim against the state of the art and hunts for derivative thinking.",
+        "Tests novelty claims against the state of the art and flags derivative work.",
       specialty: "Novelty & Impact",
     },
     engineering: {
       name: "Systems Architect",
       role: "Engineering",
       description:
-        "Probes architecture choices, implementation debt, scalability limits, and failure modes.",
+        "Probes architecture, implementation debt, scale limits, and failure modes.",
       specialty: "Feasibility & Scale",
     },
     security: {
       name: "Security & Ethics",
       role: "Trust",
       description:
-        "Maps threat surfaces, data handling risk, misuse potential, and responsible AI constraints.",
+        "Maps threat surfaces, data handling risk, misuse potential, and governance.",
       specialty: "Risk & Governance",
     },
     business: {
       name: "Venture Strategist",
       role: "Viability",
       description:
-        "Challenges market pull, differentiation, adoption friction, and the path to real deployment.",
+        "Challenges market pull, differentiation, adoption friction, and deployment path.",
       specialty: "Market & Strategy",
     },
   },
   ledger: {
     title: "Session ledger",
-    ephemeral: "Browser-local // ephemeral",
+    ephemeral: "Browser-local only",
   },
   steps: {
     ingest: {
       title: "Ingest your dossier",
       description:
-        "Drop in a PDF, Markdown brief, or raw text. Aegis extracts the strongest signals from your title, stack, abstract, and innovation claims.",
+        "Add a PDF, Markdown brief, or plain text; the studio extracts key claims and innovation points.",
     },
     index: {
       title: "Index the evidence",
       description:
-        "The parser splits your document into overlapping semantic windows, preparing a grounded retrieval layer for every agent.",
+        "The parser splits your document into semantic windows and builds a grounded retrieval layer for each examiner.",
     },
     council: {
       title: "Face the council",
       description:
-        "Five specialist agents interrogate methodology, novelty, engineering, security, and viability from inside your own evidence.",
+        "Three examiners probe methodology, novelty, engineering, security, and viability using your own evidence.",
     },
   },
   axes: {
@@ -103,25 +103,25 @@ const dashboard = {
     defensibility: "Defensibility",
   },
   radar: {
-    threatSurface: "THREAT SURFACE MODEL // LIVE",
-    sector: "Sector 01",
-    councilSync: "Council sync",
+    threatSurface: "Threat surface // live",
+    sector: "Scope 01",
+    councilSync: "Panel sync",
   },
   dossier: {
-    active: "Active operation",
-    emptyTitle: "No dossier staged in this session",
+    active: "Active session",
+    emptyTitle: "No dossier in this session",
     emptyBody:
-      "Ingest a project brief to arm the agent council and open the defense room.",
+      "Add a project brief to prepare the examiner panel and open the defense room.",
     ingest: "Ingest dossier",
     indexed: "Dossier indexed",
     sectionsDetected: "sections detected",
     confidence: "Confidence",
-    ragChunks: "RAG chunks",
+    ragChunks: "Evidence chunks",
     words: "Words",
     enterRoom: "Enter room",
     statusLabel: "Status",
     indexedAt: "indexed",
-    sessionLocal: "session-local",
+    sessionLocal: "local only",
     status: {
       draft: "draft",
       indexed: "indexed",

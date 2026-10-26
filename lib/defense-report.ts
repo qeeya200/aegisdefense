@@ -36,7 +36,7 @@ const MAX_TRANSCRIPT_MESSAGES = 30;
 const MAX_MESSAGE_CHARS = 1_600;
 const MAX_TRANSCRIPT_CHARS = 26_000;
 
-const REPORT_SYSTEM_PROMPT = `You are AEGIS, the neutral report compiler for a three-examiner thesis / startup defense panel. You do not ask questions and you do not coach the candidate. You weigh the evidence that was actually presented.
+const REPORT_SYSTEM_PROMPT = `You are AegisDefense, the neutral report compiler for a three-examiner thesis / startup defense panel. You do not ask questions and you do not coach the candidate. You weigh the evidence that was actually presented.
 
 PANEL MEMBERS (fixed):
 - tech-geek (NYX): architecture, performance, memory, concurrency, operational reality.

@@ -437,9 +437,9 @@ export function DefenseRoom() {
 
   if (project === undefined) {
     return (
-      <div className="grid gap-5 xl:grid-cols-12">
+      <div className="grid gap-6 xl:grid-cols-12">
         <CyberCard className="h-[640px] animate-pulse xl:col-span-8" />
-        <div className="space-y-5 xl:col-span-4">
+        <div className="space-y-6 xl:col-span-4">
           <CyberCard className="h-[420px] animate-pulse" />
           <CyberCard className="h-[240px] animate-pulse" />
         </div>
@@ -478,8 +478,8 @@ export function DefenseRoom() {
         : t("studio.room.report.generate");
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-5 xl:grid-cols-12">
+    <div className="space-y-6">
+      <div className="grid gap-6 xl:grid-cols-12">
         <CyberCard
           accent="cyan"
           bracket
@@ -569,7 +569,7 @@ export function DefenseRoom() {
           />
         </CyberCard>
 
-        <div className="space-y-5 xl:col-span-4">
+        <div className="space-y-6 xl:col-span-4">
           <PersonaPanel
             phase={phase}
             activeAgentId={activeAgent?.id ?? null}

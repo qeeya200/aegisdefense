@@ -94,7 +94,7 @@ const EVALUATION_AXES: TranslationKey[] = [
 
 export default function CommandCenterPage() {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <section className="relative overflow-hidden rounded-2xl border border-white/[0.075] bg-surface/80 shadow-[0_30px_90px_-50px_rgba(0,0,0,1)]">
         <div className="pointer-events-none absolute inset-0 bg-grid mask-fade opacity-75" />
         <div className="pointer-events-none absolute -left-32 top-0 h-[420px] w-[420px] rounded-full bg-cyan-400/[0.055] blur-[90px]" />
@@ -152,7 +152,7 @@ export default function CommandCenterPage() {
               </span>
               <span className="h-1 w-1 rounded-full bg-slate-700" />
               <span className="text-emerald-300/55">
-                <T k="dashboard.hero.parserReady" />
+                <T k="dashboard.hero.quickRun" />
               </span>
             </div>
           </div>
@@ -197,7 +197,7 @@ export default function CommandCenterPage() {
         </Badge>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-12">
+      <div className="grid gap-6 xl:grid-cols-12">
         <CyberCard
           accent="cyan"
           bracket

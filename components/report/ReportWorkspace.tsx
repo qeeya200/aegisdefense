@@ -179,7 +179,7 @@ export function ReportWorkspace() {
     t("report.dateUnknown");
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Panel className="animate-fade-up">
         <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[1.45fr_auto]">
           <div className="min-w-0">
@@ -236,7 +236,7 @@ export function ReportWorkspace() {
         </div>
       </Panel>
 
-      <div className="grid gap-4 xl:grid-cols-[1.02fr_0.98fr]">
+      <div className="grid gap-5 xl:grid-cols-[1.02fr_0.98fr]">
         <Panel className="animate-fade-up animate-delay-100">
           <div className="border-b border-white/[0.06] px-5 py-4">
             <SectionHeading
@@ -370,7 +370,7 @@ export function ReportWorkspace() {
           </div>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-5 lg:grid-cols-3">
           {PERSONA_ORDER.map((agentId) => (
             <AgentColumn
               key={agentId}
@@ -385,7 +385,7 @@ export function ReportWorkspace() {
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Panel className="animate-fade-up animate-delay-300">
           <div className="border-b border-emerald-400/15 px-5 py-4">
             <SectionHeading

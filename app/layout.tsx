@@ -20,18 +20,19 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Aegis Defense Studio — Cyber Defense & Mentor Studio",
-    template: "%s // Aegis Defense Studio",
+    default: "AegisDefense — Multi-Agent Defense Studio",
+    template: "%s // AegisDefense",
   },
   description:
-    "An adversarial multi-agent defense simulation studio for academic projects and startup pitches. Ingest a dossier, arm the agent council, and pressure-test every claim.",
+    "AegisDefense is a multi-agent defense studio for academic projects and startup pitches. Ingest a dossier, face three specialist examiners, and pressure-test every claim before the real room.",
   keywords: [
     "academic defense",
     "multi-agent",
+    "cross-examination",
     "RAG",
     "thesis review",
     "startup pitch",
-    "cyber defense simulator",
+    "AegisDefense",
   ],
 };
 
@@ -66,7 +67,7 @@ export default function RootLayout({
           <Sidebar />
           <div className="flex min-h-screen flex-col lg:pl-[248px]">
             <Navbar />
-            <main className="mx-auto w-full max-w-[1560px] flex-1 px-4 py-7 md:px-6 lg:px-8 lg:py-9">
+            <main className="mx-auto w-full max-w-[1560px] flex-1 px-4 py-8 md:px-6 lg:px-8 lg:py-11">
               {children}
             </main>
             <SiteFooter />

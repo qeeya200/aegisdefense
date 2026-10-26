@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { T } from "@/components/ui/T";
 
 export const metadata: Metadata = {
-  title: "Ingest Intel",
+  title: "Dossier Ingest",
 };
 
 export default function UploadPage() {

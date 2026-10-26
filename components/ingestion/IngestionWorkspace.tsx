@@ -128,7 +128,7 @@ export function IngestionWorkspace() {
 
   return (
     <>
-      <div className="grid items-start gap-5 xl:grid-cols-12">
+      <div className="grid items-start gap-6 xl:grid-cols-12">
         <div className="xl:col-span-8">
           {project ? (
             <ProjectDossier
@@ -153,7 +153,7 @@ export function IngestionWorkspace() {
           )}
         </div>
 
-        <aside className="space-y-5 xl:col-span-4">
+        <aside className="space-y-6 xl:col-span-4">
           <TelemetryRail project={project} phase={phase} />
 
           <CyberCard className="overflow-hidden">

@@ -25,19 +25,19 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-5 pb-7 md:flex-row md:items-end md:justify-between",
+        "flex flex-col gap-6 pb-8 md:flex-row md:items-end md:justify-between md:pb-9",
         className,
       )}
     >
       <div className="max-w-3xl">
-        <div className="mb-3 flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.28em] text-slate-500">
+        <div className="mb-3.5 flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.28em] text-slate-500">
           <span className="h-px w-7 bg-gradient-to-r from-cyan-400/70 to-transparent" />
           {t(eyebrowKey)}
         </div>
         <h1 className="text-balance text-3xl font-semibold tracking-[-0.035em] text-white md:text-[2.6rem] md:leading-[1.08]">
           {t(titleKey)}
         </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">
+        <p className="mt-3.5 max-w-2xl text-sm leading-6 text-slate-400">
           {t(descriptionKey)}
         </p>
       </div>
