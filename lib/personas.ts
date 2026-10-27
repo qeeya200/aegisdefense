@@ -15,7 +15,7 @@ export const PERSONA_ORDER: readonly MentorPersonaId[] = [
 export const PERSONA_LABELS: Record<MentorPersonaId, string> = {
   "tech-geek": "Hardcore Tech Geek",
   academic: "Strict Academic Professor",
-  product: "Business / Product Manager",
+  product: "Business & Product Manager",
 };
 
 export const PERSONA_PROFILES: Record<MentorPersonaId, MentorPersonaProfile> = {
@@ -53,7 +53,7 @@ export const PERSONA_PROFILES: Record<MentorPersonaId, MentorPersonaProfile> = {
     id: "product",
     name: "Milo",
     callsign: "MILO",
-    role: "Business / product manager",
+    role: "Business & product manager",
     summary:
       "Commercial operator. Probes user pain, MVP scope, retention loops, and deployable business value.",
     focus: [

@@ -108,7 +108,7 @@ async function readReportFailure(
 }
 
 export function DefenseRoom() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [project, setProject] = useState<DefenseProject | null | undefined>(
     undefined,
   );
@@ -327,6 +327,7 @@ export function DefenseRoom() {
           project: toProjectContext(project),
           messages: history,
           leadAgentId: "auto",
+          language,
         }),
         signal: controller.signal,
       });
@@ -367,7 +368,7 @@ export function DefenseRoom() {
         reportAbortRef.current = null;
       }
     }
-  }, [project, t]);
+  }, [project, t, language]);
 
   const handleOpenReport = () => {
     if (reportStatus === "ready" && report) {

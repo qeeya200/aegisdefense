@@ -8,6 +8,7 @@ import {
   PERSONA_PROFILES,
 } from "@/lib/personas";
 import type {
+  ContentLanguage,
   DefenseChatMessage,
   DefenseProjectContext,
   DefenseRequestPayload,
@@ -256,7 +257,12 @@ export function parseDefenseRequest(input: unknown): DefenseRequestPayload {
     project: parseProjectContext(input.project),
     messages: parseMessages(input.messages),
     leadAgentId: parseLeadAgent(input.leadAgentId),
+    language: parseLanguage(input.language),
   };
+}
+
+function parseLanguage(value: unknown): ContentLanguage | undefined {
+  return value === "cn" || value === "en" ? value : undefined;
 }
 
 /* -------------------------------------------------------------------------- */

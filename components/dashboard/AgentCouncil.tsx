@@ -61,7 +61,7 @@ export function AgentCouncil({
                     {language === "en" ? agent.callsign : copy.name}
                   </span>
                   <span className="truncate text-[10px] text-slate-600">
-                    / {copy.role}
+                    {copy.role}
                   </span>
                 </div>
                 <span className="font-mono text-[8px] tracking-[0.14em] text-slate-700">

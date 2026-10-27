@@ -67,6 +67,7 @@ export async function POST(request: Request) {
     const { report } = await generateDefenseReport({
       project: payload.project,
       messages: payload.messages,
+      language: payload.language,
       abortSignal: request.signal,
     });
 

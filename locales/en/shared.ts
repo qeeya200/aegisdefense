@@ -55,7 +55,6 @@ const shared = {
       title: "Three agent judges. One dossier. Nowhere to hide.",
       description:
         "Each agent judge targets the weakest claim in your dossier and asks one question that adjectives cannot answer.",
-      uplink: "Connected",
       ingest: "Ingest dossier",
     },
     report: {
@@ -103,7 +102,7 @@ const shared = {
       },
     },
     product: {
-      label: "Business / Product Manager",
+      label: "Business & Product Manager",
       role: "Market judge",
       summary:
         "Tests user pain, MVP scope, retention, and real deployment value.",

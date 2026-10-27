@@ -130,10 +130,13 @@ export interface DefenseProjectContext {
   documentExcerpt?: string;
 }
 
+export type ContentLanguage = "en" | "cn";
+
 export interface DefenseRequestPayload {
   project: DefenseProjectContext;
   messages: DefenseChatMessage[];
   leadAgentId: LeadAgentSelection;
+  language?: ContentLanguage;
 }
 
 export interface MentorPersonaProfile {

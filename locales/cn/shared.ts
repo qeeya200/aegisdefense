@@ -55,7 +55,6 @@ const shared = {
       title: "三位智能评委，一份档案，无处可藏。",
       description:
         "每位智能评委瞄准档案里最薄弱的论断，提出无法用空泛描述搪塞的问题。",
-      uplink: "已连接",
       ingest: "导入档案",
     },
     report: {

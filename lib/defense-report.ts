@@ -15,6 +15,7 @@ import {
   REPORT_DIMENSIONS,
 } from "@/lib/report-dimensions";
 import type {
+  ContentLanguage,
   DefenseChatMessage,
   DefenseProjectContext,
   DefenseReport,
@@ -90,10 +91,84 @@ DIMENSION RULES: return exactly the four dimension ids above, once each. Score e
 VULNERABILITY RULES: return 3-5 vulnerabilities. Cover all three examiners when the transcript gives each one a finding. Severity is critical only when the central claim, security posture or commercial viability collapses; high for major unresolved gaps; medium for fixable polish. Each "fix" must name the mechanism to change and what to replace it with — never invent file paths, and never write generic advice. Each "acceptance" must be testable.
 BREVITY: keep every string tight. Do not restate the dossier, do not add prose, and do not exceed the stated limits. A truncated JSON object is worthless.`;
 
+const CJK_PATTERN = /[\u3400-\u4dbf\u4e00-\u9fff]/g;
+const LATIN_PATTERN = /[A-Za-z]/g;
+
+function detectLanguage(text: string): ContentLanguage | null {
+  const cjk = text.match(CJK_PATTERN)?.length ?? 0;
+  const latin = text.match(LATIN_PATTERN)?.length ?? 0;
+  if (cjk + latin < 30) return null;
+  return cjk >= latin * 0.3 ? "cn" : "en";
+}
+
+/** Document language wins; the active UI language is the fallback. */
+function resolveReportLanguage(
+  input: GenerateDefenseReportInput,
+): ContentLanguage {
+  const documentText = [
+    input.project.title,
+    input.project.domain,
+    input.project.abstract,
+    ...input.project.innovations,
+    input.project.documentExcerpt ?? "",
+  ].join("\n");
+
+  return detectLanguage(documentText) ?? input.language ?? "en";
+}
+
+const REPORT_LANGUAGE_DIRECTIVE: Record<ContentLanguage, string> = {
+  en: "REPORT LANGUAGE: English only. Write every human-readable string in English and never mix languages.",
+  cn: "报告语言：仅使用简体中文。所有面向读者的文字（标题、摘要、维度理由、评语、漏洞、优势与建议）必须为简体中文，不得出现英文整句或中英混排。",
+};
+
+interface ReportFallbacks {
+  headlinePass: string;
+  headlineConditional: string;
+  headlineFail: string;
+  summary: string;
+  examinerComment: string;
+  missingExaminerComment: string;
+  dimensionRationale: Record<EvaluationDimensionId, string>;
+}
+
+const REPORT_FALLBACKS: Record<ContentLanguage, ReportFallbacks> = {
+  en: {
+    headlinePass: "Defense holds under pressure.",
+    headlineConditional: "Defense holds with conditions.",
+    headlineFail: "Defense requires revision before approval.",
+    summary: "The panel compiled this verdict from the live defense transcript.",
+    examinerComment: "No examiner statement recorded.",
+    missingExaminerComment:
+      "No examiner statement was recorded for this defense.",
+    dimensionRationale: {
+      "technical-depth": REPORT_DIMENSIONS["technical-depth"].summary,
+      "defense-expression": REPORT_DIMENSIONS["defense-expression"].summary,
+      "innovation-rigor": REPORT_DIMENSIONS["innovation-rigor"].summary,
+      "practical-deployment":
+        REPORT_DIMENSIONS["practical-deployment"].summary,
+    },
+  },
+  cn: {
+    headlinePass: "答辩在质询下成立。",
+    headlineConditional: "答辩有条件成立。",
+    headlineFail: "答辩需修改后方可获批。",
+    summary: "评审团依据本次答辩记录汇总了该结论。",
+    examinerComment: "未记录评委评语。",
+    missingExaminerComment: "本次答辩未记录该评委的评语。",
+    dimensionRationale: {
+      "technical-depth": "技术深度：架构设计、性能表现与故障处理。",
+      "defense-expression": "答辩表达：质询下的表达清晰度与临场稳定。",
+      "innovation-rigor": "创新严谨性：新颖度、方法论与证据支撑。",
+      "practical-deployment": "落地可行性：商业可行性与真实部署能力。",
+    },
+  },
+};
+
 
 export interface GenerateDefenseReportInput {
   project: DefenseProjectContext;
   messages: DefenseChatMessage[];
+  language?: ContentLanguage;
   abortSignal?: AbortSignal;
 }
 
@@ -351,7 +426,9 @@ function normalizeReport(
   raw: Record<string, unknown>,
   model: string,
   rounds: number,
+  language: ContentLanguage,
 ): DefenseReport {
+  const fallback = REPORT_FALLBACKS[language];
   const examinerSource = new Map<MentorPersonaId, Record<string, unknown>>();
 
   if (Array.isArray(raw.examiners)) {
@@ -385,8 +462,8 @@ function normalizeReport(
       score,
       verdict: verdictFor(score),
       comment: entry
-        ? readText(entry.comment, "No examiner statement recorded.", 380)
-        : "No examiner statement was recorded for this defense.",
+        ? readText(entry.comment, fallback.examinerComment, 380)
+        : fallback.missingExaminerComment,
     };
   });
 
@@ -418,7 +495,11 @@ function normalizeReport(
           fallbackDimensionScore(id, examiners),
         ),
         weight: meta.weight,
-        rationale: readText(entry?.rationale, meta.summary, 300),
+        rationale: readText(
+          entry?.rationale,
+          fallback.dimensionRationale[id] ?? meta.summary,
+          300,
+        ),
       };
     },
   );
@@ -451,18 +532,14 @@ function normalizeReport(
   const verdict = verdictFor(overallScore);
   const defaultHeadline =
     verdict === "pass"
-      ? "Defense holds under pressure."
+      ? fallback.headlinePass
       : verdict === "conditional"
-        ? "Defense holds with conditions."
-        : "Defense requires revision before approval.";
+        ? fallback.headlineConditional
+        : fallback.headlineFail;
 
   return {
     headline: readText(raw.headline, defaultHeadline, 140),
-    summary: readText(
-      raw.summary,
-      "The panel compiled this verdict from the live defense transcript.",
-      1_200,
-    ),
+    summary: readText(raw.summary, fallback.summary, 1_200),
     overallScore,
     verdict,
     examiners,
@@ -500,6 +577,7 @@ export async function generateDefenseReport(
   }
 
   const transcript = buildTranscript(input.messages);
+  const language = resolveReportLanguage(input);
   const rounds = input.messages.filter(
     (message) => message.role === "assistant",
   ).length;
@@ -521,7 +599,10 @@ export async function generateDefenseReport(
         temperature: 0.25,
         max_tokens: 8_000,
         messages: [
-          { role: "system", content: REPORT_SYSTEM_PROMPT },
+          {
+            role: "system",
+            content: `${REPORT_SYSTEM_PROMPT}\n\n${REPORT_LANGUAGE_DIRECTIVE[language]}`,
+          },
           {
             role: "user",
             content: [
@@ -557,5 +638,8 @@ export async function generateDefenseReport(
   }
 
   const parsed = extractJson(content);
-  return { report: normalizeReport(parsed, model, rounds), model };
+  return {
+    report: normalizeReport(parsed, model, rounds, language),
+    model,
+  };
 }

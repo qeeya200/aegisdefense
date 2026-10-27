@@ -309,27 +309,24 @@ export function UploadConsole({
                 {pasteValue.length} / 120 {t("upload.console.paste.minChars")}
               </span>
             </div>
-            <div className="relative flex-1">
-              <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2">
-                <span className="font-mono text-[9px] text-cyan-300/45">&gt;</span>
-                <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-700">
-                  {t("upload.console.paste.placeholderLabel")}
-                </span>
-              </div>
-              <textarea
-                value={pasteValue}
-                onChange={(event) => setPasteValue(event.target.value)}
-                disabled={isParsing}
-                spellCheck={false}
-                placeholder={t("upload.console.paste.placeholder")}
-                className="min-h-[250px] w-full resize-none rounded-xl border border-white/[0.08] bg-surface/80 px-3.5 pb-4 pt-10 font-mono text-[11px] leading-6 text-slate-300 outline-none transition-colors placeholder:text-slate-700 focus:border-cyan-400/35 focus:bg-cyan-400/[0.015]"
-              />
-              <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-between">
-                <span className="font-mono text-[7.5px] uppercase tracking-[0.16em] text-slate-700">
-                  {t("upload.console.paste.tip")}
-                </span>
-                <span className="font-mono text-[7.5px] text-slate-700">UTF-8</span>
-              </div>
+            <p className="mb-2 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
+              {t("upload.console.paste.placeholderLabel")}
+            </p>
+            <textarea
+              value={pasteValue}
+              onChange={(event) => setPasteValue(event.target.value)}
+              disabled={isParsing}
+              spellCheck={false}
+              placeholder={t("upload.console.paste.placeholder")}
+              className="min-h-[210px] w-full flex-1 resize-none rounded-xl border border-white/[0.08] bg-panel px-3.5 py-3.5 font-mono text-[11px] leading-6 text-slate-300 outline-none transition-colors placeholder:text-slate-700 focus:border-cyan-400/35"
+            />
+            <div className="mt-2 flex items-center justify-between gap-4">
+              <span className="font-mono text-[7.5px] uppercase leading-4 tracking-[0.16em] text-slate-600">
+                {t("upload.console.paste.tip")}
+              </span>
+              <span className="shrink-0 font-mono text-[7.5px] text-slate-600">
+                UTF-8
+              </span>
             </div>
             <div className="mt-3 flex items-center justify-between gap-4">
               <span className="hidden items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.13em] text-slate-700 sm:flex">
