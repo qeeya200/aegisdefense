@@ -193,8 +193,8 @@
       118deg,
       rgb(var(--slate-100)) 12%,
       rgb(var(--cyan-200)) 44%,
-      rgb(var(--violet-200)) 76%,
-      rgb(var(--fuchsia-200))
+      rgb(var(--cyan-300)) 76%,
+      rgb(var(--cyan-400))
     );
     -webkit-background-clip: text;
     background-clip: text;
@@ -257,6 +257,22 @@
   .glass {
     background: rgb(var(--glass) / 0.72);
     backdrop-filter: blur(18px);
+  }
+
+  .card-elevation {
+    box-shadow:
+      inset 0 1px 0 0 rgb(var(--white) / 0.04),
+      0 18px 50px -24px rgb(var(--cyan-400) / 0.2);
+  }
+
+  .card-elevation-hover:hover {
+    box-shadow:
+      inset 0 1px 0 0 rgb(var(--white) / 0.055),
+      0 26px 65px -28px rgb(var(--cyan-400) / 0.32);
+  }
+
+  .modal-scrim {
+    background-color: rgb(var(--overlay) / 0.82);
   }
 
   .clip-corner {
@@ -399,6 +415,10 @@ html.lang-transition main {
 
 [data-theme="light"] .scanlines::after {
   mix-blend-mode: multiply;
+}
+
+[data-theme="light"] .modal-scrim {
+  background-color: rgb(71 85 105 / 0.32);
 }
 
 [data-theme="light"] .text-glow-cyan {

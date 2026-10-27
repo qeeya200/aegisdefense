@@ -9,8 +9,8 @@ const studio = {
       generate: "Generate report",
     },
     reset: "Reset transcript",
-    uplink: "Live stream",
-    sse: "SSE",
+    uplink: "Stream active",
+    sse: "Stream",
     sessionNote: "Session transcript · 3 agent judges",
     errors: {
       unreachable:
@@ -59,21 +59,21 @@ const studio = {
     stop: "Stop",
     transmit: "Send",
     status: {
-      locked: "Locked // start the examination first",
-      busy: "Agent judge speaking // awaiting your reply",
-      ready: "Ready // response will be added to the transcript",
+      locked: "Locked · start the examination first",
+      busy: "Agent judge speaking · awaiting your reply",
+      ready: "Ready · response will be added to the transcript",
     },
     local: "Session-local",
   },
   panel: {
     title: "Agent Panel",
     autoRotate: "Auto rotate",
-    live: "Live",
+    live: "Speaking",
     nextUp: "Next up",
     leadLocked: "Agent judge locked",
     armed: "Up next",
-    noteAuto: "Auto rotate // one agent judge per round",
-    noteManual: "Manual // selected agent judge leads",
+    noteAuto: "Auto rotate · one agent judge per round",
+    noteManual: "Manual · selected agent judge leads",
   },
   dossier: {
     title: "Dossier",

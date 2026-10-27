@@ -105,9 +105,7 @@ export function ProjectDossier({
           </div>
           <span className="h-4 w-px bg-white/[0.08]" />
           <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">
-            {t("upload.dossier.header.title")}{" "}
-            <span className="text-slate-700">{"//"}</span>{" "}
-            <span className="text-slate-400">{project.id}</span>
+            {t("upload.dossier.header.title")}
           </span>
         </div>
 
@@ -349,7 +347,7 @@ export function ProjectDossier({
                     </span>
                   </div>
                   <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-white/[0.05]">
-                    <div className="h-full w-full bg-gradient-to-r from-cyan-400/60 via-violet-400/60 to-fuchsia-400/50" />
+                    <div className="h-full w-full bg-gradient-to-r from-cyan-500/60 via-cyan-400/60 to-cyan-300/50" />
                   </div>
                   <div className="mt-2 flex items-center justify-between font-mono text-[7.5px] uppercase tracking-[0.13em] text-slate-700">
                     <span>
@@ -386,9 +384,9 @@ export function ProjectDossier({
                   {project.profile.innovations.map((innovation, index) => (
                     <div
                       key={`${innovation.slice(0, 24)}-${index}`}
-                      className="group flex gap-3 rounded-lg border border-white/[0.055] bg-white/[0.018] p-3.5 transition-colors hover:border-violet-400/20 hover:bg-violet-400/[0.025]"
+                      className="group flex gap-3 rounded-lg border border-white/[0.055] bg-white/[0.018] p-3.5 transition-colors hover:border-cyan-400/20 hover:bg-cyan-400/[0.025]"
                     >
-                      <span className="font-mono text-[9px] tracking-[0.1em] text-violet-300/55">
+                      <span className="font-mono text-[9px] tracking-[0.1em] text-cyan-300/55">
                         {String(index + 1).padStart(2, "0")}
                       </span>
                       <p className="text-[11px] leading-5 text-slate-400">

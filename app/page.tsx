@@ -86,7 +86,7 @@ const EVALUATION_AXES: TranslationKey[] = [
 export default function CommandCenterPage() {
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-2xl border border-white/[0.075] bg-surface/80 shadow-[0_30px_90px_-50px_rgba(0,0,0,1)]">
+      <section className="card-elevation relative overflow-hidden rounded-2xl border border-white/[0.075] bg-surface/80">
         <div className="pointer-events-none absolute inset-0 bg-grid mask-fade opacity-75" />
         <div className="pointer-events-none absolute -left-32 top-0 h-[420px] w-[420px] rounded-full bg-cyan-400/[0.055] blur-[90px]" />
         <div className="pointer-events-none absolute -right-20 top-10 h-[380px] w-[380px] rounded-full bg-cyan-400/[0.05] blur-[90px]" />

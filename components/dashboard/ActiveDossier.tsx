@@ -120,13 +120,15 @@ export function ActiveDossier() {
         </div>
       </div>
       <div className="border-t border-white/[0.05] px-5 py-2.5 font-mono text-[8px] uppercase tracking-[0.18em] text-slate-600 md:px-6">
-        {t("dashboard.dossier.statusLabel")} {status} {"//"}{" "}
+        {t("dashboard.dossier.statusLabel")} {status}{" "}
+        <span className="text-slate-700">·</span>{" "}
         {t("dashboard.dossier.indexedAt")}{" "}
         {new Date(project.analysis.indexedAt).toLocaleTimeString(locale, {
           hour: "2-digit",
           minute: "2-digit",
         })}{" "}
-        {"//"} {t("dashboard.dossier.sessionLocal")}
+        <span className="text-slate-700">·</span>{" "}
+        {t("dashboard.dossier.sessionLocal")}
       </div>
     </CyberCard>
   );

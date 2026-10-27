@@ -633,7 +633,7 @@ function EmptyRoom() {
         <div className="relative mb-7 grid h-24 w-24 place-items-center">
           <span className="absolute inset-0 rounded-full border border-white/[0.07]" />
           <span className="absolute inset-2 rounded-full border border-dashed border-white/[0.08] animate-[spin_22s_linear_infinite]" />
-          <span className="absolute inset-5 rounded-full border border-violet-300/10" />
+          <span className="absolute inset-5 rounded-full border border-cyan-300/10" />
           <LockKeyhole className="h-7 w-7 text-slate-500" strokeWidth={1.4} />
         </div>
         <Badge tone="neutral">{t("studio.room.empty.badge")}</Badge>

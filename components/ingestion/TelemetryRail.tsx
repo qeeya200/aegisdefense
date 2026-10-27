@@ -50,7 +50,7 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
     <CyberCard accent="violet" className="overflow-hidden">
       <div className="flex items-center justify-between border-b border-white/[0.055] px-4 py-3.5">
         <div className="flex items-center gap-2">
-          <Activity className="h-3.5 w-3.5 text-violet-300/80" strokeWidth={1.6} />
+          <Activity className="h-3.5 w-3.5 text-cyan-300/80" strokeWidth={1.6} />
           <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
             {t("upload.telemetry.title")}
           </span>
@@ -177,7 +177,7 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
                   key={index}
                   className={`flex-1 rounded-sm transition-all duration-500 ${
                     active
-                      ? "bg-gradient-to-t from-cyan-500/25 via-cyan-400/55 to-violet-300/70"
+                      ? "bg-gradient-to-t from-cyan-500/25 via-cyan-400/55 to-cyan-300/70"
                       : "bg-slate-400/15"
                   }`}
                   style={{

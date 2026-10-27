@@ -233,7 +233,7 @@ function TransitionOverlay({ project }: { project: DefenseProject | null }) {
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center overflow-hidden bg-canvas/92 px-6 backdrop-blur-xl"
+      className="fixed inset-0 z-[80] flex items-center justify-center overflow-hidden bg-canvas/90 px-6 backdrop-blur-xl"
       role="status"
       aria-live="assertive"
     >
@@ -245,7 +245,7 @@ function TransitionOverlay({ project }: { project: DefenseProject | null }) {
         <div className="relative mx-auto grid h-28 w-28 place-items-center">
           <span className="absolute inset-0 rounded-full border border-cyan-300/15" />
           <span className="absolute inset-2 rounded-full border border-dashed border-cyan-300/35 animate-[spin_7s_linear_infinite]" />
-          <span className="absolute inset-5 animate-pulse-ring rounded-full border border-violet-300/30" />
+          <span className="absolute inset-5 animate-pulse-ring rounded-full border border-cyan-300/30" />
           <span className="absolute inset-6 rounded-full border border-cyan-300/25 bg-cyan-400/[0.07]" />
           <ShieldCheck className="relative h-8 w-8 text-cyan-200" strokeWidth={1.4} />
         </div>
@@ -261,7 +261,7 @@ function TransitionOverlay({ project }: { project: DefenseProject | null }) {
         </p>
 
         <div className="mx-auto mt-7 h-1 w-full max-w-xs overflow-hidden rounded-full bg-white/[0.055]">
-          <div className="h-full w-2/3 animate-shimmer rounded-full bg-gradient-to-r from-cyan-400/35 via-violet-400/90 to-fuchsia-400/45 bg-[length:200%_100%]" />
+          <div className="h-full w-2/3 animate-shimmer rounded-full bg-gradient-to-r from-cyan-400/35 via-cyan-300/80 to-cyan-400/45 bg-[length:200%_100%]" />
         </div>
 
         <div className="mt-7 flex items-center justify-center gap-2 font-mono text-[7.5px] uppercase tracking-[0.2em] text-slate-700">

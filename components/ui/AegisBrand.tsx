@@ -21,7 +21,7 @@ export function AegisBrand({ compact = false, className }: AegisBrandProps) {
     >
       <span className="relative grid h-9 w-9 shrink-0 place-items-center">
         <span className="absolute inset-0 rounded-[10px] border border-cyan-300/30 bg-cyan-400/[0.07] shadow-[0_0_24px_-8px_rgba(34,211,238,0.8)] transition-all duration-300 group-hover:border-cyan-300/60 group-hover:bg-cyan-400/[0.12]" />
-        <span className="absolute inset-[5px] rounded-[7px] border border-violet-300/15" />
+        <span className="absolute inset-[5px] rounded-[7px] border border-cyan-300/20" />
         <Shield
           className="relative h-4 w-4 text-cyan-200 transition-transform duration-300 group-hover:scale-110"
           strokeWidth={1.6}

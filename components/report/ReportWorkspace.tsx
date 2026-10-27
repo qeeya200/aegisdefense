@@ -59,7 +59,7 @@ function Panel({
   return (
     <section
       className={cn(
-        "relative overflow-hidden rounded-xl border border-white/[0.07] bg-panel/85 shadow-[0_0_50px_-30px_rgba(34,211,238,0.55)] backdrop-blur-sm",
+        "card-elevation relative overflow-hidden rounded-xl border border-white/[0.07] bg-panel/85 backdrop-blur-sm",
         className,
       )}
     >
@@ -229,7 +229,7 @@ export function ReportWorkspace() {
                 {t("report.summary.committeeScore")}
               </p>
               <p className="mt-1 font-mono text-[7.5px] uppercase tracking-[0.12em] text-slate-700">
-                {report.rounds} {t("report.summary.rounds")} · {report.model}
+                {report.rounds} {t("report.summary.rounds")}
               </p>
             </div>
           </div>
@@ -458,8 +458,6 @@ export function ReportWorkspace() {
           <span>
             {report.rounds} {t("report.summary.rounds")}
           </span>
-          <span className="h-1 w-1 rounded-full bg-slate-800" />
-          <span>{report.model}</span>
         </span>
         <span>
           {t("report.footer.generated")} {generatedAt}

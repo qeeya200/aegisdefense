@@ -48,7 +48,7 @@ export function DefenseRadar({ className }: { className?: string }) {
   return (
     <div className={cn("relative mx-auto aspect-square w-full max-w-[470px]", className)}>
       <div className="absolute inset-[18%] rounded-full bg-cyan-400/[0.035] blur-3xl" />
-      <div className="absolute inset-[30%] rounded-full bg-violet-500/[0.04] blur-2xl" />
+      <div className="absolute inset-[30%] rounded-full bg-cyan-400/[0.04] blur-2xl" />
 
       <svg
         viewBox="0 0 420 420"

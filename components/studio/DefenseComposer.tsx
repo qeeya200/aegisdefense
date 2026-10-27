@@ -53,7 +53,7 @@ export function DefenseComposer({
         )}
       >
         <span className="pointer-events-none absolute left-0 top-0 h-3 w-3 rounded-tl-xl border-l border-t border-cyan-300/25" />
-        <span className="pointer-events-none absolute bottom-0 right-0 h-3 w-3 rounded-br-xl border-b border-r border-violet-300/20" />
+        <span className="pointer-events-none absolute bottom-0 right-0 h-3 w-3 rounded-br-xl border-b border-r border-cyan-300/20" />
 
         <div className="flex items-start gap-3 px-3.5 pt-3">
           <Terminal

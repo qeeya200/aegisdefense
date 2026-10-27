@@ -20,7 +20,7 @@ export function DynamicMetadata() {
     const pageKey = PAGE_TITLE_KEYS[route];
 
     document.title = pageKey
-      ? `${t(pageKey)} // ${t("common.docBrand")}`
+      ? `${t(pageKey)} · ${t("common.docBrand")}`
       : t("common.docTitle");
   }, [pathname, dictionary, t]);
 

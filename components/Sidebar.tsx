@@ -53,7 +53,7 @@ export function Sidebar() {
                 className={cn(
                   "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 transition-all duration-200",
                   active
-                    ? "bg-gradient-to-r from-cyan-400/[0.11] to-violet-400/[0.035] text-white"
+                    ? "bg-gradient-to-r from-cyan-400/[0.11] to-cyan-400/[0.02] text-white"
                     : "text-slate-500 hover:bg-white/[0.035] hover:text-slate-200",
                 )}
               >
@@ -134,7 +134,6 @@ export function Sidebar() {
       <div className="border-t border-white/[0.05] px-5 py-4">
         <div className="flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.18em] text-slate-600">
           <span>{t("common.aegisCore")}</span>
-          <span>v0.1.0</span>
         </div>
       </div>
     </aside>

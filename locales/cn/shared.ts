@@ -2,8 +2,8 @@ const shared = {
   common: {
     brandHome: "神盾（AegisDefense）首页",
     brandName: "神盾",
-    brandTagline: "多智能体答辩平台",
-    docTitle: "神盾 — 多智能体答辩平台",
+    brandTagline: "对抗式答辩评估",
+    docTitle: "神盾",
     docBrand: "神盾",
     systemModules: "功能模块",
     lockedModules: "规划中",
@@ -14,7 +14,7 @@ const shared = {
     neuralUplink: "神经链路",
     allSystemsNominal: "系统运行正常",
     aegisCore: "神盾内核",
-    footerTagline: "AegisDefense 神盾 // 多智能体答辩平台",
+    footerTagline: "神盾",
     secureChannel: "安全通道",
     localSession: "本地会话",
     switchToChinese: "切换到简体中文",
@@ -46,8 +46,8 @@ const shared = {
       title: "构建档案，就绪入场。",
       description:
         "上传 PDF、Markdown 或文本简报。神盾会提取核心信息并完成证据索引，随后智能体评委即可就位。",
-      nodeOnline: "节点在线",
-      parser: "解析器 v0.1",
+      nodeOnline: "会话就绪",
+      parser: "解析器就绪",
       localSession: "本地会话",
     },
     studio: {
@@ -55,11 +55,11 @@ const shared = {
       title: "三位智能体评委，一份档案，无处可藏。",
       description:
         "每位智能体评委都瞄准档案中最薄弱的论断，提出一个无法用形容词回答的问题。",
-      uplink: "在线",
+      uplink: "已连接",
       ingest: "导入档案",
     },
     report: {
-      eyebrow: "复盘 // 最终分析",
+      eyebrow: "最终分析",
       title: "裁决，一目了然。",
       description:
         "四项加权维度、全部未解决的漏洞，以及可直接运行的 Cursor / Trae 修复提示词。",

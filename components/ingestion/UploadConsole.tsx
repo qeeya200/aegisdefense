@@ -242,7 +242,7 @@ export function UploadConsole({
                     : "border-cyan-300/20 group-hover:rotate-45",
                 )}
               />
-              <span className="absolute inset-2 rounded-full border border-violet-300/15" />
+              <span className="absolute inset-2 rounded-full border border-cyan-300/15" />
               <span className="absolute inset-3 animate-pulse-ring rounded-full border border-cyan-300/25" />
               <span className="relative grid h-12 w-12 place-items-center rounded-xl border border-cyan-300/30 bg-cyan-400/[0.08] shadow-[0_0_30px_-8px_rgba(34,211,238,0.65)]">
                 <FileUp
@@ -383,7 +383,7 @@ function ParsingState({
       <div className="relative mb-7 grid h-24 w-24 place-items-center">
         <span className="absolute inset-0 rounded-full border border-cyan-300/15" />
         <span className="absolute inset-2 rounded-full border border-dashed border-cyan-300/30 animate-[spin_8s_linear_infinite]" />
-        <span className="absolute inset-5 rounded-full border border-violet-300/20 animate-[spin_12s_linear_infinite_reverse]" />
+        <span className="absolute inset-5 rounded-full border border-cyan-300/20 animate-[spin_12s_linear_infinite_reverse]" />
         <span className="absolute inset-6 animate-pulse-ring rounded-full border border-cyan-300/35" />
         <ScanLine className="h-8 w-8 text-cyan-300" strokeWidth={1.3} />
       </div>
@@ -398,7 +398,7 @@ function ParsingState({
       <div className="mt-6 w-full max-w-md">
         <div className="h-1 overflow-hidden rounded-full bg-white/[0.055]">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-400 transition-all duration-500 ease-out"
+            className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-cyan-300 transition-all duration-500 ease-out"
             style={{ width: `${progress}%` }}
           />
         </div>

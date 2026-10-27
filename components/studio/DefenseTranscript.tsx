@@ -216,7 +216,7 @@ function AgentBubble({
           >
             {agent.callsign}
           </span>
-          <span className="text-[8px] text-slate-700">{"//"}</span>
+          <span className="text-[8px] text-slate-700">·</span>
           <span className="font-mono text-[8px] uppercase tracking-[0.13em] text-slate-600">
             {dictionary.personas[agent.id].label}
           </span>

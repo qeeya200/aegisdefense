@@ -2,8 +2,8 @@ const shared = {
   common: {
     brandHome: "AegisDefense home",
     brandName: "AegisDefense",
-    brandTagline: "Multi-agent defense platform",
-    docTitle: "AegisDefense — Multi-Agent Defense Platform",
+    brandTagline: "Adversarial defense review",
+    docTitle: "AegisDefense",
     docBrand: "AegisDefense",
     systemModules: "Modules",
     lockedModules: "Roadmap",
@@ -14,7 +14,7 @@ const shared = {
     neuralUplink: "Neural uplink",
     allSystemsNominal: "All systems operational",
     aegisCore: "AegisDefense core",
-    footerTagline: "AegisDefense // Multi-agent defense platform",
+    footerTagline: "AegisDefense",
     secureChannel: "Secure channel",
     localSession: "Local session",
     switchToChinese: "Switch to Simplified Chinese",
@@ -46,8 +46,8 @@ const shared = {
       title: "Build the dossier. Arm the room.",
       description:
         "Upload a PDF, Markdown, or text brief. AegisDefense extracts the core signals and indexes your evidence before the agent panel convenes.",
-      nodeOnline: "Node online",
-      parser: "Parser v0.1",
+      nodeOnline: "Session ready",
+      parser: "Parser ready",
       localSession: "Local session",
     },
     studio: {
@@ -55,11 +55,11 @@ const shared = {
       title: "Three agent judges. One dossier. Nowhere to hide.",
       description:
         "Each agent judge targets the weakest claim in your dossier and asks one question that adjectives cannot answer.",
-      uplink: "Live",
+      uplink: "Connected",
       ingest: "Ingest dossier",
     },
     report: {
-      eyebrow: "Debrief // final analysis",
+      eyebrow: "Final analysis",
       title: "The verdict, decoded.",
       description:
         "Four weighted dimensions, every unresolved vulnerability, and a ready-to-run fix prompt for Cursor or Trae.",

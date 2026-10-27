@@ -93,7 +93,7 @@ export function DefenseReportDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-overlay/80 p-3 backdrop-blur-md sm:p-6"
+      className="modal-scrim fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-3 backdrop-blur-md sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-dialog-title"
@@ -101,7 +101,7 @@ export function DefenseReportDialog({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="relative my-auto w-full max-w-4xl overflow-hidden rounded-xl border border-white/[0.09] bg-panel/97 shadow-[0_0_60px_-12px_rgba(34,211,238,0.28)]">
+      <div className="card-elevation relative my-auto w-full max-w-4xl overflow-hidden rounded-xl border border-white/[0.09] bg-panel">
         <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.18]" />
 
         <div className="relative flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-6">
@@ -387,7 +387,6 @@ function ReportBody({ report }: { report: DefenseReport }) {
             )}
           </span>
           <span className="h-1 w-1 rounded-full bg-slate-800" />
-          <span>{report.model}</span>
         </span>
         <span>
           {formatTimestamp(

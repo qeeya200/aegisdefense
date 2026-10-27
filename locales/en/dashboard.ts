@@ -1,6 +1,6 @@
 const dashboard = {
   hero: {
-    badge: "Multi-agent cross-examination // live",
+    badge: "Multi-agent cross-examination",
     titleLine1: "Every defense has",
     titleLine2: "a blind spot.",
     accentLine1: "Three agent judges",
@@ -20,11 +20,11 @@ const dashboard = {
     evidenceGrounded: "Evidence grounded",
   },
   architecture: "Defense architecture",
-  protocolVersion: "Protocol v0.1",
+  protocolVersion: "Evaluation protocol",
   sequence: {
     title: "Defense sequence",
     subtitle: "From brief to verdict in three stages.",
-    badge: "03 stages",
+    badge: "3 stages",
     begin: "Start with a project brief",
   },
   council: {
@@ -103,7 +103,7 @@ const dashboard = {
     defensibility: "Defensibility",
   },
   radar: {
-    threatSurface: "Threat surface // live",
+    threatSurface: "Threat surface",
     sector: "Scope",
     councilSync: "Panel sync",
   },

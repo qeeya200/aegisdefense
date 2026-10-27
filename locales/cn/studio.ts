@@ -10,7 +10,7 @@ const studio = {
     },
     reset: "重置记录",
     uplink: "实时链路",
-    sse: "SSE",
+    sse: "流式",
     sessionNote: "本次答辩记录 · 3 位智能体评委",
     errors: {
       unreachable: "无法连接答辩服务，请检查网络后重试。",
@@ -57,9 +57,9 @@ const studio = {
     stop: "停止",
     transmit: "发送",
     status: {
-      locked: "已锁定 // 请先开始质询",
-      busy: "智能体评委发言中 // 等待你的回答",
-      ready: "已就绪 // 回答将写入答辩记录",
+      locked: "已锁定 · 请先开始质询",
+      busy: "智能体评委发言中 · 等待你的回答",
+      ready: "已就绪 · 回答将写入答辩记录",
     },
     local: "仅限本次会话",
   },
@@ -70,8 +70,8 @@ const studio = {
     nextUp: "下一位",
     leadLocked: "智能体评委已锁定",
     armed: "下一位",
-    noteAuto: "自动轮换 // 每轮一位智能体评委",
-    noteManual: "手动指定 // 所选智能体评委主导本轮",
+    noteAuto: "自动轮换 · 每轮一位智能体评委",
+    noteManual: "手动指定 · 所选智能体评委主导本轮",
   },
   dossier: {
     title: "已挂载档案",

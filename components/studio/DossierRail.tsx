@@ -47,12 +47,12 @@ export function DossierRail({
     <CyberCard accent="violet" className="overflow-hidden">
       <div className="flex items-center justify-between border-b border-white/[0.055] bg-white/[0.012] px-4 py-3">
         <div className="flex items-center gap-2">
-          <Database className="h-3.5 w-3.5 text-violet-300/80" strokeWidth={1.6} />
+          <Database className="h-3.5 w-3.5 text-cyan-300/80" strokeWidth={1.6} />
           <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
             {t("studio.dossier.title")}
           </span>
         </div>
-        <Badge tone="violet" dot>
+        <Badge tone="cyan" dot>
           {t("studio.dossier.indexed")}
         </Badge>
       </div>

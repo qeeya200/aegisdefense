@@ -1,6 +1,6 @@
 const dashboard = {
   hero: {
-    badge: "多智能体交叉质询 // 实时",
+    badge: "多智能体交叉质询",
     titleLine1: "每场答辩都有",
     titleLine2: "盲区。",
     accentLine1: "三位智能体评委",
@@ -20,11 +20,11 @@ const dashboard = {
     evidenceGrounded: "证据可溯",
   },
   architecture: "答辩架构",
-  protocolVersion: "版本 v0.1",
+  protocolVersion: "评估协议",
   sequence: {
     title: "答辩流程",
     subtitle: "从项目简报到评审结论，只需三步。",
-    badge: "03 个阶段",
+    badge: "3 个阶段",
     begin: "从项目简报开始",
   },
   council: {
@@ -103,7 +103,7 @@ const dashboard = {
     defensibility: "可辩护性",
   },
   radar: {
-    threatSurface: "威胁面 // 实时",
+    threatSurface: "威胁面",
     sector: "范围",
     councilSync: "智能体评委同步",
   },
