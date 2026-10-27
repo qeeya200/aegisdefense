@@ -2,8 +2,8 @@ const shared = {
   common: {
     brandHome: "AegisDefense home",
     brandName: "AegisDefense",
-    brandTagline: "Multi-agent defense studio",
-    docTitle: "AegisDefense — Multi-Agent Defense Studio",
+    brandTagline: "Multi-agent defense platform",
+    docTitle: "AegisDefense — Multi-Agent Defense Platform",
     docBrand: "AegisDefense",
     systemModules: "Modules",
     lockedModules: "Roadmap",
@@ -14,7 +14,7 @@ const shared = {
     neuralUplink: "Neural uplink",
     allSystemsNominal: "All systems operational",
     aegisCore: "AegisDefense core",
-    footerTagline: "AegisDefense // Multi-agent defense studio",
+    footerTagline: "AegisDefense // Multi-agent defense platform",
     secureChannel: "Secure channel",
     localSession: "Local session",
     switchToChinese: "Switch to Simplified Chinese",
@@ -32,8 +32,8 @@ const shared = {
       short: "Ingest",
     },
     defenseStudio: {
-      label: "Defense Studio",
-      short: "Studio",
+      label: "Defense Room",
+      short: "Room",
     },
     analysisReport: {
       label: "Analysis Report",
@@ -45,16 +45,16 @@ const shared = {
       eyebrow: "Dossier ingest",
       title: "Build the dossier. Arm the room.",
       description:
-        "Upload a PDF, Markdown, or text brief. AegisDefense extracts the core signals and indexes your evidence before the panel convenes.",
+        "Upload a PDF, Markdown, or text brief. AegisDefense extracts the core signals and indexes your evidence before the agent panel convenes.",
       nodeOnline: "Node online",
       parser: "Parser v0.1",
       localSession: "Local session",
     },
     studio: {
       eyebrow: "Multi-agent cross-examination",
-      title: "Three examiners. One dossier. Nowhere to hide.",
+      title: "Three agent judges. One dossier. Nowhere to hide.",
       description:
-        "Each examiner targets the weakest claim in your dossier and asks one question that adjectives cannot answer.",
+        "Each agent judge targets the weakest claim in your dossier and asks one question that adjectives cannot answer.",
       uplink: "Live",
       ingest: "Ingest dossier",
     },
@@ -70,7 +70,7 @@ const shared = {
   personas: {
     "tech-geek": {
       label: "Hardcore Tech Geek",
-      role: "Systems examiner",
+      role: "Systems judge",
       summary:
         "Tests architecture, performance limits, memory behavior, and concurrency hazards.",
       focus: [
@@ -104,7 +104,7 @@ const shared = {
     },
     product: {
       label: "Business / Product Manager",
-      role: "Market examiner",
+      role: "Market judge",
       summary:
         "Tests user pain, MVP scope, retention, and real deployment value.",
       focus: [

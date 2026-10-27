@@ -3,7 +3,7 @@ const studio = {
     chamber: "Defense room",
     report: {
       compileHint: "Generate a report from this transcript",
-      requiresQuestion: "At least one examiner question is needed",
+      requiresQuestion: "At least one agent judge question is needed",
       compiling: "Generating",
       ready: "Report ready",
       generate: "Generate report",
@@ -11,7 +11,7 @@ const studio = {
     reset: "Reset transcript",
     uplink: "Live stream",
     sse: "SSE",
-    sessionNote: "Session transcript · 3 examiners",
+    sessionNote: "Session transcript · 3 agent judges",
     errors: {
       unreachable:
         "Could not reach the defense service. Check your connection and retry.",
@@ -36,7 +36,7 @@ const studio = {
     channelArmed: "Panel ready",
     emptyTitle: "The dossier is loaded. The panel is waiting.",
     emptyBody:
-      "{project} is indexed and ready for retrieval. {callsign} opens the examination, and the other examiners rotate in after.",
+      "{project} is indexed and ready for retrieval. {callsign} opens the examination, and the other agent judges rotate in after.",
     open: "Start examination",
     candidate: "Candidate",
     round: "Round {round}",
@@ -50,7 +50,7 @@ const studio = {
   composer: {
     placeholder: {
       locked: "Start the examination to respond...",
-      busy: "An examiner is speaking. You can draft your response...",
+      busy: "An agent judge is speaking. You can draft your response...",
       ready: "Make your best claim, cite the evidence, name the trade-off...",
     },
     aria: "Response",
@@ -60,20 +60,20 @@ const studio = {
     transmit: "Send",
     status: {
       locked: "Locked // start the examination first",
-      busy: "Examiner speaking // awaiting your reply",
+      busy: "Agent judge speaking // awaiting your reply",
       ready: "Ready // response will be added to the transcript",
     },
     local: "Session-local",
   },
   panel: {
-    title: "Examiner panel",
+    title: "Agent Panel",
     autoRotate: "Auto rotate",
     live: "Live",
     nextUp: "Next up",
-    leadLocked: "Examiner locked",
+    leadLocked: "Agent judge locked",
     armed: "Up next",
-    noteAuto: "Auto rotate // one examiner per round",
-    noteManual: "Manual // selected examiner leads",
+    noteAuto: "Auto rotate // one agent judge per round",
+    noteManual: "Manual // selected agent judge leads",
   },
   dossier: {
     title: "Dossier",
@@ -109,13 +109,13 @@ const studio = {
       "The panel is reviewing the transcript and scoring unresolved claims.",
     steps: {
       transcript: "Reading the transcript",
-      attacks: "Reviewing each examiner's line of attack",
+      attacks: "Reviewing each agent judge's line of attack",
       dimensions: "Scoring the four evaluation dimensions",
       verdict: "Compiling the report",
     },
     failed: "Report failed",
     retry: "Retry",
-    examinerScores: "Examiner scores",
+    examinerScores: "Agent judge scores",
     noStatement: "No statement recorded.",
     scoredDimensions: "Scored dimensions",
     strengths: "Strengths",

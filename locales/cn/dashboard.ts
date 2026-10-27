@@ -3,10 +3,10 @@ const dashboard = {
     badge: "多智能体交叉质询 // 实时",
     titleLine1: "每场答辩都有",
     titleLine2: "盲区。",
-    accentLine1: "三位考官",
+    accentLine1: "三位智能体评委",
     accentLine2: "替你找到它。",
     description:
-      "神盾将项目简报整理为证据索引，再由三位考官在真实答辩前交叉质询每一条论断。",
+      "神盾将项目简报整理为证据索引，再由三位智能体评委在真实答辩前交叉质询每一条论断。",
     initialize: "创建档案",
     enterRoom: "进入答辩室",
     inputVector: "输入格式：PDF / MD / TXT",
@@ -28,7 +28,7 @@ const dashboard = {
     begin: "从项目简报开始",
   },
   council: {
-    title: "评审团",
+    title: "智能体评委",
     subtitle: "五种对抗视角。",
     badge: "05 视角",
     autoCalibrates: "导入档案后自动校准",
@@ -85,12 +85,12 @@ const dashboard = {
     index: {
       title: "索引证据",
       description:
-        "解析器将文档切分为语义片段，为每位考官建立可溯源的检索层。",
+        "解析器将文档切分为语义片段，为每位智能体评委建立可溯源的检索层。",
     },
     council: {
-      title: "直面评审团",
+      title: "直面智能体评委",
       description:
-        "三位考官将基于你的证据，质询方法论、创新性、工程实现、安全与可行性。",
+        "三位智能体评委将基于你的证据，质询方法论、创新性、工程实现、安全与可行性。",
     },
   },
   axes: {
@@ -104,13 +104,13 @@ const dashboard = {
   },
   radar: {
     threatSurface: "威胁面 // 实时",
-    sector: "范围 01",
-    councilSync: "评审团同步",
+    sector: "范围",
+    councilSync: "智能体评委同步",
   },
   dossier: {
     active: "进行中",
     emptyTitle: "本次会话尚未导入档案",
-    emptyBody: "导入项目简报，即可准备评审团并开启答辩室。",
+    emptyBody: "导入项目简报，即可准备智能体评委并开启答辩室。",
     ingest: "导入档案",
     indexed: "档案已索引",
     sectionsDetected: "个章节已识别",

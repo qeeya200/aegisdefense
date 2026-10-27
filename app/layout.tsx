@@ -20,11 +20,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "AegisDefense — Multi-Agent Defense Studio",
+    default: "AegisDefense — Multi-Agent Defense Platform",
     template: "%s // AegisDefense",
   },
   description:
-    "AegisDefense is a multi-agent defense studio for academic projects and startup pitches. Ingest a dossier, face three specialist examiners, and pressure-test every claim before the real room.",
+    "AegisDefense is a multi-agent defense platform for academic projects and startup pitches. Ingest a dossier, face three agent judges, and pressure-test every claim before the real room.",
   keywords: [
     "academic defense",
     "multi-agent",

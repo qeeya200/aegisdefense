@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { T } from "@/components/ui/T";
 
 export const metadata: Metadata = {
-  title: "Defense Studio",
+  title: "Defense Room",
 };
 
 export default function StudioPage() {

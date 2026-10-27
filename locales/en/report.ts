@@ -5,7 +5,7 @@ const report = {
     eyebrow: "No report data",
     title: "Not enough to report yet",
     description:
-      "The report needs at least one examiner round; finish a round, then select Generate report.",
+      "The report needs at least one agent judge round; finish a round, then select Generate report.",
     defenseRoom: "Return to defense room",
     newDossier: "Import new dossier",
   },
@@ -30,9 +30,9 @@ const report = {
   },
   vulnerabilities: {
     title: "Vulnerability Breakdown",
-    note: "raised by examiners",
+    note: "raised by agent judges",
     emptyTitle: "No unresolved issues",
-    emptyDescription: "This examiner raised no critical vulnerability.",
+    emptyDescription: "This agent judge raised no critical vulnerability.",
     remediation: "Remediation",
     steps: "steps",
     guided: "guided steps",

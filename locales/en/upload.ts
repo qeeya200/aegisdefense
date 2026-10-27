@@ -145,7 +145,7 @@ const upload = {
       source: "Source",
       rawText: "Raw text",
     },
-    ready: "Agent council ready",
+    ready: "Agent Panel ready",
     start: "Start simulation",
     starting: "Preparing agents",
   },

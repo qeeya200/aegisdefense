@@ -2,8 +2,8 @@ const shared = {
   common: {
     brandHome: "神盾（AegisDefense）首页",
     brandName: "神盾",
-    brandTagline: "多智能体答辩工作室",
-    docTitle: "神盾 — 多智能体答辩工作室",
+    brandTagline: "多智能体答辩平台",
+    docTitle: "神盾 — 多智能体答辩平台",
     docBrand: "神盾",
     systemModules: "功能模块",
     lockedModules: "规划中",
@@ -14,7 +14,7 @@ const shared = {
     neuralUplink: "神经链路",
     allSystemsNominal: "系统运行正常",
     aegisCore: "神盾内核",
-    footerTagline: "AegisDefense 神盾 // 多智能体答辩工作室",
+    footerTagline: "AegisDefense 神盾 // 多智能体答辩平台",
     secureChannel: "安全通道",
     localSession: "本地会话",
     switchToChinese: "切换到简体中文",
@@ -32,7 +32,7 @@ const shared = {
       short: "导入",
     },
     defenseStudio: {
-      label: "答辩工作室",
+      label: "答辩室",
       short: "答辩",
     },
     analysisReport: {
@@ -45,16 +45,16 @@ const shared = {
       eyebrow: "档案导入",
       title: "构建档案，就绪入场。",
       description:
-        "上传 PDF、Markdown 或文本简报。神盾会提取核心信息并完成证据索引，随后评审团即可就位。",
+        "上传 PDF、Markdown 或文本简报。神盾会提取核心信息并完成证据索引，随后智能体评委即可就位。",
       nodeOnline: "节点在线",
       parser: "解析器 v0.1",
       localSession: "本地会话",
     },
     studio: {
       eyebrow: "多智能体交叉质询",
-      title: "三位考官，一份档案，无处可藏。",
+      title: "三位智能体评委，一份档案，无处可藏。",
       description:
-        "每位考官都瞄准档案中最薄弱的论断，提出一个无法用形容词回答的问题。",
+        "每位智能体评委都瞄准档案中最薄弱的论断，提出一个无法用形容词回答的问题。",
       uplink: "在线",
       ingest: "导入档案",
     },
@@ -70,7 +70,7 @@ const shared = {
   personas: {
     "tech-geek": {
       label: "硬核技术极客",
-      role: "系统考官",
+      role: "系统评委",
       summary: "考察架构、性能上限、内存行为与并发风险。",
       focus: [
         "架构与数据流",
@@ -102,7 +102,7 @@ const shared = {
     },
     product: {
       label: "商业产品经理",
-      role: "市场考官",
+      role: "市场评委",
       summary: "考察用户痛点、MVP 范围、留存与实际落地价值。",
       focus: [
         "用户痛点与付费意愿",

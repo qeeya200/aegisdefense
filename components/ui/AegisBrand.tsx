@@ -26,7 +26,7 @@ export function AegisBrand({ compact = false, className }: AegisBrandProps) {
           className="relative h-4 w-4 text-cyan-200 transition-transform duration-300 group-hover:scale-110"
           strokeWidth={1.6}
         />
-        <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-fuchsia-300 shadow-[0_0_8px_rgba(232,121,249,0.9)]" />
+        <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
       </span>
       {!compact ? (
         <span className="flex flex-col">

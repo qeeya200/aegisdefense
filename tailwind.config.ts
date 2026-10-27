@@ -75,12 +75,12 @@ const config: Config = {
       },
       boxShadow: {
         "glow-cyan": "0 0 24px -4px rgba(34, 211, 238, 0.35)",
-        "glow-violet": "0 0 28px -6px rgba(139, 92, 246, 0.4)",
+        "glow-violet": "0 0 28px -6px rgba(34, 211, 238, 0.4)",
         "inner-line": "inset 0 1px 0 0 rgba(255, 255, 255, 0.04)",
       },
       backgroundImage: {
         "cyber-radial":
-          "radial-gradient(circle at 50% 0%, rgba(34,211,238,0.08), transparent 34%), radial-gradient(circle at 88% 12%, rgba(139,92,246,0.09), transparent 30%)",
+          "radial-gradient(circle at 50% 0%, rgba(34,211,238,0.08), transparent 34%), radial-gradient(circle at 88% 12%, rgba(34,211,238,0.06), transparent 30%)",
       },
       keyframes: {
         scan: {

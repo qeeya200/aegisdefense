@@ -3,10 +3,10 @@ const dashboard = {
     badge: "Multi-agent cross-examination // live",
     titleLine1: "Every defense has",
     titleLine2: "a blind spot.",
-    accentLine1: "Three examiners",
+    accentLine1: "Three agent judges",
     accentLine2: "find it first.",
     description:
-      "AegisDefense indexes your brief, then three examiners cross-examine every claim before the real panel.",
+      "AegisDefense indexes your brief, then three agent judges cross-examine every claim before the real panel.",
     initialize: "Start a dossier",
     enterRoom: "Enter defense room",
     inputVector: "Input: PDF / MD / TXT",
@@ -28,7 +28,7 @@ const dashboard = {
     begin: "Start with a project brief",
   },
   council: {
-    title: "Agent council",
+    title: "Agent Panel",
     subtitle: "Five adversarial lenses.",
     badge: "05 lenses",
     autoCalibrates: "Calibrates on dossier ingest",
@@ -80,17 +80,17 @@ const dashboard = {
     ingest: {
       title: "Ingest your dossier",
       description:
-        "Add a PDF, Markdown brief, or plain text; the studio extracts key claims and innovation points.",
+        "Add a PDF, Markdown brief, or plain text; the simulation extracts key claims and innovation points.",
     },
     index: {
       title: "Index the evidence",
       description:
-        "The parser splits your document into semantic windows and builds a grounded retrieval layer for each examiner.",
+        "The parser splits your document into semantic windows and builds a grounded retrieval layer for each agent judge.",
     },
     council: {
-      title: "Face the council",
+      title: "Face the agent panel",
       description:
-        "Three examiners probe methodology, novelty, engineering, security, and viability using your own evidence.",
+        "Three agent judges probe methodology, novelty, engineering, security, and viability using your own evidence.",
     },
   },
   axes: {
@@ -104,14 +104,14 @@ const dashboard = {
   },
   radar: {
     threatSurface: "Threat surface // live",
-    sector: "Scope 01",
+    sector: "Scope",
     councilSync: "Panel sync",
   },
   dossier: {
     active: "Active session",
     emptyTitle: "No dossier in this session",
     emptyBody:
-      "Add a project brief to prepare the examiner panel and open the defense room.",
+      "Add a project brief to prepare the agent panel and open the defense room.",
     ingest: "Ingest dossier",
     indexed: "Dossier indexed",
     sectionsDetected: "sections detected",

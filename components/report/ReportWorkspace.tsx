@@ -59,7 +59,7 @@ function Panel({
   return (
     <section
       className={cn(
-        "relative overflow-hidden rounded-xl border border-white/[0.07] bg-panel/75 shadow-[0_0_50px_-30px_rgba(34,211,238,0.55)] backdrop-blur-sm",
+        "relative overflow-hidden rounded-xl border border-white/[0.07] bg-panel/85 shadow-[0_0_50px_-30px_rgba(34,211,238,0.55)] backdrop-blur-sm",
         className,
       )}
     >
@@ -214,7 +214,7 @@ export function ReportWorkspace() {
               {project.techStack.slice(0, 5).map((item) => (
                 <span
                   key={item}
-                  className="rounded border border-white/[0.07] bg-white/[0.02] px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-[0.1em] text-slate-500"
+                  className="rounded border border-white/[0.07] bg-elevated/50 px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-[0.1em] text-slate-500"
                 >
                   {item}
                 </span>
@@ -260,13 +260,13 @@ export function ReportWorkspace() {
                 return (
                   <div
                     key={id}
-                    className="flex items-center gap-2 rounded border border-white/[0.055] bg-white/[0.015] px-2 py-1.5"
+                    className="flex items-center gap-2 rounded border border-white/[0.055] bg-elevated/45 px-2 py-1.5"
                   >
                     <span
                       className="h-1.5 w-1.5 shrink-0 rounded-full"
                       style={{
                         backgroundColor: meta.hex,
-                        boxShadow: `0 0 8px color-mix(in srgb, ${meta.hex} 40%, transparent)`,
+                        boxShadow: "0 0 8px rgba(34,211,238,0.45)",
                       }}
                     />
                     <span className="min-w-0 truncate font-mono text-[8px] uppercase tracking-[0.1em] text-slate-400">
@@ -320,7 +320,7 @@ export function ReportWorkspace() {
                       style={{
                         width: `${Math.max(2, score)}%`,
                         background: `linear-gradient(90deg, color-mix(in srgb, ${meta.hex} 34%, transparent), ${meta.hex})`,
-                        boxShadow: `0 0 10px color-mix(in srgb, ${meta.hex} 27%, transparent)`,
+                        boxShadow: "0 0 10px rgba(34,211,238,0.3)",
                       }}
                     />
                   </div>
@@ -517,7 +517,7 @@ function AgentColumn({
             {personaCopy.role}
           </p>
         </div>
-        <span className="ml-auto rounded border border-white/[0.07] bg-white/[0.02] px-1.5 py-0.5 font-mono text-[8px] tabular-nums text-slate-500">
+        <span className="ml-auto rounded border border-white/[0.07] bg-elevated/60 px-1.5 py-0.5 font-mono text-[8px] tabular-nums text-slate-500">
           {vulnerabilities.length}
         </span>
       </header>
@@ -570,7 +570,7 @@ function VulnerabilityCard({
         : t("report.lens.market");
 
   return (
-    <article className="group relative rounded-lg border border-white/[0.06] bg-black/25 p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/[0.12] hover:bg-white/[0.025] hover:shadow-[0_10px_30px_-18px_rgba(34,211,238,0.5)]">
+    <article className="group relative rounded-lg border border-white/[0.06] bg-elevated/45 p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/[0.12] hover:bg-elevated/70 hover:shadow-[0_10px_30px_-18px_rgba(34,211,238,0.5)]">
       <div className="flex flex-wrap items-center gap-1.5">
         <span
           className={cn(
@@ -613,7 +613,7 @@ function VulnerabilityCard({
             ▾
           </span>
         </summary>
-        <div className="mt-2 space-y-2 rounded border border-white/[0.05] bg-white/[0.015] p-2.5">
+        <div className="mt-2 space-y-2 rounded border border-white/[0.05] bg-elevated/50 p-2.5">
           {vulnerability.fix.length === 0 ? (
             <p className="text-[10px] leading-5 text-slate-600">
               {t("report.vulnerabilities.fallbackFix")}

@@ -28,8 +28,7 @@ export function Navbar() {
         <AegisBrand compact className="lg:hidden" />
 
         <div className="hidden items-center gap-2.5 font-mono text-[9px] uppercase tracking-[0.2em] lg:flex">
-          <span className="text-slate-600">{current.code}</span>
-          <span className="text-slate-700">/</span>
+          <span className="h-1 w-1 rounded-full bg-cyan-400/60" />
           <span className="text-slate-400">{dictionary.nav[current.key].label}</span>
         </div>
 

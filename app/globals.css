@@ -91,8 +91,8 @@
     --slate-300: 30 41 59;
     --slate-400: 51 65 85;
     --slate-500: 71 85 105;
-    --slate-600: 100 116 139;
-    --slate-700: 100 116 139;
+    --slate-600: 71 85 105;
+    --slate-700: 51 65 85;
     --slate-800: 148 163 184;
 
     --cyan-50: 14 116 144;
@@ -334,12 +334,12 @@ html.lang-transition main {
     ),
     radial-gradient(
       ellipse 42% 38% at 92% 18%,
-      rgb(var(--violet-500) / 0.12),
+      rgb(var(--cyan-400) / 0.09),
       transparent 65%
     ),
     radial-gradient(
       ellipse 38% 34% at 6% 74%,
-      rgb(var(--fuchsia-500) / 0.06),
+      rgb(var(--cyan-400) / 0.05),
       transparent 70%
     ),
     rgb(var(--canvas));
@@ -377,12 +377,12 @@ html.lang-transition main {
     ),
     radial-gradient(
       ellipse 42% 38% at 92% 18%,
-      rgb(var(--violet-500) / 0.08),
+      rgb(var(--cyan-400) / 0.08),
       transparent 65%
     ),
     radial-gradient(
       ellipse 38% 34% at 6% 74%,
-      rgb(var(--fuchsia-500) / 0.045),
+      rgb(var(--cyan-400) / 0.045),
       transparent 70%
     ),
     rgb(var(--canvas));

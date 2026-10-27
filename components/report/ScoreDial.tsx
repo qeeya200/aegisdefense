@@ -37,7 +37,7 @@ export function ScoreDial({ score, hex, size = 112 }: ScoreDialProps) {
             stroke: hex,
             color: hex,
             transition: "stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1)",
-            filter: "drop-shadow(0 0 5px currentColor)",
+            filter: "drop-shadow(0 0 5px rgba(34,211,238,0.55))",
           }}
         />
       </svg>

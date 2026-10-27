@@ -72,14 +72,6 @@ export function Sidebar() {
                 <span className="flex-1 text-[12px] font-medium tracking-[0.01em]">
                   {copy.label}
                 </span>
-                <span
-                  className={cn(
-                    "font-mono text-[8px] tracking-[0.16em]",
-                    active ? "text-cyan-300/60" : "text-slate-700",
-                  )}
-                >
-                  {item.code}
-                </span>
                 {active ? (
                   <ChevronRight className="h-3 w-3 text-cyan-300/50" />
                 ) : null}

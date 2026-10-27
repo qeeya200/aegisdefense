@@ -179,7 +179,7 @@ function CompilingState() {
       <div className="relative grid h-20 w-20 place-items-center">
         <span className="absolute inset-0 rounded-full border border-white/[0.07]" />
         <span className="absolute inset-1 rounded-full border border-dashed border-cyan-400/25 animate-[spin_9s_linear_infinite]" />
-        <span className="absolute inset-4 rounded-full border border-violet-400/20" />
+        <span className="absolute inset-4 rounded-full border border-cyan-400/20" />
         <Loader2 className="h-6 w-6 animate-spin text-cyan-300" strokeWidth={1.5} />
       </div>
 
@@ -542,7 +542,7 @@ function VulnerabilitySummary({
               return (
                 <li
                   key={item.id}
-                  className="rounded border border-white/[0.055] bg-black/20 px-2 py-1.5"
+                  className="rounded border border-white/[0.055] bg-elevated/60 px-2 py-1.5"
                 >
                   <div className="flex items-center gap-1.5">
                     <span

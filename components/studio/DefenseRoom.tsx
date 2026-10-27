@@ -496,9 +496,7 @@ export function DefenseRoom() {
               <span className="h-4 w-px shrink-0 bg-white/[0.08]" />
               <div className="min-w-0">
                 <p className="truncate font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">
-                  {t("studio.room.chamber")}{" "}
-                  <span className="text-slate-700">{"//"}</span>{" "}
-                  <span className="text-slate-400">room_01</span>
+                  {t("studio.room.chamber")}
                 </p>
                 <p className="mt-0.5 truncate text-[10.5px] text-slate-500">
                   {project.profile.title}

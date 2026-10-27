@@ -98,7 +98,7 @@ export const ACCENT_STYLES: Record<
     border: "border-violet-400/30",
     bg: "bg-violet-400/[0.07]",
     dot: "bg-violet-300",
-    glow: "shadow-[0_0_20px_-4px_rgba(167,139,250,0.55)]",
+    glow: "shadow-[0_0_20px_-4px_rgba(34,211,238,0.5)]",
     hex: "rgb(var(--accent-violet))",
   },
   emerald: {
@@ -106,7 +106,7 @@ export const ACCENT_STYLES: Record<
     border: "border-emerald-400/30",
     bg: "bg-emerald-400/[0.07]",
     dot: "bg-emerald-300",
-    glow: "shadow-[0_0_20px_-4px_rgba(52,211,153,0.5)]",
+    glow: "shadow-[0_0_20px_-4px_rgba(34,211,238,0.5)]",
     hex: "rgb(var(--accent-emerald))",
   },
   magenta: {
@@ -114,7 +114,7 @@ export const ACCENT_STYLES: Record<
     border: "border-fuchsia-400/30",
     bg: "bg-fuchsia-400/[0.07]",
     dot: "bg-fuchsia-300",
-    glow: "shadow-[0_0_20px_-4px_rgba(232,121,249,0.5)]",
+    glow: "shadow-[0_0_20px_-4px_rgba(34,211,238,0.5)]",
     hex: "rgb(var(--accent-fuchsia))",
   },
   amber: {
@@ -122,7 +122,7 @@ export const ACCENT_STYLES: Record<
     border: "border-amber-400/30",
     bg: "bg-amber-400/[0.07]",
     dot: "bg-amber-300",
-    glow: "shadow-[0_0_20px_-4px_rgba(251,191,36,0.45)]",
+    glow: "shadow-[0_0_20px_-4px_rgba(34,211,238,0.45)]",
     hex: "rgb(var(--accent-amber))",
   },
 };

@@ -106,13 +106,13 @@ export function EvaluationRadar({
   const dark = theme === "dark";
   const palette: RadarPalette = {
     cyan: dark ? "#22d3ee" : "#0891b2",
-    violet: dark ? "#a78bfa" : "#6d28d9",
+    violet: dark ? "#a78bfa" : "#1d4ed8",
     canvas: dark ? "#04060b" : "#f6f8fc",
     panel: dark ? "#070c16" : "#ffffff",
     grid: dark ? "rgba(148,163,184,0.16)" : "rgba(51,65,85,0.16)",
     tick: dark ? "#94a3b8" : "#475569",
     cyanRgb: dark ? "34,211,238" : "8,145,178",
-    violetRgb: dark ? "167,139,250" : "109,40,217",
+    violetRgb: dark ? "167,139,250" : "29,78,216",
   };
 
   const data: RadarPoint[] = REPORT_DIMENSION_ORDER.map((id) => {

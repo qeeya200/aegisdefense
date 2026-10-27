@@ -106,9 +106,7 @@ export function UploadConsole({
           </div>
           <span className="h-4 w-px bg-white/[0.08]" />
           <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">
-            {t("upload.console.title")}{" "}
-            <span className="text-slate-700">{"//"}</span>{" "}
-            <span className="text-slate-400">node_01</span>
+            {t("upload.console.title")}
           </span>
         </div>
         <Badge tone={isParsing ? "amber" : "cyan"} dot pulse={isParsing}>
@@ -142,7 +140,7 @@ export function UploadConsole({
               className={cn(
                 "flex h-8 items-center gap-2 rounded px-3 font-mono text-[9px] uppercase tracking-[0.16em] transition-all duration-200",
                 mode === "paste"
-                  ? "bg-violet-400/[0.12] text-violet-200 shadow-[inset_0_0_0_1px_rgba(139,92,246,0.2)]"
+                  ? "bg-cyan-400/[0.12] text-cyan-200 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.2)]"
                   : "text-slate-600 hover:text-slate-300",
               )}
             >

@@ -28,53 +28,44 @@ export const metadata: Metadata = {
 const CAPABILITIES: Array<{
   value: string;
   labelKey: TranslationKey;
-  code: string;
 }> = [
   {
     value: "05",
     labelKey: "dashboard.capabilities.adversarialAgents",
-    code: "COUNCIL",
   },
   {
     value: "03",
     labelKey: "dashboard.capabilities.defenseRounds",
-    code: "SEQUENCE",
   },
   {
     value: "07",
     labelKey: "dashboard.capabilities.evaluationAxes",
-    code: "PROTOCOL",
   },
   {
     value: "RAG",
     labelKey: "dashboard.capabilities.evidenceGrounded",
-    code: "RETRIEVAL",
   },
 ];
 
 const PROTOCOL_STEPS: Array<{
-  code: string;
   titleKey: TranslationKey;
   descriptionKey: TranslationKey;
   icon: LucideIcon;
   accent: string;
 }> = [
   {
-    code: "01",
     titleKey: "dashboard.steps.ingest.title",
     descriptionKey: "dashboard.steps.ingest.description",
     icon: FileUp,
     accent: "text-cyan-300",
   },
   {
-    code: "02",
     titleKey: "dashboard.steps.index.title",
     descriptionKey: "dashboard.steps.index.description",
     icon: Database,
     accent: "text-violet-300",
   },
   {
-    code: "03",
     titleKey: "dashboard.steps.council.title",
     descriptionKey: "dashboard.steps.council.description",
     icon: Swords,
@@ -98,7 +89,7 @@ export default function CommandCenterPage() {
       <section className="relative overflow-hidden rounded-2xl border border-white/[0.075] bg-surface/80 shadow-[0_30px_90px_-50px_rgba(0,0,0,1)]">
         <div className="pointer-events-none absolute inset-0 bg-grid mask-fade opacity-75" />
         <div className="pointer-events-none absolute -left-32 top-0 h-[420px] w-[420px] rounded-full bg-cyan-400/[0.055] blur-[90px]" />
-        <div className="pointer-events-none absolute -right-20 top-10 h-[380px] w-[380px] rounded-full bg-violet-500/[0.07] blur-[90px]" />
+        <div className="pointer-events-none absolute -right-20 top-10 h-[380px] w-[380px] rounded-full bg-cyan-400/[0.05] blur-[90px]" />
         <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/50 to-transparent" />
         <div className="pointer-events-none absolute inset-y-0 left-0 w-px bg-gradient-to-b from-transparent via-cyan-400/20 to-transparent" />
 
@@ -168,13 +159,10 @@ export default function CommandCenterPage() {
 
         <div className="relative grid grid-cols-2 divide-x divide-white/[0.05] border-t border-white/[0.055] bg-black/20 md:grid-cols-4">
           {CAPABILITIES.map((item) => (
-            <div key={item.code} className="px-5 py-4 md:px-7">
+            <div key={item.labelKey} className="px-5 py-4 md:px-7">
               <div className="flex items-baseline gap-2.5">
                 <span className="font-mono text-lg text-slate-100">
                   {item.value}
-                </span>
-                <span className="font-mono text-[7px] uppercase tracking-[0.16em] text-slate-600">
-                  {item.code}
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-slate-500">
@@ -225,7 +213,7 @@ export default function CommandCenterPage() {
               const Icon = step.icon;
               return (
                 <div
-                  key={step.code}
+                  key={step.titleKey}
                   className={cn(
                     "relative flex gap-4 py-5",
                     index !== PROTOCOL_STEPS.length - 1 &&
@@ -248,9 +236,6 @@ export default function CommandCenterPage() {
                       <h3 className="text-sm font-medium text-slate-200">
                         <T k={step.titleKey} />
                       </h3>
-                      <span className="font-mono text-[9px] tracking-[0.18em] text-slate-700">
-                        /{step.code}
-                      </span>
                     </div>
                     <p className="mt-1.5 max-w-xl text-xs leading-5 text-slate-500">
                       <T k={step.descriptionKey} />

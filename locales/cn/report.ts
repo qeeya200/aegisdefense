@@ -5,7 +5,7 @@ const report = {
     eyebrow: "暂无报告数据",
     title: "尚不能生成报告",
     description:
-      "报告需要至少一轮考官质询；请在答辩室完成一轮，然后点击“生成报告”。",
+      "报告需要至少一轮智能体评委质询；请在答辩室完成一轮，然后点击“生成报告”。",
     defenseRoom: "返回答辩室",
     newDossier: "导入新档案",
   },
@@ -30,9 +30,9 @@ const report = {
   },
   vulnerabilities: {
     title: "核心漏洞剖析",
-    note: "由考官提出",
+    note: "由智能体评委提出",
     emptyTitle: "无未决问题",
-    emptyDescription: "该考官未提出核心漏洞。",
+    emptyDescription: "该智能体评委未提出核心漏洞。",
     remediation: "修复方案",
     steps: "步",
     guided: "引导步骤",
@@ -42,7 +42,7 @@ const report = {
   strengths: {
     title: "已验证优势",
     note: "均有依据",
-    empty: "考官未记录有证据支撑的优势。",
+    empty: "智能体评委未记录有证据支撑的优势。",
   },
   actions: {
     title: "后续行动",

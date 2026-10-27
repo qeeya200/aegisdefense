@@ -145,7 +145,7 @@ const upload = {
       source: "来源",
       rawText: "原始文本",
     },
-    ready: "智能体评审团已就绪",
+    ready: "智能体评委已就绪",
     start: "启动模拟答辩",
     starting: "正在准备智能体",
   },
