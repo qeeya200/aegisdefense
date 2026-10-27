@@ -44,7 +44,7 @@ export function DefenseTranscript({
   onOpen,
   onRetry,
 }: DefenseTranscriptProps) {
-  const { t, dictionary } = useLanguage();
+  const { t, dictionary, language } = useLanguage();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -104,7 +104,12 @@ export function DefenseTranscript({
           <p className="mt-2.5 max-w-sm text-xs leading-5 text-slate-500">
             {t("studio.transcript.emptyBody")
               .replace("{project}", projectTitle)
-              .replace("{callsign}", openingAgent.callsign)}
+              .replace(
+                "{callsign}",
+                language === "en"
+                  ? openingAgent.callsign
+                  : dictionary.personas[openingAgent.id].label,
+              )}
           </p>
 
           <Button onClick={onOpen} size="lg" className="mt-6">
@@ -113,7 +118,8 @@ export function DefenseTranscript({
           </Button>
 
           <p className="mt-3 font-mono text-[7.5px] uppercase tracking-[0.17em] text-slate-700">
-            {openingAgent.name} · {dictionary.personas[openingAgent.id].label}
+            {language === "en" ? openingAgent.name : dictionary.personas[openingAgent.id].label} ·{" "}
+            {dictionary.personas[openingAgent.id].role}
           </p>
         </div>
       ) : (
@@ -200,8 +206,9 @@ function AgentBubble({
   agent: MentorPersonaProfile;
   round: number;
 }) {
-  const { t, dictionary } = useLanguage();
+  const { t, dictionary, language } = useLanguage();
   const accent = ACCENT_STYLES[agent.accent];
+  const copy = dictionary.personas[agent.id];
 
   return (
     <div className="flex animate-fade-up gap-3">
@@ -214,11 +221,11 @@ function AgentBubble({
               accent.text,
             )}
           >
-            {agent.callsign}
+            {language === "en" ? agent.callsign : copy.label}
           </span>
           <span className="text-[8px] text-slate-700">·</span>
           <span className="font-mono text-[8px] uppercase tracking-[0.13em] text-slate-600">
-            {dictionary.personas[agent.id].label}
+            {copy.role}
           </span>
           <span className="ml-auto font-mono text-[7px] uppercase tracking-[0.16em] text-slate-700">
             {t("studio.transcript.round").replace(
@@ -257,7 +264,7 @@ function AgentBubble({
 }
 
 function ThinkingRow({ agent }: { agent: MentorPersonaProfile }) {
-  const { t, dictionary } = useLanguage();
+  const { t, dictionary, language } = useLanguage();
   const accent = ACCENT_STYLES[agent.accent];
   const copy = dictionary.personas[agent.id].status;
 
@@ -272,7 +279,9 @@ function ThinkingRow({ agent }: { agent: MentorPersonaProfile }) {
               accent.text,
             )}
           >
-            {agent.callsign}
+            {language === "en"
+              ? agent.callsign
+              : dictionary.personas[agent.id].label}
           </span>
           <span className="font-mono text-[8px] uppercase tracking-[0.13em] text-slate-600">
             {t("studio.transcript.formulating")}

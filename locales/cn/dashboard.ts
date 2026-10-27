@@ -38,6 +38,7 @@ const dashboard = {
     },
     methodology: {
       name: "方法论审计官",
+      short: "审计",
       role: "研究设计",
       description:
         "核查基线设置、实验有效性、抽样方案，以及论断与证据之间的逻辑链条。",
@@ -45,6 +46,7 @@ const dashboard = {
     },
     innovation: {
       name: "创新分析师",
+      short: "创新",
       role: "创新性评估",
       description:
         "对照前沿成果核验创新点，识别增量型、衍生型研究工作。",
@@ -52,6 +54,7 @@ const dashboard = {
     },
     engineering: {
       name: "系统架构师",
+      short: "架构",
       role: "工程落地",
       description:
         "研判架构选型、开发成本、扩展上限与潜在故障模式。",
@@ -59,6 +62,7 @@ const dashboard = {
     },
     security: {
       name: "安全与伦理评审员",
+      short: "安全",
       role: "可信性",
       description:
         "梳理攻击面、数据风险、滥用风险以及合规约束。",
@@ -66,6 +70,7 @@ const dashboard = {
     },
     business: {
       name: "创投策略分析师",
+      short: "商业",
       role: "商业可行性",
       description:
         "评估市场需求、差异化优势、落地阻力与商业化路径。",

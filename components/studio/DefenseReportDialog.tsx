@@ -281,7 +281,9 @@ function ReportBody({ report }: { report: DefenseReport }) {
                         accent.text,
                       )}
                     >
-                      {persona.callsign}
+                      {language === "en"
+                        ? persona.callsign
+                        : dictionary.personas[agentId].label}
                     </span>
                   </div>
                   <span
@@ -509,7 +511,7 @@ function VulnerabilitySummary({
 }: {
   items: DefenseReport["vulnerabilities"];
 }) {
-  const { t, dictionary } = useLanguage();
+  const { t, dictionary, language } = useLanguage();
 
   return (
     <section className="rounded-lg border border-fuchsia-400/15 bg-fuchsia-400/[0.035] p-3.5">
@@ -562,7 +564,9 @@ function VulnerabilitySummary({
                         accent.text,
                       )}
                     >
-                      {persona.callsign}
+                      {language === "en"
+                        ? persona.callsign
+                        : dictionary.personas[persona.id].label}
                     </span>
                     <span className="ml-auto font-mono text-[7px] uppercase tracking-[0.1em] text-slate-600">
                       {dictionary.dimensions[item.dimensionId].short}

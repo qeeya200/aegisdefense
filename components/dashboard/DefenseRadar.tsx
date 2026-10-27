@@ -4,26 +4,27 @@ import { Shield } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { cn } from "@/lib/utils";
+import type { AgentId } from "@/types";
 
 type RadarTone = "cyan" | "violet" | "emerald" | "fuchsia" | "amber";
 
 const AGENTS: Array<{
-  callsign: string;
+  id: AgentId;
   x: number;
   y: number;
   tone: RadarTone;
 }> = [
-  { callsign: "AXIOM", x: 210, y: 68, tone: "cyan" },
-  { callsign: "NOVA", x: 347, y: 166, tone: "violet" },
-  { callsign: "FORGE", x: 294, y: 326, tone: "emerald" },
-  { callsign: "SENTRY", x: 126, y: 326, tone: "fuchsia" },
-  { callsign: "VECTOR", x: 73, y: 166, tone: "amber" },
+  { id: "methodology", x: 210, y: 68, tone: "cyan" },
+  { id: "innovation", x: 347, y: 166, tone: "violet" },
+  { id: "engineering", x: 294, y: 326, tone: "emerald" },
+  { id: "security", x: 126, y: 326, tone: "fuchsia" },
+  { id: "business", x: 73, y: 166, tone: "amber" },
 ];
 
 const TICKS = Array.from({ length: 48 }, (_, index) => index * 7.5);
 
 export function DefenseRadar({ className }: { className?: string }) {
-  const { t } = useLanguage();
+  const { t, dictionary, language } = useLanguage();
   const { theme } = useTheme();
   const dark = theme === "dark";
 
@@ -203,7 +204,7 @@ export function DefenseRadar({ className }: { className?: string }) {
         {AGENTS.map((agent) => {
           const accent = palette[agent.tone];
           return (
-            <g key={agent.callsign}>
+            <g key={agent.id}>
               <line
                 x1="210"
                 y1="210"
@@ -244,10 +245,10 @@ export function DefenseRadar({ className }: { className?: string }) {
                 fill={accent}
                 fillOpacity="0.9"
                 fontFamily="var(--font-mono), monospace"
-                fontSize="7.5"
-                letterSpacing="0.8"
+                fontSize={language === "cn" ? 9 : 7.5}
+                letterSpacing={language === "cn" ? 0.5 : 0.8}
               >
-                {agent.callsign}
+                {dictionary.dashboard.council[agent.id].short}
               </text>
             </g>
           );

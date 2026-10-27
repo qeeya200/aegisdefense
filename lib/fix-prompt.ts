@@ -63,7 +63,7 @@ PROJECT CONTEXT
 
 PANEL FINDING
 - Severity: ${severity.label.toUpperCase()}
-- Evaluation dimension: ${dimension.label} (${dimension.labelZh})
+- Evaluation dimension: ${dimension.label}
 - Raised by: ${persona.callsign} — ${persona.role}
 - Finding: ${vulnerability.title}
 - Challenge: ${vulnerability.challenge}

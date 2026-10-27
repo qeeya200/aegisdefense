@@ -478,7 +478,7 @@ function AgentColumn({
   report: StoredDefenseReport["report"];
   project: StoredDefenseReport["project"];
 }) {
-  const { dictionary, t } = useLanguage();
+  const { dictionary, t, language } = useLanguage();
   const persona = PERSONA_PROFILES[agentId];
   const personaCopy = dictionary.personas[agentId];
   const accent = ACCENT_STYLES[persona.accent];
@@ -509,7 +509,7 @@ function AgentColumn({
               accent.text,
             )}
           >
-            {persona.callsign}
+            {language === "en" ? persona.callsign : personaCopy.label}
           </p>
           <p className="truncate font-mono text-[7.5px] uppercase tracking-[0.11em] text-slate-600">
             {personaCopy.role}

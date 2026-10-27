@@ -38,6 +38,7 @@ const dashboard = {
     },
     methodology: {
       name: "Methodology Auditor",
+      short: "AXIOM",
       role: "Research Design",
       description:
         "Tests baselines, validity, sampling, and the logic linking claims to evidence.",
@@ -45,6 +46,7 @@ const dashboard = {
     },
     innovation: {
       name: "Novelty Analyst",
+      short: "NOVA",
       role: "Innovation",
       description:
         "Tests novelty claims against the state of the art and flags derivative work.",
@@ -52,6 +54,7 @@ const dashboard = {
     },
     engineering: {
       name: "Systems Architect",
+      short: "FORGE",
       role: "Engineering",
       description:
         "Probes architecture, implementation debt, scale limits, and failure modes.",
@@ -59,6 +62,7 @@ const dashboard = {
     },
     security: {
       name: "Security & Ethics",
+      short: "SENTRY",
       role: "Trust",
       description:
         "Maps threat surfaces, data handling risk, misuse potential, and governance.",
@@ -66,6 +70,7 @@ const dashboard = {
     },
     business: {
       name: "Venture Strategist",
+      short: "VECTOR",
       role: "Viability",
       description:
         "Challenges market pull, differentiation, adoption friction, and deployment path.",

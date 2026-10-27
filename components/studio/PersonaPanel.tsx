@@ -30,7 +30,7 @@ export function PersonaPanel({
   onSelectLead,
   onSelectAuto,
 }: PersonaPanelProps) {
-  const { t, dictionary } = useLanguage();
+  const { t, dictionary, language } = useLanguage();
   const isAuto = leadSelection === "auto";
 
   return (
@@ -137,7 +137,7 @@ export function PersonaPanel({
                         accent.text,
                       )}
                     >
-                      {persona.callsign}
+                      {language === "en" ? persona.callsign : copy.role}
                     </span>
                     {live ? (
                       <Badge tone={persona.accent} dot pulse>
@@ -154,9 +154,11 @@ export function PersonaPanel({
                   <p className="mt-1 text-[12.5px] font-medium leading-tight text-slate-100">
                     {copy.label}
                   </p>
-                  <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-slate-600">
-                    {persona.name} · {copy.role}
-                  </p>
+                  {language === "en" ? (
+                    <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-slate-600">
+                      {persona.name} · {copy.role}
+                    </p>
+                  ) : null}
                 </div>
               </div>
 

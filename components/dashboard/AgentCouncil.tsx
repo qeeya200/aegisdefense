@@ -15,7 +15,7 @@ export function AgentCouncil({
   calibrated = false,
   className,
 }: AgentCouncilProps) {
-  const { t, dictionary } = useLanguage();
+  const { t, dictionary, language } = useLanguage();
 
   return (
     <div className={cn("divide-y divide-white/[0.045]", className)}>
@@ -58,7 +58,7 @@ export function AgentCouncil({
                       accent.text,
                     )}
                   >
-                    {agent.callsign}
+                    {language === "en" ? agent.callsign : copy.name}
                   </span>
                   <span className="truncate text-[10px] text-slate-600">
                     / {copy.role}
