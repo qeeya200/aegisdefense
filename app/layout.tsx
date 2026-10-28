@@ -28,6 +28,11 @@ export const metadata: Metadata = {
     "startup pitch",
     "AegisDefense",
   ],
+  icons: {
+    icon: [{ url: "/logo.svg", type: "image/svg+xml" }],
+    shortcut: "/logo.svg",
+    apple: "/logo.svg",
+  },
 };
 
 export const viewport: Viewport = {

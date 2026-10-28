@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowUpRight,
   CircleAlert,
-  Loader2,
   RefreshCw,
-  ShieldCheck,
   Sparkles,
   Target,
   TrendingUp,
@@ -111,9 +110,14 @@ export function DefenseReportDialog({
 
         <div className="relative flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="grid h-7 w-7 place-items-center rounded border border-cyan-400/25 bg-cyan-400/[0.08]">
-              <ShieldCheck className="h-3.5 w-3.5 text-cyan-300" strokeWidth={1.6} />
-            </span>
+            <Image
+              src="/logo.svg"
+              alt=""
+              aria-hidden
+              width={28}
+              height={28}
+              className="h-7 w-7 shrink-0"
+            />
             <div className="min-w-0">
               <p
                 id="report-dialog-title"
@@ -190,7 +194,14 @@ function CompilingState() {
         <span className="absolute inset-0 rounded-full border border-white/[0.07]" />
         <span className="absolute inset-1 rounded-full border border-dashed border-cyan-400/25 animate-[spin_9s_linear_infinite]" />
         <span className="absolute inset-4 rounded-full border border-cyan-400/20" />
-        <Loader2 className="h-6 w-6 animate-spin text-cyan-300" strokeWidth={1.5} />
+        <Image
+          src="/logo.svg"
+          alt=""
+          aria-hidden
+          width={28}
+          height={28}
+          className="h-7 w-7 animate-pulse"
+        />
       </div>
 
       <div>

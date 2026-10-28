@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -131,7 +132,14 @@ export function ReportWorkspace() {
         <div className="flex flex-col items-center gap-5 px-6 py-16 text-center">
           <span className="relative grid h-16 w-16 place-items-center rounded-full border border-cyan-400/20 bg-cyan-400/[0.05]">
             <span className="absolute inset-0 animate-ping-slow rounded-full border border-cyan-400/20" />
-            <ShieldAlert className="h-6 w-6 text-cyan-300/80" strokeWidth={1.4} />
+            <Image
+              src="/logo.svg"
+              alt=""
+              aria-hidden
+              width={28}
+              height={28}
+              className="h-7 w-7"
+            />
           </span>
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-cyan-200/80">
