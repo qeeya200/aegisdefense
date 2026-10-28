@@ -1,6 +1,5 @@
 const dashboard = {
   hero: {
-    badge: "多智能体交叉质询",
     titleLine1: "多智能体评委",
     titleLine2: "全真答辩模拟平台",
     accentLine1: "接受多维质询，",
@@ -34,7 +33,6 @@ const dashboard = {
     autoCalibrates: "导入档案后自动适配评审基准",
     status: {
       calibrated: "已完成校准",
-      standby: "待命",
     },
     methodology: {
       name: "方法论审计官",
@@ -79,7 +77,6 @@ const dashboard = {
   },
   ledger: {
     title: "会话记录",
-    ephemeral: "仅保存在浏览器本地",
   },
   steps: {
     ingest: {

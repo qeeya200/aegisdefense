@@ -46,12 +46,10 @@ const shared = {
       title: "Build the dossier. Arm the room.",
       description:
         "Upload a PDF, Markdown, or text brief. AegisDefense extracts the core signals and indexes your evidence before the agent panel convenes.",
-      nodeOnline: "Session ready",
       parser: "Parser ready",
       localSession: "Local session",
     },
     studio: {
-      eyebrow: "Multi-agent cross-examination",
       title: "Three agent judges. One dossier. Nowhere to hide.",
       description:
         "Each agent judge targets the weakest claim in your dossier and asks one question that adjectives cannot answer.",
@@ -79,7 +77,7 @@ const shared = {
         "Concurrency & failure modes",
       ],
       status: {
-        idle: "Standby · tracing bottlenecks",
+        idle: "Tracing bottlenecks",
         thinking: "Analyzing architecture…",
         speaking: "Interrogating systems…",
       },
@@ -96,7 +94,7 @@ const shared = {
         "Claim consistency",
       ],
       status: {
-        idle: "Standby · scanning literature",
+        idle: "Scanning literature",
         thinking: "Reviewing methodology…",
         speaking: "Cross-examining claims…",
       },
@@ -113,7 +111,7 @@ const shared = {
         "Go-to-market realism",
       ],
       status: {
-        idle: "Standby · mapping user pain",
+        idle: "Mapping user pain",
         thinking: "Validating market fit…",
         speaking: "Probing adoption…",
       },

@@ -77,9 +77,7 @@ export function PersonaPanel({
             ? phase === "thinking"
               ? copy.status.thinking
               : copy.status.speaking
-            : next
-              ? t("studio.panel.armed")
-              : copy.status.idle;
+            : copy.status.idle;
 
           return (
             <button

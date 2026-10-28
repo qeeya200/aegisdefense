@@ -1,6 +1,5 @@
 const dashboard = {
   hero: {
-    badge: "Multi-agent cross-examination",
     titleLine1: "Every defense has",
     titleLine2: "a blind spot.",
     accentLine1: "Three agent judges",
@@ -34,7 +33,6 @@ const dashboard = {
     autoCalibrates: "Calibrates on dossier ingest",
     status: {
       calibrated: "Calibrated",
-      standby: "Standby",
     },
     methodology: {
       name: "Methodology Auditor",
@@ -79,7 +77,6 @@ const dashboard = {
   },
   ledger: {
     title: "Session ledger",
-    ephemeral: "Browser-local only",
   },
   steps: {
     ingest: {

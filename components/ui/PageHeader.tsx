@@ -6,7 +6,7 @@ import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface PageHeaderProps {
-  eyebrowKey: TranslationKey;
+  eyebrowKey?: TranslationKey;
   titleKey: TranslationKey;
   descriptionKey: TranslationKey;
   actions?: ReactNode;
@@ -30,10 +30,12 @@ export function PageHeader({
       )}
     >
       <div className="max-w-3xl">
-        <div className="mb-3.5 flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.28em] text-slate-500">
-          <span className="h-px w-7 bg-gradient-to-r from-cyan-400/70 to-transparent" />
-          {t(eyebrowKey)}
-        </div>
+        {eyebrowKey ? (
+          <div className="mb-3.5 flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.28em] text-slate-500">
+            <span className="h-px w-7 bg-gradient-to-r from-cyan-400/70 to-transparent" />
+            {t(eyebrowKey)}
+          </div>
+        ) : null}
         <h1 className="text-balance text-3xl font-semibold tracking-[-0.035em] text-white md:text-[2.6rem] md:leading-[1.08]">
           {t(titleKey)}
         </h1>

@@ -14,7 +14,6 @@ export default function StudioPage() {
   return (
     <div>
       <PageHeader
-        eyebrowKey="pages.studio.eyebrow"
         titleKey="pages.studio.title"
         descriptionKey="pages.studio.description"
         actions={

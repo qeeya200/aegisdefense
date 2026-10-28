@@ -71,7 +71,6 @@ const studio = {
     live: "Speaking",
     nextUp: "Next up",
     leadLocked: "Agent judge locked",
-    armed: "Up next",
     noteAuto: "Auto rotate · one agent judge per round",
     noteManual: "Manual · selected agent judge leads",
   },

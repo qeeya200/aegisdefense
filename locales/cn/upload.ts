@@ -62,7 +62,7 @@ const upload = {
     routing: {
       title: "智能评委调度",
       calibrated: "已校准",
-      standby: "待命中",
+      standby: "空闲",
       noteReady:
         "每位智能评委都基于已索引档案工作，进入答辩室即可开始质询。",
       noteIdle: "档案索引完成后，智能评委将自动完成校准。",

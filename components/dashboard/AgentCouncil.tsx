@@ -82,11 +82,11 @@ export function AgentCouncil({
                     calibrated ? accent.dot : "bg-slate-700",
                   )}
                 />
-                <span className="font-mono text-[7.5px] uppercase tracking-[0.18em] text-slate-600">
-                  {calibrated
-                    ? t("dashboard.council.status.calibrated")
-                    : t("dashboard.council.status.standby")}
-                </span>
+                {calibrated ? (
+                  <span className="font-mono text-[7.5px] uppercase tracking-[0.18em] text-slate-600">
+                    {t("dashboard.council.status.calibrated")}
+                  </span>
+                ) : null}
                 <span className="h-px flex-1 bg-white/[0.035]" />
                 <span className="font-mono text-[7.5px] uppercase tracking-[0.12em] text-slate-700">
                   {copy.specialty}

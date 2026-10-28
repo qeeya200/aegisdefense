@@ -62,7 +62,7 @@ const upload = {
     routing: {
       title: "Agent routing",
       calibrated: "Calibrated",
-      standby: "On standby",
+      standby: "Idle",
       noteReady:
         "Each agent draws on your indexed dossier. Start the room to begin questioning.",
       noteIdle: "Agents calibrate automatically once a dossier is indexed.",

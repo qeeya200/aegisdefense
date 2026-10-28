@@ -95,10 +95,6 @@ export default function CommandCenterPage() {
 
         <div className="relative grid items-center gap-6 px-6 pb-8 pt-9 md:px-10 md:pb-10 md:pt-12 xl:grid-cols-[1.05fr_0.95fr] xl:pr-4 xl:gap-2 xl:py-3">
           <div className="relative z-10 max-w-2xl py-2">
-            <Badge tone="cyan" dot pulse className="mb-6">
-              <T k="dashboard.hero.badge" />
-            </Badge>
-
             <h1 className="text-balance text-[2.65rem] font-semibold leading-[1.02] tracking-[-0.05em] text-white md:text-[4.15rem]">
               <T k="dashboard.hero.titleLine1" />
               <br />
@@ -314,9 +310,6 @@ export default function CommandCenterPage() {
             <T k="dashboard.ledger.title" />
           </span>
         </div>
-        <span className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-700">
-          <T k="dashboard.ledger.ephemeral" />
-        </span>
       </div>
 
       <ActiveDossier />

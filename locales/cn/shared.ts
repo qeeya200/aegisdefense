@@ -46,12 +46,10 @@ const shared = {
       title: "构建档案，就绪入场。",
       description:
         "上传 PDF、Markdown 或文本简报。神盾提取核心信息并构建证据索引，智能评委即可就位开展质询。",
-      nodeOnline: "会话就绪",
       parser: "解析器就绪",
       localSession: "本地会话",
     },
     studio: {
-      eyebrow: "多智能体交叉质询",
       title: "三位智能评委，一份档案，无处可藏。",
       description:
         "每位智能评委瞄准档案里最薄弱的论断，提出无法用空泛描述搪塞的问题。",
@@ -78,7 +76,7 @@ const shared = {
         "并发与故障模式",
       ],
       status: {
-        idle: "待命 · 定位瓶颈",
+        idle: "定位瓶颈",
         thinking: "正在分析架构……",
         speaking: "正在质询系统设计……",
       },
@@ -94,7 +92,7 @@ const shared = {
         "论断逻辑一致性",
       ],
       status: {
-        idle: "待命 · 检索相关文献",
+        idle: "检索相关文献",
         thinking: "正在审阅方法论……",
         speaking: "正在交叉质询……",
       },
@@ -110,7 +108,7 @@ const shared = {
         "落地可行性",
       ],
       status: {
-        idle: "待命 · 梳理用户痛点",
+        idle: "梳理用户痛点",
         thinking: "正在验证市场匹配度……",
         speaking: "正在探查落地路径……",
       },

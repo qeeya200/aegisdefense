@@ -74,17 +74,17 @@ export interface PersonaStatusCopy {
 
 export const PERSONA_STATUS_COPY: Record<MentorPersonaId, PersonaStatusCopy> = {
   "tech-geek": {
-    idle: "Standby · tracing bottlenecks",
+    idle: "Tracing bottlenecks",
     thinking: "Analyzing architecture...",
     speaking: "Interrogating systems...",
   },
   academic: {
-    idle: "Standby · scanning literature",
+    idle: "Scanning literature",
     thinking: "Reviewing methodology...",
     speaking: "Cross-examining claims...",
   },
   product: {
-    idle: "Standby · mapping user pain",
+    idle: "Mapping user pain",
     thinking: "Validating market fit...",
     speaking: "Probing adoption...",
   },
