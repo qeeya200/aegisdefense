@@ -16,7 +16,6 @@ export default function ReportPage() {
   return (
     <>
       <PageHeader
-        className="pt-0 lg:pt-0"
         titleKey="pages.report.title"
         descriptionKey="pages.report.description"
         actions={
