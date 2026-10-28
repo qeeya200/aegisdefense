@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function ReportPage() {
   return (
-    <>
+    <div data-flush-top>
       <PageHeader
         eyebrowKey="pages.report.eyebrow"
         titleKey="pages.report.title"
@@ -40,6 +40,6 @@ export default function ReportPage() {
       />
 
       <ReportWorkspace />
-    </>
+    </div>
   );
 }
