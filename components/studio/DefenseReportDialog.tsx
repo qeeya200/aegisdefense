@@ -93,7 +93,7 @@ export function DefenseReportDialog({
 
   return (
     <div
-      className="modal-scrim fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-3 backdrop-blur-md sm:p-6"
+      className="modal-scrim fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-3 backdrop-blur-md sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-dialog-title"
@@ -101,7 +101,7 @@ export function DefenseReportDialog({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="card-elevation relative my-auto w-full max-w-4xl overflow-hidden rounded-xl border border-white/[0.09] bg-panel">
+      <div className="card-elevation relative w-full max-w-4xl overflow-hidden rounded-xl border border-white/[0.09] bg-panel">
         <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.18]" />
 
         <div className="relative flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-6">
@@ -139,11 +139,11 @@ export function DefenseReportDialog({
           </div>
         </div>
 
-        <div className="relative max-h-[calc(100dvh-140px)] overflow-y-auto px-4 py-5 sm:px-6">
+        <div className="relative max-h-[calc(100dvh-140px)] overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           {status === "loading" ? <CompilingState /> : null}
 
           {status === "error" ? (
-            <div className="flex flex-col items-center justify-center gap-4 py-14 text-center">
+            <div className="flex flex-col items-center justify-center gap-4 py-10 text-center">
               <span className="grid h-14 w-14 place-items-center rounded-full border border-fuchsia-400/25 bg-fuchsia-400/[0.07]">
                 <CircleAlert className="h-6 w-6 text-fuchsia-300" strokeWidth={1.5} />
               </span>
@@ -175,8 +175,8 @@ function CompilingState() {
   const { t } = useLanguage();
 
   return (
-    <div className="flex flex-col items-center justify-center gap-6 py-12 text-center">
-      <div className="relative grid h-20 w-20 place-items-center">
+    <div className="flex flex-col items-center justify-center gap-5 py-7 text-center">
+      <div className="relative grid h-16 w-16 place-items-center">
         <span className="absolute inset-0 rounded-full border border-white/[0.07]" />
         <span className="absolute inset-1 rounded-full border border-dashed border-cyan-400/25 animate-[spin_9s_linear_infinite]" />
         <span className="absolute inset-4 rounded-full border border-cyan-400/20" />
