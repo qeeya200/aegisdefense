@@ -17,7 +17,6 @@ export default function ReportPage() {
     <>
       <PageHeader
         className="pt-0 lg:pt-0"
-        eyebrowKey="pages.report.eyebrow"
         titleKey="pages.report.title"
         descriptionKey="pages.report.description"
         actions={

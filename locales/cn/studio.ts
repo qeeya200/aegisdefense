@@ -122,7 +122,6 @@ const studio = {
     recommendationsEmpty: "暂无整改建议。",
     openFull: "查看完整分析：雷达图、短板与优化提示词",
     more: "完整分析内另有 {count} 条内容",
-    rounds: "{count} 轮",
     unknownTime: "时间未知",
   },
 };

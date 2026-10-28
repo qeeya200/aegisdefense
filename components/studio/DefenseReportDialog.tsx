@@ -390,16 +390,7 @@ function ReportBody({ report }: { report: DefenseReport }) {
         <ArrowUpRight className="h-3.5 w-3.5" />
       </Link>
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.055] pt-4 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-700">
-        <span className="flex items-center gap-3">
-          <span>
-            {t("studio.report.rounds").replace(
-              "{count}",
-              String(report.rounds),
-            )}
-          </span>
-          <span className="h-1 w-1 rounded-full bg-slate-800" />
-        </span>
+      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-white/[0.055] pt-4 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-700">
         <span>
           {formatTimestamp(
             report.generatedAt,

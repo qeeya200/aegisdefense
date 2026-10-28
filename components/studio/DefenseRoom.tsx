@@ -598,14 +598,7 @@ export function DefenseRoom() {
         </div>
       </div>
 
-      <div className="mt-6 flex items-center justify-between">
-        <Link
-          href="/"
-          className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.17em] text-slate-600 transition-colors hover:text-slate-300"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          {t("nav.commandCenter.label")}
-        </Link>
+      <div className="mt-6 flex items-center justify-end">
         <span className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.17em] text-slate-700">
           <span className="h-1 w-1 rounded-full bg-emerald-300/60" />
           {t("studio.room.sessionNote")}

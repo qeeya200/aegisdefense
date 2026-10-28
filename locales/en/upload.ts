@@ -1,6 +1,5 @@
 const upload = {
   console: {
-    title: "Ingest",
     status: {
       decoding: "Parsing",
       awaiting: "Awaiting input",

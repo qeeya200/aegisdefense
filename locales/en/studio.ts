@@ -125,7 +125,6 @@ const studio = {
     recommendationsEmpty: "No corrective actions were requested.",
     openFull: "Open full analysis — radar, vulnerabilities, fix prompts",
     more: "+{count} more in the full analysis",
-    rounds: "{count} rounds",
     unknownTime: "unknown",
   },
 };

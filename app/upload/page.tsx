@@ -12,7 +12,6 @@ export default function UploadPage() {
   return (
     <div>
       <PageHeader
-        eyebrowKey="pages.upload.eyebrow"
         titleKey="pages.upload.title"
         descriptionKey="pages.upload.description"
         actions={

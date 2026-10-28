@@ -1,6 +1,5 @@
 const upload = {
   console: {
-    title: "档案导入",
     status: {
       decoding: "解析中",
       awaiting: "等待输入",

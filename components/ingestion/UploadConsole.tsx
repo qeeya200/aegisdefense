@@ -104,10 +104,6 @@ export function UploadConsole({
             <span className="h-2 w-2 rounded-full bg-amber-300/70" />
             <span className="h-2 w-2 rounded-full bg-emerald-300/70" />
           </div>
-          <span className="h-4 w-px bg-white/[0.08]" />
-          <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">
-            {t("upload.console.title")}
-          </span>
         </div>
         <Badge tone={isParsing ? "amber" : "cyan"} dot pulse={isParsing}>
           {isParsing

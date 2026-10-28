@@ -28,7 +28,7 @@ const shared = {
       short: "Command",
     },
     ingestIntel: {
-      label: "Dossier Ingest",
+      label: "Ingest",
       short: "Ingest",
     },
     defenseStudio: {
@@ -42,7 +42,6 @@ const shared = {
   },
   pages: {
     upload: {
-      eyebrow: "Dossier ingest",
       title: "Build the dossier. Arm the room.",
       description:
         "Upload a PDF, Markdown, or text brief. AegisDefense extracts the core signals and indexes your evidence before the agent panel convenes.",
@@ -56,7 +55,6 @@ const shared = {
       ingest: "Ingest dossier",
     },
     report: {
-      eyebrow: "Final analysis",
       title: "The verdict, decoded.",
       description:
         "Four weighted dimensions, every unresolved vulnerability, and a ready-to-run fix prompt for Cursor or Trae.",

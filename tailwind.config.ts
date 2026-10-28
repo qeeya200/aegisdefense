@@ -70,7 +70,15 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-display)", "ui-sans-serif", "system-ui"],
+        sans: [
+          "HarmonyOS Sans SC",
+          "HarmonyOS Sans",
+          "PingFang SC",
+          "Microsoft YaHei",
+          "ui-sans-serif",
+          "system-ui",
+          "sans-serif",
+        ],
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular"],
       },
       boxShadow: {

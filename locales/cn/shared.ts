@@ -28,7 +28,7 @@ const shared = {
       short: "总控",
     },
     ingestIntel: {
-      label: "档案导入",
+      label: "导入",
       short: "导入",
     },
     defenseStudio: {
@@ -42,7 +42,6 @@ const shared = {
   },
   pages: {
     upload: {
-      eyebrow: "档案导入",
       title: "构建档案，就绪入场。",
       description:
         "上传 PDF、Markdown 或文本简报。神盾提取核心信息并构建证据索引，智能评委即可就位开展质询。",
@@ -56,7 +55,6 @@ const shared = {
       ingest: "导入档案",
     },
     report: {
-      eyebrow: "最终分析",
       title: "评审结论，一目了然。",
       description:
         "四大加权评估维度、全部待优化短板，以及可直接复制使用的 Cursor / Trae 优化提示词。",

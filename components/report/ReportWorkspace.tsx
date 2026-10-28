@@ -228,9 +228,6 @@ export function ReportWorkspace() {
               <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-500">
                 {t("report.summary.committeeScore")}
               </p>
-              <p className="mt-1 font-mono text-[7.5px] uppercase tracking-[0.12em] text-slate-700">
-                {report.rounds} {t("report.summary.rounds")}
-              </p>
             </div>
           </div>
         </div>
@@ -453,10 +450,6 @@ export function ReportWorkspace() {
           <span className="flex items-center gap-1.5 text-emerald-300/50">
             <ShieldCheck className="h-3 w-3" strokeWidth={1.6} />
             {t("report.footer.sessionLocal")}
-          </span>
-          <span className="h-1 w-1 rounded-full bg-slate-800" />
-          <span>
-            {report.rounds} {t("report.summary.rounds")}
           </span>
         </span>
         <span>
