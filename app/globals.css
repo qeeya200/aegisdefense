@@ -306,11 +306,6 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-
-  /* /report opts out of the shared layout's top padding so it starts flush under the navbar. */
-  main:has(> [data-flush-top]) {
-    padding-top: 0;
-  }
 }
 
 /* Theme swap transition: applied only for a short window so hover states stay snappy. */
