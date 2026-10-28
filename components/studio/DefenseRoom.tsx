@@ -479,7 +479,7 @@ export function DefenseRoom() {
         : t("studio.room.report.generate");
 
   return (
-    <div className="space-y-6">
+    <>
       <div className="grid gap-6 xl:grid-cols-12">
         <CyberCard
           accent="cyan"
@@ -598,7 +598,7 @@ export function DefenseRoom() {
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="mt-6 flex items-center justify-between">
         <Link
           href="/"
           className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.17em] text-slate-600 transition-colors hover:text-slate-300"
@@ -620,7 +620,7 @@ export function DefenseRoom() {
         onClose={handleCloseReport}
         onRetry={() => void handleGenerateReport()}
       />
-    </div>
+    </>
   );
 }
 
