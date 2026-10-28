@@ -434,7 +434,7 @@ export function ReportWorkspace() {
               <ol className="space-y-2.5">
                 {report.recommendations.map((item, index) => (
                   <li key={`action-${index}`} className="flex gap-2.5">
-                    <span className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-sm bg-cyan-300/80 font-mono text-[8px] leading-none text-overlay">
+                    <span className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-sm bg-cyan-400 font-mono text-[8px] leading-none text-[#ffffff] dark:bg-cyan-300/80 dark:text-overlay">
                       {index + 1}
                     </span>
                     <span className="text-[11px] leading-[1.65] text-slate-400">

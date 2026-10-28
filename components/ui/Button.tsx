@@ -14,7 +14,7 @@ export interface ButtonProps
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    "border border-cyan-300/60 bg-cyan-400 text-white shadow-[0_10px_26px_-12px_rgba(8,145,178,0.45)] hover:border-cyan-200 hover:bg-cyan-300 dark:text-[#041018] dark:shadow-[0_0_28px_-8px_rgba(34,211,238,0.8)] dark:hover:shadow-[0_0_36px_-5px_rgba(34,211,238,0.75)]",
+    "border border-cyan-300/60 bg-cyan-400 text-[#ffffff] shadow-[0_10px_26px_-12px_rgba(8,145,178,0.45)] hover:border-cyan-200 hover:bg-cyan-300 hover:text-[#ffffff] dark:text-[#041018] dark:shadow-[0_0_28px_-8px_rgba(34,211,238,0.8)] dark:hover:shadow-[0_0_36px_-5px_rgba(34,211,238,0.75)]",
   violet:
     "border border-violet-400/50 bg-violet-500/90 text-[#f8fafc] shadow-[0_0_28px_-8px_rgba(34,211,238,0.7)] hover:border-violet-300 hover:bg-violet-400",
   outline:
