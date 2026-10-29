@@ -2,22 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Archive,
-  ChevronRight,
-  FlaskConical,
-  SlidersHorizontal,
-} from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { AegisBrand } from "@/components/ui/AegisBrand";
 import { NAV_ITEMS } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-
-const FUTURE_MODULES = [
-  { key: "archive", code: "ARC", icon: Archive },
-  { key: "calibration", code: "CAL", icon: FlaskConical },
-  { key: "rules", code: "SYS", icon: SlidersHorizontal },
-] as const;
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -79,32 +68,6 @@ export function Sidebar() {
             );
           })}
         </nav>
-
-        <div className="my-5 h-px bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
-
-        <p className="mb-2 px-3 font-mono text-[9px] uppercase tracking-[0.26em] text-slate-600">
-          {t("common.lockedModules")}
-        </p>
-
-        <div className="space-y-1">
-          {FUTURE_MODULES.map((module) => {
-            const Icon = module.icon;
-            return (
-              <div
-                key={module.code}
-                className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 opacity-35"
-              >
-                <Icon className="h-[16px] w-[16px] text-slate-600" strokeWidth={1.6} />
-                <span className="flex-1 text-[11px] text-slate-500">
-                  {t(`common.${module.key}`)}
-                </span>
-                <span className="rounded border border-white/10 px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em] text-slate-600">
-                  {t("common.soon")}
-                </span>
-              </div>
-            );
-          })}
-        </div>
 
         <div className="mt-6 rounded-lg border border-white/[0.06] bg-white/[0.015] p-3.5">
           <div className="flex items-center justify-between">
