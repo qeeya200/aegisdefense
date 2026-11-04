@@ -91,7 +91,7 @@ export function ActiveDossier() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 divide-x divide-white/[0.06] rounded-lg border border-white/[0.06] bg-black/20 xl:min-w-[380px]">
+        <div className="grid grid-cols-3 divide-x divide-white/[0.06] overflow-hidden rounded-lg border border-white/[0.06] bg-black/20 xl:min-w-[380px]">
           <Metric
             label={t("dashboard.dossier.confidence")}
             value={`${confidence}%`}

@@ -12,6 +12,7 @@ const report = {
   summary: {
     project: "Project",
     committeeScore: "Weighted score",
+    generated: "Report ready",
   },
   evaluation: {
     title: "Multi-dimensional evaluation",

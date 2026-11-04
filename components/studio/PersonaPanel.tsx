@@ -34,7 +34,7 @@ export function PersonaPanel({
   const isAuto = leadSelection === "auto";
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-surface/85 backdrop-blur-xl">
+    <div className="overflow-hidden rounded-xl border border-line/70 bg-panel">
       <div className="flex items-center justify-between border-b border-white/[0.055] bg-white/[0.012] px-4 py-3">
         <div className="flex items-center gap-2">
           <span className="relative flex h-1.5 w-1.5">

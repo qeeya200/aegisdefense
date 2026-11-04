@@ -93,6 +93,7 @@ export async function POST(request: Request) {
       project: payload.project,
       messages: payload.messages,
       leadAgentId: payload.leadAgentId,
+      language: payload.language,
       abortSignal: abortController.signal,
     });
   } catch (error) {

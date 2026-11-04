@@ -9,9 +9,6 @@ const shared = {
     neuralUplink: "智能链路",
     allSystemsNominal: "系统运行正常",
     aegisCore: "神盾内核",
-    footerTagline: "神盾",
-    secureChannel: "安全通道",
-    localSession: "本地会话",
     switchToChinese: "切换为简体中文",
     switchToEnglish: "切换为英文",
     switchToLight: "切换浅色模式",
@@ -41,7 +38,6 @@ const shared = {
       description:
         "上传 PDF、Markdown 或文本材料，神盾会自动整理重点，AI 评委据此开始提问。",
       parser: "文件解析完成",
-      localSession: "本地会话",
     },
     studio: {
       title: "三位 AI 评委，帮你看清问题。",

@@ -306,7 +306,7 @@ export function ProjectDossier({
             </div>
 
             <div className="mt-7 grid gap-5 lg:grid-cols-12">
-              <section className="rounded-lg border border-white/[0.06] bg-black/20 p-4 lg:col-span-7 md:p-5">
+              <section className="overflow-hidden rounded-lg border border-white/[0.06] bg-black/20 p-4 lg:col-span-7 md:p-5">
                 <SectionTitle icon={<ScanLine className="h-3 w-3" />}>
                   {t("upload.dossier.sections.abstract")}
                 </SectionTitle>
@@ -315,7 +315,7 @@ export function ProjectDossier({
                 </p>
               </section>
 
-              <section className="rounded-lg border border-white/[0.06] bg-black/20 p-4 lg:col-span-5 md:p-5">
+              <section className="overflow-hidden rounded-lg border border-white/[0.06] bg-black/20 p-4 lg:col-span-5 md:p-5">
                 <SectionTitle icon={<Layers className="h-3 w-3" />}>
                   {t("upload.dossier.sections.stack")}
                 </SectionTitle>
@@ -384,7 +384,7 @@ export function ProjectDossier({
                   {project.profile.innovations.map((innovation, index) => (
                     <div
                       key={`${innovation.slice(0, 24)}-${index}`}
-                      className="group flex gap-3 rounded-lg border border-white/[0.055] bg-white/[0.018] p-3.5 transition-colors hover:border-cyan-400/20 hover:bg-cyan-400/[0.025]"
+                      className="group flex gap-3 overflow-hidden rounded-lg border border-white/[0.055] bg-white/[0.018] p-3.5 transition-colors hover:border-cyan-400/20 hover:bg-cyan-400/[0.025]"
                     >
                       <span className="font-mono text-[9px] tracking-[0.1em] text-cyan-300/55">
                         {String(index + 1).padStart(2, "0")}
@@ -396,7 +396,7 @@ export function ProjectDossier({
                   ))}
                 </div>
               ) : (
-                <div className="rounded-lg border border-dashed border-white/[0.08] bg-black/20 px-4 py-5 text-center text-[11px] text-slate-600">
+                <div className="overflow-hidden rounded-lg border border-dashed border-white/[0.08] bg-black/20 px-4 py-5 text-center text-[11px] text-slate-600">
                   {t("upload.dossier.innovationEmpty")}
                 </div>
               )}

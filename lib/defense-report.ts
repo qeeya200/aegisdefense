@@ -101,10 +101,12 @@ function detectLanguage(text: string): ContentLanguage | null {
   return cjk >= latin * 0.3 ? "cn" : "en";
 }
 
-/** Document language wins; the active UI language is the fallback. */
+/** The active UI language wins so the verdict matches what the candidate sees. */
 function resolveReportLanguage(
   input: GenerateDefenseReportInput,
 ): ContentLanguage {
+  if (input.language) return input.language;
+
   const documentText = [
     input.project.title,
     input.project.domain,
@@ -113,7 +115,7 @@ function resolveReportLanguage(
     input.project.documentExcerpt ?? "",
   ].join("\n");
 
-  return detectLanguage(documentText) ?? input.language ?? "en";
+  return detectLanguage(documentText) ?? "en";
 }
 
 const REPORT_LANGUAGE_DIRECTIVE: Record<ContentLanguage, string> = {

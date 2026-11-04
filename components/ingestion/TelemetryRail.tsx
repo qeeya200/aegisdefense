@@ -134,7 +134,7 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 divide-x divide-y divide-white/[0.045] rounded-lg border border-white/[0.055] bg-black/20">
+        <div className="mt-5 grid grid-cols-2 divide-x divide-y divide-white/[0.045] overflow-hidden rounded-lg border border-white/[0.055] bg-black/20">
           <Metric
             icon={<FileText className="h-3 w-3" />}
             label={t("upload.telemetry.metrics.words")}

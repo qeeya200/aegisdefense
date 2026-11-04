@@ -68,7 +68,7 @@ export function DossierRail({
           {project.profile.abstract}
         </p>
 
-        <div className="mt-4 grid grid-cols-3 divide-x divide-white/[0.05] rounded-lg border border-white/[0.055] bg-black/20">
+        <div className="mt-4 grid grid-cols-3 divide-x divide-white/[0.05] overflow-hidden rounded-lg border border-white/[0.055] bg-black/20">
           <Metric
             icon={<Layers className="h-2.5 w-2.5" />}
             label={t("studio.dossier.metrics.chunks")}

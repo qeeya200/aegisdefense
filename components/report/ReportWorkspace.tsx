@@ -193,6 +193,9 @@ export function ReportWorkspace() {
               <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
                 {verdictCopy.copy}
               </span>
+              <Badge tone="neutral" dot>
+                {t("report.summary.generated")}
+              </Badge>
             </div>
 
             <h2 className="mt-3 text-balance text-[1.55rem] font-semibold leading-snug tracking-[-0.03em] text-white sm:text-[1.8rem]">
@@ -564,7 +567,7 @@ function VulnerabilityCard({
         : t("report.lens.market");
 
   return (
-    <article className="group relative rounded-lg border border-white/[0.06] bg-elevated/45 p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/[0.12] hover:bg-elevated/70 hover:shadow-[0_10px_30px_-18px_rgba(34,211,238,0.5)]">
+    <article className="group relative overflow-hidden rounded-lg border border-white/[0.06] bg-elevated/45 p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/[0.12] hover:bg-elevated/70 hover:shadow-[0_10px_30px_-18px_rgba(37,99,235,0.5)]">
       <div className="flex flex-wrap items-center gap-1.5">
         <span
           className={cn(

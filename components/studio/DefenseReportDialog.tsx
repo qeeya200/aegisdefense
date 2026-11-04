@@ -241,7 +241,7 @@ function ReportBody({ report }: { report: DefenseReport }) {
 
   return (
     <div className="space-y-5">
-      <section className="flex flex-col gap-5 rounded-lg border border-white/[0.07] bg-elevated/50 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
+      <section className="flex flex-col gap-5 overflow-hidden rounded-lg border border-white/[0.07] bg-elevated/50 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
         <div className="mx-auto sm:mx-0">
           <ScoreDial score={report.overallScore} hex={verdict.hex} />
         </div>
@@ -280,7 +280,7 @@ function ReportBody({ report }: { report: DefenseReport }) {
             return (
               <div
                 key={agentId}
-                className="rounded-lg border border-white/[0.06] bg-elevated/50 p-3"
+                className="overflow-hidden rounded-lg border border-white/[0.06] bg-elevated/50 p-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -526,10 +526,10 @@ function VulnerabilitySummary({
   const { t, dictionary, language } = useLanguage();
 
   return (
-    <section className="rounded-lg border border-fuchsia-400/15 bg-fuchsia-400/[0.035] p-3.5">
+    <section className="overflow-hidden rounded-lg border border-line/70 bg-elevated/40 p-3.5">
       <div className="flex items-center gap-2">
         <TriangleAlert
-          className="h-3.5 w-3.5 text-fuchsia-300/80"
+          className="h-3.5 w-3.5 text-[#2563eb]"
           strokeWidth={1.6}
         />
         <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-400">

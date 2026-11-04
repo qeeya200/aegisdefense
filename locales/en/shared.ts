@@ -9,9 +9,6 @@ const shared = {
     neuralUplink: "Neural uplink",
     allSystemsNominal: "All systems operational",
     aegisCore: "AegisDefense core",
-    footerTagline: "AegisDefense",
-    secureChannel: "Secure channel",
-    localSession: "Local session",
     switchToChinese: "Switch to Simplified Chinese",
     switchToEnglish: "Switch to English",
     switchToLight: "Switch to light mode",
@@ -41,7 +38,6 @@ const shared = {
       description:
         "Drop in a PDF, Markdown, or text file. AegisDefense pulls out the key points, then the AI judges start asking.",
       parser: "File parsed",
-      localSession: "Local session",
     },
     studio: {
       title: "Three AI judges. Clearer answers.",

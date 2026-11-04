@@ -204,6 +204,7 @@ export function DefenseRoom() {
             project: context,
             messages: history,
             leadAgentId: leadSelection,
+            language,
           }),
           signal: controller.signal,
         });

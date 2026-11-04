@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import {
   AlertTriangle,
   ArrowRight,
-  Radio,
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
@@ -69,14 +68,7 @@ export function DefenseTranscript({
       ref={scrollRef}
       className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 md:px-6"
     >
-      <div className="mb-5 flex items-center gap-3 font-mono text-[8px] uppercase tracking-[0.2em] text-slate-700">
-        <span className="h-px flex-1 bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
-        <span className="flex items-center gap-1.5">
-          <Radio className="h-2.5 w-2.5 text-emerald-300/60" />
-          {t("common.secureChannel")}
-        </span>
-        <span className="h-px flex-1 bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
-      </div>
+      <div className="mb-5 h-px bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
 
       {isEmpty && phase === "thinking" ? (
         <div className="flex min-h-[430px] flex-col justify-center">

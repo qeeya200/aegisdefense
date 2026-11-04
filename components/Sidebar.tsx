@@ -69,14 +69,14 @@ export function Sidebar() {
           })}
         </nav>
 
-        <div className="mt-6 rounded-lg border border-white/[0.06] bg-white/[0.015] p-3.5">
+        <div className="mt-6 overflow-hidden rounded-lg border border-white/[0.06] bg-white/[0.015] p-3.5">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-500">
               {t("common.neuralUplink")}
             </span>
             <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-300" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2563eb] opacity-60 dark:bg-[#60a5fa]" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#2563eb] dark:bg-[#60a5fa]" />
             </span>
           </div>
           <div className="mt-3 flex items-end gap-1" aria-hidden="true">
@@ -88,7 +88,7 @@ export function Sidebar() {
               />
             ))}
           </div>
-          <p className="mt-2.5 font-mono text-[8px] uppercase tracking-[0.15em] text-emerald-300/70">
+          <p className="mt-2.5 font-mono text-[8px] uppercase tracking-[0.15em] text-slate-500">
             {t("common.allSystemsNominal")}
           </p>
         </div>
