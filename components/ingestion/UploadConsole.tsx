@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { VoiceInputButton } from "@/components/ui/VoiceInputButton";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ACCEPTED_FILE_TYPES } from "@/lib/pdf-parser";
@@ -292,18 +293,25 @@ export function UploadConsole({
           </div>
         ) : (
           <div className="flex min-h-[330px] flex-col">
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex items-center justify-between gap-2">
               <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
                 {t("upload.console.paste.heading")}
               </span>
-              <span
-                className={cn(
-                  "font-mono text-[8px] tracking-[0.12em]",
-                  pasteValue.length >= 120 ? "text-emerald-300/70" : "text-slate-700",
-                )}
-              >
-                {pasteValue.length} / 120 {t("upload.console.paste.minChars")}
-              </span>
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn(
+                    "font-mono text-[8px] tracking-[0.12em]",
+                    pasteValue.length >= 120 ? "text-emerald-300/70" : "text-slate-700",
+                  )}
+                >
+                  {pasteValue.length} / 120 {t("upload.console.paste.minChars")}
+                </span>
+                <VoiceInputButton
+                  value={pasteValue}
+                  onChange={setPasteValue}
+                  disabled={isParsing}
+                />
+              </div>
             </div>
             <p className="mb-2 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
               {t("upload.console.paste.placeholderLabel")}

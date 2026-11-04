@@ -4,6 +4,7 @@ import report from "./en/report";
 import shared from "./en/shared";
 import studio from "./en/studio";
 import upload from "./en/upload";
+import voice from "./en/voice";
 
 const en = {
   ...shared,
@@ -12,6 +13,7 @@ const en = {
   studio,
   report,
   history,
+  voice,
 };
 
 export default en;

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { Send, Square, Terminal } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/Button";
+import { VoiceInputButton } from "@/components/ui/VoiceInputButton";
 import { cn } from "@/lib/utils";
 
 interface DefenseComposerProps {
@@ -109,6 +110,12 @@ export function DefenseComposer({
           </div>
 
           <div className="flex items-center gap-2">
+            <VoiceInputButton
+              value={value}
+              onChange={onChange}
+              disabled={locked}
+              maxLength={MAX_CHARS}
+            />
             {busy ? (
               <Button variant="subtle" size="sm" onClick={onStop}>
                 <Square className="h-3 w-3" />
