@@ -86,10 +86,12 @@ export function Navbar() {
 
           <button
             type="button"
-            onClick={toggleTheme}
+            onClick={(event) =>
+              toggleTheme({ x: event.clientX, y: event.clientY })
+            }
             aria-label={nextThemeLabel}
             title={nextThemeLabel}
-            className="grid h-7 w-7 place-items-center rounded text-slate-400 transition-colors hover:bg-white/[0.05] hover:text-cyan-200"
+            className="grid h-7 w-7 place-items-center rounded text-slate-400 transition-colors hover:bg-white/[0.05] hover:text-[#2563eb] dark:hover:text-[#93c5fd]"
           >
             {theme === "dark" ? (
               <Moon className="h-3.5 w-3.5" strokeWidth={1.7} />

@@ -462,11 +462,17 @@ html.lang-transition main {
     0 0 0 5px rgb(37 99 235 / 0.08);
 }
 
-/* Crossfade when the browser supports view transitions for theme swaps. */
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 320ms;
-    animation-timing-function: ease-in-out;
-  }
+/* Circular theme reveal: hide the default crossfade, then animate the new root. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2147483646;
 }
