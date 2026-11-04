@@ -18,18 +18,21 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 const toneStyles: Record<BadgeTone, string> = {
   cyan: "border-[#2563eb]/25 bg-[#2563eb]/[0.08] text-[#2563eb] dark:border-[#3b82f6]/30 dark:bg-[#3b82f6]/[0.12] dark:text-[#93c5fd]",
   violet: "border-[#2563eb]/25 bg-[#2563eb]/[0.08] text-[#2563eb] dark:border-[#3b82f6]/30 dark:bg-[#3b82f6]/[0.12] dark:text-[#93c5fd]",
-  magenta: "border-[#2563eb]/25 bg-[#2563eb]/[0.08] text-[#2563eb] dark:border-[#3b82f6]/30 dark:bg-[#3b82f6]/[0.12] dark:text-[#93c5fd]",
-  emerald: "border-[#2563eb]/25 bg-[#2563eb]/[0.08] text-[#2563eb] dark:border-[#3b82f6]/30 dark:bg-[#3b82f6]/[0.12] dark:text-[#93c5fd]",
-  amber: "border-[#2563eb]/25 bg-[#2563eb]/[0.08] text-[#2563eb] dark:border-[#3b82f6]/30 dark:bg-[#3b82f6]/[0.12] dark:text-[#93c5fd]",
+  magenta:
+    "border-[#d97706]/25 bg-[#d97706]/[0.10] text-[#b45309] dark:border-[#f59e0b]/25 dark:bg-[#f59e0b]/[0.12] dark:text-[#fcd34d]",
+  emerald:
+    "border-[#16a34a]/25 bg-[#16a34a]/[0.08] text-[#15803d] dark:border-[#22c55e]/25 dark:bg-[#22c55e]/[0.12] dark:text-[#86efac]",
+  amber:
+    "border-[#d97706]/25 bg-[#d97706]/[0.10] text-[#b45309] dark:border-[#f59e0b]/25 dark:bg-[#f59e0b]/[0.12] dark:text-[#fcd34d]",
   neutral: "border-slate-300/70 bg-slate-500/[0.05] text-slate-500 dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-slate-400",
 };
 
 const dotStyles: Record<BadgeTone, string> = {
   cyan: "bg-[#2563eb] dark:bg-[#60a5fa]",
   violet: "bg-[#2563eb] dark:bg-[#60a5fa]",
-  magenta: "bg-[#2563eb] dark:bg-[#60a5fa]",
-  emerald: "bg-[#2563eb] dark:bg-[#60a5fa]",
-  amber: "bg-[#2563eb] dark:bg-[#60a5fa]",
+  magenta: "bg-[#d97706] dark:bg-[#fbbf24]",
+  emerald: "bg-[#16a34a] dark:bg-[#4ade80]",
+  amber: "bg-[#d97706] dark:bg-[#fbbf24]",
   neutral: "bg-slate-400",
 };
 

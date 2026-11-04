@@ -98,10 +98,10 @@ export const SEVERITY_META: Record<
   critical: {
     label: "Critical",
     hex: "rgb(var(--accent-fuchsia))",
-    text: "text-[#1d4ed8] dark:text-[#93c5fd]",
-    border: "border-[#2563eb]/35 dark:border-[#3b82f6]/40",
-    bg: "bg-[#2563eb]/[0.10] dark:bg-[#3b82f6]/[0.14]",
-    dot: "bg-[#2563eb] dark:bg-[#93c5fd]",
+    text: "text-[#b45309] dark:text-[#fcd34d]",
+    border: "border-[#d97706]/25 dark:border-[#f59e0b]/25",
+    bg: "bg-[#d97706]/[0.10] dark:bg-[#f59e0b]/[0.12]",
+    dot: "bg-[#d97706] dark:bg-[#fbbf24]",
   },
   high: {
     label: "High",

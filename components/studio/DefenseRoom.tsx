@@ -55,7 +55,7 @@ const STATUS_BADGES: Record<
     pulse: boolean;
   }
 > = {
-  staged: { tone: "neutral", key: "studio.phases.staged", pulse: false },
+  staged: { tone: "emerald", key: "studio.phases.staged", pulse: false },
   thinking: { tone: "amber", key: "studio.phases.thinking", pulse: true },
   streaming: { tone: "emerald", key: "studio.phases.streaming", pulse: true },
   awaiting: { tone: "cyan", key: "studio.phases.awaiting", pulse: false },

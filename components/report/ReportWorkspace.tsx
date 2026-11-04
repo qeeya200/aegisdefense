@@ -185,12 +185,6 @@ export function ReportWorkspace() {
               <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
                 {verdictCopy.copy}
               </span>
-              <Badge tone="neutral" dot>
-                {t("report.summary.generated")}
-              </Badge>
-              <Badge tone="neutral">
-                {t("report.summary.score")} · {report.overallScore}
-              </Badge>
             </div>
 
             <h2 className="mt-3 text-balance text-[1.55rem] font-semibold leading-snug tracking-[-0.03em] text-white sm:text-[1.8rem]">

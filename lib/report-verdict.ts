@@ -18,13 +18,13 @@ export const VERDICT_META: Record<
   conditional: {
     label: "Conditional",
     copy: "Cleared with conditions",
-    hex: "rgb(var(--accent-amber))",
-    tone: "amber",
+    hex: "rgb(var(--accent-emerald))",
+    tone: "emerald",
   },
   revise: {
     label: "Revise",
     copy: "Not cleared — rework required",
-    hex: "rgb(var(--accent-fuchsia))",
-    tone: "magenta",
+    hex: "rgb(var(--accent-amber))",
+    tone: "amber",
   },
 };

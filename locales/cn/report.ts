@@ -12,8 +12,6 @@ const report = {
   summary: {
     project: "项目",
     committeeScore: "加权总分",
-    score: "得分",
-    generated: "报告已生成",
   },
   evaluation: {
     title: "多维评分",
