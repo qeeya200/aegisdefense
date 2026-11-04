@@ -30,7 +30,6 @@ const report = {
   vulnerabilities: {
     title: "Vulnerability Breakdown",
     note: "raised by agent judges",
-    severityLabel: "Severity",
     emptyTitle: "No unresolved issues",
     emptyDescription: "This agent judge raised no critical vulnerability.",
     remediation: "Remediation",

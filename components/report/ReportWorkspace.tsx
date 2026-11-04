@@ -182,9 +182,6 @@ export function ReportWorkspace() {
               <Badge tone={verdict.tone} dot pulse>
                 {verdictCopy.label}
               </Badge>
-              <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
-                {verdictCopy.copy}
-              </span>
             </div>
 
             <h2 className="mt-3 text-balance text-[1.55rem] font-semibold leading-snug tracking-[-0.03em] text-white sm:text-[1.8rem]">
@@ -342,9 +339,6 @@ export function ReportWorkspace() {
           </span>
           <span className="h-px flex-1 bg-gradient-to-r from-white/[0.09] to-transparent" />
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-500">
-              {t("report.vulnerabilities.severityLabel")}
-            </span>
             {severityCounts.map(({ severity, count }) => {
               const meta = SEVERITY_META[severity];
               return (

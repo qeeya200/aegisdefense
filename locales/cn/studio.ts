@@ -67,7 +67,7 @@ const studio = {
       busy: "智能评委发言中 · 等待你作答",
       ready: "已就绪 · 回答将存入答辩记录",
     },
-    local: "仅本地保存",
+    local: "浏览器本地存储",
   },
   panel: {
     title: "智能评委组",

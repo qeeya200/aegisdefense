@@ -80,7 +80,7 @@ const upload = {
       opening: "正在开启答辩室",
       serializing: "正在加载档案与评委配置",
       secureHandoff: "安全移交",
-      sessionLocal: "仅限当前会话",
+      sessionLocal: "浏览器本地存储",
     },
   },
   dossier: {

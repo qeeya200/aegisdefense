@@ -69,7 +69,7 @@ const studio = {
       busy: "Agent judge speaking · awaiting your reply",
       ready: "Ready · response will be added to the transcript",
     },
-    local: "Session-local",
+    local: "Browser local storage",
   },
   panel: {
     title: "Agent Panel",

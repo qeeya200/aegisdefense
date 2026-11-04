@@ -52,7 +52,7 @@ export function DossierRail({
             {t("studio.dossier.title")}
           </span>
         </div>
-        <Badge tone="cyan" dot>
+        <Badge tone="neutral" dot>
           {t("studio.dossier.indexed")}
         </Badge>
       </div>

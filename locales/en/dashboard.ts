@@ -9,7 +9,7 @@ const dashboard = {
     initialize: "Upload your project",
     enterRoom: "Start rehearsal",
     inputVector: "Input: PDF / MD / TXT",
-    localEncryption: "Stays on this device",
+    localEncryption: "Browser local storage",
     quickRun: "10-Minute Quick Run",
   },
   capabilities: {
@@ -19,7 +19,6 @@ const dashboard = {
     evidenceGrounded: "Evidence-backed",
   },
   architecture: "Defense architecture",
-  protocolVersion: "Evaluation protocol",
   sequence: {
     title: "Defense sequence",
     subtitle: "From brief to verdict in three stages.",
@@ -118,7 +117,7 @@ const dashboard = {
     enterRoom: "Enter room",
     statusLabel: "Status",
     indexedAt: "indexed",
-    sessionLocal: "local only",
+    sessionLocal: "Browser local storage",
     status: {
       draft: "draft",
       indexed: "indexed",

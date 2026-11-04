@@ -116,14 +116,12 @@ const shared = {
     medium: { label: "一般问题" },
   },
   verdict: {
-    pass: { label: "通过", copy: "准予答辩" },
+    pass: { label: "通过" },
     conditional: {
       label: "有条件通过",
-      copy: "附条件准予答辩",
     },
     revise: {
       label: "需修改",
-      copy: "未获准予，需返工",
     },
   },
 };

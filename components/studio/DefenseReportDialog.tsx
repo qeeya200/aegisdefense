@@ -251,9 +251,6 @@ function ReportBody({ report }: { report: DefenseReport }) {
             <Badge tone={verdict.tone} dot>
               {verdictCopy.label}
             </Badge>
-            <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
-              {verdictCopy.copy}
-            </span>
           </div>
           <h2 className="mt-3 text-balance text-xl font-semibold leading-snug tracking-[-0.025em] text-white sm:text-[1.35rem]">
             {report.headline}

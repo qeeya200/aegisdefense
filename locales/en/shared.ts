@@ -138,14 +138,12 @@ const shared = {
     medium: { label: "Medium" },
   },
   verdict: {
-    pass: { label: "Pass", copy: "Cleared for defense" },
+    pass: { label: "Pass" },
     conditional: {
       label: "Conditional",
-      copy: "Cleared with conditions",
     },
     revise: {
       label: "Revise",
-      copy: "Not cleared — rework required",
     },
   },
 };

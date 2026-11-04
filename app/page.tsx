@@ -176,9 +176,6 @@ export default function CommandCenterPage() {
             <T k="dashboard.architecture" />
           </span>
         </div>
-        <Badge tone="neutral">
-          <T k="dashboard.protocolVersion" />
-        </Badge>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-12">

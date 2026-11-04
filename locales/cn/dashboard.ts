@@ -9,7 +9,7 @@ const dashboard = {
     initialize: "上传项目材料",
     enterRoom: "开始模拟答辩",
     inputVector: "支持格式：PDF / MD / TXT",
-    localEncryption: "内容只保存在本机",
+    localEncryption: "浏览器本地存储",
     quickRun: "10 分钟快速预演",
   },
   capabilities: {
@@ -19,7 +19,6 @@ const dashboard = {
     evidenceGrounded: "有据可查",
   },
   architecture: "系统架构",
-  protocolVersion: "评估协议",
   sequence: {
     title: "答辩流程",
     subtitle: "从项目材料到评审结论，三步完成。",
@@ -117,7 +116,7 @@ const dashboard = {
     enterRoom: "进入答辩室",
     statusLabel: "状态",
     indexedAt: "索引时间",
-    sessionLocal: "本地存储",
+    sessionLocal: "浏览器本地存储",
     status: {
       draft: "草稿",
       indexed: "已索引",

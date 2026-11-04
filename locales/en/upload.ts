@@ -80,7 +80,7 @@ const upload = {
       opening: "Opening defense room",
       serializing: "Preparing dossier and agents",
       secureHandoff: "Handoff",
-      sessionLocal: "Session-local",
+      sessionLocal: "Browser local storage",
     },
   },
   dossier: {

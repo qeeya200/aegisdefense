@@ -30,7 +30,6 @@ const report = {
   vulnerabilities: {
     title: "核心短板剖析",
     note: "智能评委提出",
-    severityLabel: "问题程度",
     emptyTitle: "暂无待整改问题",
     emptyDescription: "该评委未识别出核心短板。",
     remediation: "优化方案",
