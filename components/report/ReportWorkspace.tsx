@@ -2,11 +2,11 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
   ArrowLeft,
   ArrowUpRight,
   CheckCircle2,
+  FileSearch,
   Gauge,
   Layers,
   ShieldAlert,
@@ -20,6 +20,7 @@ import { CyberCard } from "@/components/CyberCard";
 import { PERSONA_ICONS } from "@/components/studio/persona-visuals";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { ACCENT_STYLES } from "@/lib/agents";
 import { HISTORY_REPORT_LOADED_EVENT } from "@/lib/history";
 import { PERSONA_ORDER, PERSONA_PROFILES } from "@/lib/personas";
@@ -124,48 +125,27 @@ export function ReportWorkspace() {
 
   if (!stored) {
     return (
-      <Panel className="animate-fade-up">
-        <div className="flex flex-col items-center gap-5 px-6 py-16 text-center">
-          <span className="relative grid h-16 w-16 place-items-center rounded-full border border-cyan-400/20 bg-cyan-400/[0.05]">
-            <span className="absolute inset-0 animate-ping-slow rounded-full border border-cyan-400/20" />
-            <Image
-              src="/logo.svg"
-              alt=""
-              aria-hidden
-              width={28}
-              height={28}
-              className="h-7 w-7"
-            />
-          </span>
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-cyan-200/80">
-              {t("report.empty.eyebrow")}
-            </p>
-            <h2 className="mt-2 text-xl font-semibold tracking-[-0.02em] text-white">
-              {t("report.empty.title")}
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-[12.5px] leading-6 text-slate-500">
-              {t("report.empty.description")}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <Link
-              href="/studio"
-              className={buttonVariants({ variant: "primary", size: "sm" })}
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {t("report.empty.defenseRoom")}
-            </Link>
-            <Link
-              href="/upload"
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              {t("report.empty.newDossier")}
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
-      </Panel>
+      <EmptyState
+        className="animate-fade-up"
+        icon={<FileSearch className="h-7 w-7" strokeWidth={1.5} />}
+        title={t("report.empty.title")}
+        description={t("report.empty.description")}
+      >
+        <Link
+          href="/studio"
+          className={buttonVariants({ variant: "primary", size: "sm" })}
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          {t("report.empty.defenseRoom")}
+        </Link>
+        <Link
+          href="/upload"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          {t("report.empty.newDossier")}
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
+      </EmptyState>
     );
   }
 

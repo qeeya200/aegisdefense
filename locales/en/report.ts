@@ -2,12 +2,11 @@ const report = {
   loading: "Generating report…",
   dateUnknown: "Unknown date",
   empty: {
-    eyebrow: "No report data",
-    title: "Not enough to report yet",
+    title: "No report yet",
     description:
-      "The report needs at least one agent judge round; finish a round, then select Generate report.",
+      "Finish at least one defense round and generate the report to see scores, findings, and fixes.",
     defenseRoom: "Return to defense room",
-    newDossier: "Import new dossier",
+    newDossier: "Import new materials",
   },
   summary: {
     project: "Project",

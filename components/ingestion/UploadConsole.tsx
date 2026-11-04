@@ -216,7 +216,7 @@ export function UploadConsole({
             )}
           >
             <div
-              className="pointer-events-none absolute inset-0 bg-grid opacity-35 mask-fade"
+              className="pointer-events-none absolute inset-0 bg-grid-pattern mask-fade"
               aria-hidden="true"
             />
             <div
@@ -378,7 +378,7 @@ function ParsingState({
 
   return (
     <div className="relative flex min-h-[330px] flex-col items-center justify-center overflow-hidden rounded-xl border border-cyan-400/20 bg-surface/80 px-6 py-8">
-      <div className="pointer-events-none absolute inset-0 bg-grid opacity-30 mask-fade" />
+      <div className="pointer-events-none absolute inset-0 bg-grid-pattern mask-fade" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-16 animate-scan bg-gradient-to-b from-transparent via-cyan-300/[0.08] to-transparent" />
 
       <div className="relative mb-7 grid h-24 w-24 place-items-center">

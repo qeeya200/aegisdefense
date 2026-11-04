@@ -25,10 +25,9 @@ const studio = {
       reportEmpty: "The report came back empty. Retry generation.",
     },
     empty: {
-      badge: "No dossier",
-      title: "No dossier in the room yet.",
-      body: "Add an indexed project brief so the panel can calibrate. Start with ingestion, then return to this room.",
-      ingest: "Ingest a brief",
+      title: "The defense room is empty",
+      body: "Import one project brief to calibrate the AI judges, then start the defense.",
+      ingest: "Import materials",
     },
   },
   phases: {

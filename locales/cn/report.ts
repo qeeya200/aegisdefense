@@ -2,12 +2,11 @@ const report = {
   loading: "正在生成报告……",
   dateUnknown: "日期未知",
   empty: {
-    eyebrow: "暂无报告数据",
-    title: "暂无法生成报告",
+    title: "报告尚未生成",
     description:
-      "生成报告至少需要完成一轮智能评委质询；请先在答辩室完成一轮模拟答辩，再点击“生成报告”。",
-    defenseRoom: "返回答辩室",
-    newDossier: "导入新档案",
+      "完成至少一轮答辩后生成报告，这里会展示评分、结论和整改建议。",
+    defenseRoom: "回到答辩室",
+    newDossier: "导入新材料",
   },
   summary: {
     project: "项目",

@@ -106,7 +106,7 @@ export function DefenseReportDialog({
           status === "ready" ? "max-w-4xl" : "max-w-lg",
         )}
       >
-        <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.18]" />
+        <div className="pointer-events-none absolute inset-0 bg-grid-pattern" />
 
         <div className="relative flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">

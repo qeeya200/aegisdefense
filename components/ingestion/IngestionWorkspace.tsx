@@ -237,7 +237,7 @@ function TransitionOverlay({ project }: { project: DefenseProject | null }) {
       role="status"
       aria-live="assertive"
     >
-      <div className="pointer-events-none absolute inset-0 bg-grid opacity-45 mask-fade" />
+      <div className="pointer-events-none absolute inset-0 bg-grid-pattern mask-fade" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-24 animate-scan bg-gradient-to-b from-transparent via-cyan-300/[0.08] to-transparent" />
       <div className="pointer-events-none absolute left-1/2 top-1/2 h-[440px] w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-400/[0.045] blur-[90px]" />
 

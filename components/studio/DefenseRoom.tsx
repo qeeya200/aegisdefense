@@ -18,6 +18,7 @@ import { CyberCard } from "@/components/CyberCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import type { TranslationKey } from "@/lib/i18n";
 import { consumeDefenseStream, DefenseStreamError } from "@/lib/defense-stream";
 import {
@@ -728,39 +729,25 @@ function EmptyRoom() {
   const { t } = useLanguage();
 
   return (
-    <CyberCard accent="violet" bracket className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-grid opacity-30 mask-fade" />
-      <div className="relative flex min-h-[520px] flex-col items-center justify-center px-6 py-14 text-center">
-        <div className="relative mb-7 grid h-24 w-24 place-items-center">
-          <span className="absolute inset-0 rounded-full border border-white/[0.07]" />
-          <span className="absolute inset-2 rounded-full border border-dashed border-white/[0.08] animate-[spin_22s_linear_infinite]" />
-          <span className="absolute inset-5 rounded-full border border-cyan-300/10" />
-          <LockKeyhole className="h-7 w-7 text-slate-500" strokeWidth={1.4} />
-        </div>
-        <Badge tone="neutral">{t("studio.room.empty.badge")}</Badge>
-        <h2 className="mt-4 text-2xl font-semibold tracking-[-0.03em] text-slate-200">
-          {t("studio.room.empty.title")}
-        </h2>
-        <p className="mt-3 max-w-md text-sm leading-6 text-slate-500">
-          {t("studio.room.empty.body")}
-        </p>
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/upload"
-            className={buttonVariants({ variant: "primary", size: "lg" })}
-          >
-            <FileText className="h-4 w-4" />
-            {t("studio.room.empty.ingest")}
-          </Link>
-          <Link
-            href="/"
-            className={buttonVariants({ variant: "outline", size: "lg" })}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {t("nav.commandCenter.label")}
-          </Link>
-        </div>
-      </div>
-    </CyberCard>
+    <EmptyState
+      icon={<LockKeyhole className="h-7 w-7" strokeWidth={1.5} />}
+      title={t("studio.room.empty.title")}
+      description={t("studio.room.empty.body")}
+    >
+      <Link
+        href="/upload"
+        className={buttonVariants({ variant: "primary", size: "sm" })}
+      >
+        <FileText className="h-3.5 w-3.5" />
+        {t("studio.room.empty.ingest")}
+      </Link>
+      <Link
+        href="/"
+        className={buttonVariants({ variant: "outline", size: "sm" })}
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        {t("nav.commandCenter.label")}
+      </Link>
+    </EmptyState>
   );
 }
