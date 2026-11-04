@@ -29,18 +29,18 @@ export function DefenseRadar({ className }: { className?: string }) {
   const dark = theme === "dark";
 
   const palette = {
-    cyan: dark ? "#22d3ee" : "#0891b2",
-    violet: dark ? "#a78bfa" : "#6d28d9",
-    emerald: dark ? "#34d399" : "#047857",
-    fuchsia: dark ? "#e879f9" : "#a21caf",
-    amber: dark ? "#fbbf24" : "#b45309",
-    canvas: dark ? "#04060b" : "#f6f8fc",
-    panel: dark ? "#0b101c" : "#ffffff",
-    panelRgb: dark ? "11,16,28" : "255,255,255",
+    cyan: dark ? "#60a5fa" : "#2563eb",
+    violet: dark ? "#60a5fa" : "#2563eb",
+    emerald: dark ? "#60a5fa" : "#2563eb",
+    fuchsia: dark ? "#60a5fa" : "#2563eb",
+    amber: dark ? "#60a5fa" : "#2563eb",
+    canvas: dark ? "#090b0f" : "#f7f8fa",
+    panel: dark ? "#12161c" : "#ffffff",
+    panelRgb: dark ? "18,22,28" : "255,255,255",
     gridRgb: dark ? "148,163,184" : "71,85,105",
     inkRgb: dark ? "148,163,184" : "51,65,85",
-    cyanRgb: dark ? "34,211,238" : "8,145,178",
-    violetRgb: dark ? "167,139,250" : "109,40,217",
+    cyanRgb: dark ? "96,165,250" : "37,99,235",
+    violetRgb: dark ? "96,165,250" : "37,99,235",
   };
 
   const grid = (alpha: number) =>

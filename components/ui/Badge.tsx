@@ -16,21 +16,21 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const toneStyles: Record<BadgeTone, string> = {
-  cyan: "border-cyan-400/25 bg-cyan-400/[0.07] text-cyan-200",
-  violet: "border-violet-400/25 bg-violet-400/[0.07] text-violet-200",
-  magenta: "border-fuchsia-400/25 bg-fuchsia-400/[0.07] text-fuchsia-200",
-  emerald: "border-emerald-400/25 bg-emerald-400/[0.07] text-emerald-200",
-  amber: "border-amber-400/25 bg-amber-400/[0.07] text-amber-200",
-  neutral: "border-white/10 bg-white/[0.035] text-slate-400",
+  cyan: "border-[#2563eb]/25 bg-[#2563eb]/[0.08] text-[#2563eb] dark:border-[#3b82f6]/30 dark:bg-[#3b82f6]/[0.12] dark:text-[#93c5fd]",
+  violet: "border-[#2563eb]/25 bg-[#2563eb]/[0.08] text-[#2563eb] dark:border-[#3b82f6]/30 dark:bg-[#3b82f6]/[0.12] dark:text-[#93c5fd]",
+  magenta: "border-[#2563eb]/25 bg-[#2563eb]/[0.08] text-[#2563eb] dark:border-[#3b82f6]/30 dark:bg-[#3b82f6]/[0.12] dark:text-[#93c5fd]",
+  emerald: "border-[#2563eb]/25 bg-[#2563eb]/[0.08] text-[#2563eb] dark:border-[#3b82f6]/30 dark:bg-[#3b82f6]/[0.12] dark:text-[#93c5fd]",
+  amber: "border-[#2563eb]/25 bg-[#2563eb]/[0.08] text-[#2563eb] dark:border-[#3b82f6]/30 dark:bg-[#3b82f6]/[0.12] dark:text-[#93c5fd]",
+  neutral: "border-slate-300/70 bg-slate-500/[0.05] text-slate-500 dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-slate-400",
 };
 
 const dotStyles: Record<BadgeTone, string> = {
-  cyan: "bg-cyan-300",
-  violet: "bg-violet-300",
-  magenta: "bg-fuchsia-300",
-  emerald: "bg-emerald-300",
-  amber: "bg-amber-300",
-  neutral: "bg-slate-500",
+  cyan: "bg-[#2563eb] dark:bg-[#60a5fa]",
+  violet: "bg-[#2563eb] dark:bg-[#60a5fa]",
+  magenta: "bg-[#2563eb] dark:bg-[#60a5fa]",
+  emerald: "bg-[#2563eb] dark:bg-[#60a5fa]",
+  amber: "bg-[#2563eb] dark:bg-[#60a5fa]",
+  neutral: "bg-slate-400",
 };
 
 export function Badge({
@@ -44,7 +44,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[9px] font-medium uppercase leading-none tracking-[0.16em]",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-sans text-[11px] font-medium leading-none",
         toneStyles[tone],
         className,
       )}

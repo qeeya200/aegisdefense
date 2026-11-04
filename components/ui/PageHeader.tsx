@@ -31,15 +31,14 @@ export function PageHeader({
     >
       <div className="max-w-3xl">
         {eyebrowKey ? (
-          <div className="mb-3.5 flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.28em] text-slate-500">
-            <span className="h-px w-7 bg-gradient-to-r from-cyan-400/70 to-transparent" />
+          <div className="mb-2.5 text-[12px] font-medium text-[#2563eb] dark:text-[#93c5fd]">
             {t(eyebrowKey)}
           </div>
         ) : null}
-        <h1 className="text-balance text-3xl font-semibold tracking-[-0.035em] text-white md:text-[2.6rem] md:leading-[1.08]">
+        <h1 className="text-balance text-[1.9rem] font-semibold leading-[1.15] tracking-[-0.02em] text-slate-100 md:text-[2.35rem]">
           {t(titleKey)}
         </h1>
-        <p className="mt-3.5 max-w-2xl text-sm leading-6 text-slate-400">
+        <p className="mt-3 max-w-2xl text-[13.5px] leading-6 text-slate-500">
           {t(descriptionKey)}
         </p>
       </div>

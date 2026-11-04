@@ -15,14 +15,14 @@
   [data-theme="dark"] {
     color-scheme: dark;
 
-    --canvas: 4 6 11;
-    --surface: 8 13 23;
-    --panel: 11 16 28;
-    --elevated: 16 24 39;
-    --overlay: 2 4 10;
-    --line: 27 38 56;
-    --ink: 226 232 240;
-    --glass: 9 14 24;
+    --canvas: 9 11 15;
+    --surface: 14 17 22;
+    --panel: 18 22 28;
+    --elevated: 25 30 38;
+    --overlay: 6 8 11;
+    --line: 46 52 61;
+    --ink: 232 236 242;
+    --glass: 16 20 26;
 
     --white: 255 255 255;
     --black: 0 0 0;
@@ -36,58 +36,60 @@
     --slate-700: 51 65 85;
     --slate-800: 30 41 59;
 
-    --cyan-50: 236 254 255;
-    --cyan-100: 207 250 254;
-    --cyan-200: 165 243 252;
-    --cyan-300: 103 232 249;
-    --cyan-400: 34 211 238;
-    --cyan-500: 6 182 212;
-    --cyan-600: 8 145 178;
+    /* Single blue accent ramp (blue-50 → blue-600). */
+    --cyan-50: 239 246 255;
+    --cyan-100: 219 234 254;
+    --cyan-200: 191 219 254;
+    --cyan-300: 147 197 253;
+    --cyan-400: 59 130 246;
+    --cyan-500: 37 99 235;
+    --cyan-600: 29 78 216;
 
-    --violet-200: 221 214 254;
-    --violet-300: 196 181 253;
-    --violet-400: 167 139 250;
-    --violet-500: 139 92 246;
+    /* Secondary hue slots intentionally collapse into the same blue ramp. */
+    --violet-200: 191 219 254;
+    --violet-300: 147 197 253;
+    --violet-400: 59 130 246;
+    --violet-500: 37 99 235;
 
-    --fuchsia-200: 245 208 254;
-    --fuchsia-300: 240 171 252;
-    --fuchsia-400: 232 121 249;
-    --fuchsia-500: 217 70 239;
+    --fuchsia-200: 191 219 254;
+    --fuchsia-300: 147 197 253;
+    --fuchsia-400: 59 130 246;
+    --fuchsia-500: 37 99 235;
 
-    --emerald-200: 167 243 208;
-    --emerald-300: 110 231 183;
-    --emerald-400: 52 211 153;
+    --emerald-200: 191 219 254;
+    --emerald-300: 147 197 253;
+    --emerald-400: 59 130 246;
 
-    --amber-200: 253 230 138;
-    --amber-300: 252 211 77;
-    --amber-400: 251 191 36;
+    --amber-200: 191 219 254;
+    --amber-300: 147 197 253;
+    --amber-400: 59 130 246;
 
-    --rose-100: 255 228 230;
-    --rose-200: 254 205 211;
-    --rose-300: 253 164 175;
-    --rose-400: 251 113 133;
+    --rose-100: 219 234 254;
+    --rose-200: 191 219 254;
+    --rose-300: 147 197 253;
+    --rose-400: 59 130 246;
 
-    --accent-cyan: 34 211 238;
-    --accent-violet: 167 139 250;
-    --accent-emerald: 52 211 153;
-    --accent-amber: 251 191 36;
-    --accent-fuchsia: 232 121 249;
+    --accent-cyan: 59 130 246;
+    --accent-violet: 96 165 250;
+    --accent-emerald: 147 197 253;
+    --accent-amber: 37 99 235;
+    --accent-fuchsia: 29 78 216;
 
-    --cyber-cyan: 34 211 238;
-    --cyber-violet: 139 92 246;
-    --cyber-magenta: 217 70 239;
-    --cyber-emerald: 52 211 153;
+    --cyber-cyan: 59 130 246;
+    --cyber-violet: 96 165 250;
+    --cyber-magenta: 37 99 235;
+    --cyber-emerald: 147 197 253;
   }
 
   [data-theme="light"] {
     color-scheme: light;
 
-    --canvas: 246 248 252;
+    --canvas: 247 248 250;
     --surface: 255 255 255;
     --panel: 255 255 255;
-    --elevated: 240 244 249;
+    --elevated: 241 245 249;
     --overlay: 15 23 42;
-    --line: 15 23 42;
+    --line: 226 232 240;
     --ink: 15 23 42;
     --glass: 255 255 255;
 
@@ -103,51 +105,52 @@
     --slate-700: 51 65 85;
     --slate-800: 148 163 184;
 
-    --cyan-50: 14 116 144;
-    --cyan-100: 14 116 144;
-    --cyan-200: 8 145 178;
-    --cyan-300: 8 145 178;
-    --cyan-400: 8 145 178;
-    --cyan-500: 14 116 144;
-    --cyan-600: 21 94 117;
+    /* Same single blue accent, deepened for contrast on white. */
+    --cyan-50: 37 99 235;
+    --cyan-100: 37 99 235;
+    --cyan-200: 29 78 216;
+    --cyan-300: 37 99 235;
+    --cyan-400: 37 99 235;
+    --cyan-500: 29 78 216;
+    --cyan-600: 30 64 175;
 
-    --violet-200: 109 40 217;
-    --violet-300: 109 40 217;
-    --violet-400: 124 58 237;
-    --violet-500: 91 33 182;
+    --violet-200: 29 78 216;
+    --violet-300: 37 99 235;
+    --violet-400: 37 99 235;
+    --violet-500: 29 78 216;
 
-    --fuchsia-200: 162 28 175;
-    --fuchsia-300: 162 28 175;
-    --fuchsia-400: 192 38 211;
-    --fuchsia-500: 134 25 143;
+    --fuchsia-200: 29 78 216;
+    --fuchsia-300: 37 99 235;
+    --fuchsia-400: 37 99 235;
+    --fuchsia-500: 29 78 216;
 
-    --emerald-200: 4 120 87;
-    --emerald-300: 4 120 87;
-    --emerald-400: 5 150 105;
+    --emerald-200: 29 78 216;
+    --emerald-300: 37 99 235;
+    --emerald-400: 37 99 235;
 
-    --amber-200: 180 83 9;
-    --amber-300: 180 83 9;
-    --amber-400: 217 119 6;
+    --amber-200: 29 78 216;
+    --amber-300: 37 99 235;
+    --amber-400: 37 99 235;
 
-    --rose-100: 159 18 57;
-    --rose-200: 190 18 60;
-    --rose-300: 225 29 72;
-    --rose-400: 225 29 72;
+    --rose-100: 30 64 175;
+    --rose-200: 29 78 216;
+    --rose-300: 37 99 235;
+    --rose-400: 37 99 235;
 
-    --accent-cyan: 8 145 178;
-    --accent-violet: 109 40 217;
-    --accent-emerald: 5 150 105;
-    --accent-amber: 180 83 9;
-    --accent-fuchsia: 162 28 175;
+    --accent-cyan: 37 99 235;
+    --accent-violet: 59 130 246;
+    --accent-emerald: 96 165 250;
+    --accent-amber: 29 78 216;
+    --accent-fuchsia: 30 64 175;
 
-    --cyber-cyan: 8 145 178;
-    --cyber-violet: 109 40 217;
-    --cyber-magenta: 162 28 175;
-    --cyber-emerald: 5 150 105;
+    --cyber-cyan: 37 99 235;
+    --cyber-violet: 59 130 246;
+    --cyber-magenta: 29 78 216;
+    --cyber-emerald: 96 165 250;
   }
 
   * {
-    border-color: rgb(var(--white) / 0.09);
+    border-color: rgb(var(--line) / 0.7);
   }
 
   html {
@@ -167,8 +170,8 @@
   }
 
   ::selection {
-    background: rgb(var(--cyan-400) / 0.28);
-    color: rgb(var(--white));
+    background: rgb(var(--cyan-400) / 0.22);
+    color: rgb(255 255 255);
   }
 
   ::-webkit-scrollbar {
@@ -263,24 +266,25 @@
   }
 
   .glass {
-    background: rgb(var(--glass) / 0.72);
-    backdrop-filter: blur(18px);
+    background: rgb(var(--glass) / 0.85);
+    backdrop-filter: blur(12px);
   }
 
   .card-elevation {
     box-shadow:
-      inset 0 1px 0 0 rgb(var(--white) / 0.04),
-      0 18px 50px -24px rgb(var(--cyan-400) / 0.2);
+      0 1px 2px rgb(15 23 42 / 0.04),
+      0 12px 32px -24px rgb(15 23 42 / 0.18);
   }
 
   .card-elevation-hover:hover {
     box-shadow:
-      inset 0 1px 0 0 rgb(var(--white) / 0.055),
-      0 26px 65px -28px rgb(var(--cyan-400) / 0.32);
+      0 1px 2px rgb(15 23 42 / 0.05),
+      0 18px 40px -26px rgb(15 23 42 / 0.22);
   }
 
   .modal-scrim {
-    background-color: rgb(var(--overlay) / 0.82);
+    background-color: rgb(var(--overlay) / 0.55);
+    backdrop-filter: blur(4px);
   }
 
   .clip-corner {
@@ -350,87 +354,15 @@ html.lang-transition main {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse 70% 50% at 50% -12%,
-      rgb(var(--cyan-400) / 0.13),
-      transparent 62%
-    ),
-    radial-gradient(
-      ellipse 42% 38% at 92% 18%,
-      rgb(var(--cyan-400) / 0.09),
-      transparent 65%
-    ),
-    radial-gradient(
-      ellipse 38% 34% at 6% 74%,
-      rgb(var(--cyan-400) / 0.05),
-      transparent 70%
-    ),
-    rgb(var(--canvas));
-}
-
-.site-backdrop::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgb(var(--slate-400) / 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--slate-400) / 0.05) 1px, transparent 1px);
-  background-size: 54px 54px;
-  mask-image: radial-gradient(ellipse at 50% 20%, black 5%, transparent 78%);
-}
-
-.site-backdrop::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    rgb(var(--canvas) / 0.35) 60%,
-    rgb(var(--canvas))
-  );
-}
-
-[data-theme="light"] .site-backdrop {
-  background:
-    radial-gradient(
-      ellipse 70% 50% at 50% -12%,
-      rgb(var(--cyan-400) / 0.1),
-      transparent 62%
-    ),
-    radial-gradient(
-      ellipse 42% 38% at 92% 18%,
-      rgb(var(--cyan-400) / 0.08),
-      transparent 65%
-    ),
-    radial-gradient(
-      ellipse 38% 34% at 6% 74%,
-      rgb(var(--cyan-400) / 0.045),
-      transparent 70%
-    ),
-    rgb(var(--canvas));
-}
-
-[data-theme="light"] .site-backdrop::after {
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    rgb(var(--canvas) / 0.4) 60%,
-    rgb(var(--canvas))
-  );
-}
-
-[data-theme="light"] .scanlines::after {
-  mix-blend-mode: multiply;
+  background: rgb(var(--canvas));
 }
 
 [data-theme="light"] .modal-scrim {
-  background-color: rgb(71 85 105 / 0.32);
+  background-color: rgb(15 23 42 / 0.35);
 }
 
 [data-theme="light"] .text-glow-cyan {
-  text-shadow: 0 0 18px rgb(var(--cyan-400) / 0.18);
+  text-shadow: 0 0 18px rgb(var(--cyan-400) / 0.12);
 }
 
 .terminal-cursor::after {

@@ -20,17 +20,17 @@ const GAUGE_CIRCUMFERENCE = 2 * Math.PI * GAUGE_RADIUS;
 const GAUGE_PALETTE = {
   dark: {
     track: "rgba(148,163,184,0.08)",
-    ring: "rgba(34,211,238,0.10)",
-    start: "#22d3ee",
-    mid: "#a78bfa",
-    end: "#e879f9",
+    ring: "rgba(96,165,250,0.12)",
+    start: "#60a5fa",
+    mid: "#3b82f6",
+    end: "#2563eb",
   },
   light: {
     track: "rgba(15,23,42,0.08)",
-    ring: "rgba(8,145,178,0.16)",
-    start: "#0891b2",
-    mid: "#6d28d9",
-    end: "#a21caf",
+    ring: "rgba(37,99,235,0.14)",
+    start: "#2563eb",
+    mid: "#3b82f6",
+    end: "#1d4ed8",
   },
 } as const;
 

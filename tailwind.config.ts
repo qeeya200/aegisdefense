@@ -81,14 +81,20 @@ const config: Config = {
         ],
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular"],
       },
+      fontSize: {
+        "3xs": ["0.5rem", { lineHeight: "0.75rem" }],
+        "2xs": ["0.625rem", { lineHeight: "0.875rem" }],
+      },
       boxShadow: {
-        "glow-cyan": "0 0 24px -4px rgba(34, 211, 238, 0.35)",
-        "glow-violet": "0 0 28px -6px rgba(34, 211, 238, 0.4)",
-        "inner-line": "inset 0 1px 0 0 rgba(255, 255, 255, 0.04)",
+        soft: "0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px -24px rgb(15 23 42 / 0.18)",
+        card: "0 1px 2px rgb(15 23 42 / 0.05), 0 18px 40px -28px rgb(15 23 42 / 0.22)",
+        "glow-cyan": "0 0 20px -8px rgba(37, 99, 235, 0.35)",
+        "glow-violet": "0 0 20px -8px rgba(37, 99, 235, 0.4)",
+        "inner-line": "inset 0 1px 0 0 rgba(255, 255, 255, 0.03)",
       },
       backgroundImage: {
         "cyber-radial":
-          "radial-gradient(circle at 50% 0%, rgba(34,211,238,0.08), transparent 34%), radial-gradient(circle at 88% 12%, rgba(34,211,238,0.06), transparent 30%)",
+          "radial-gradient(circle at 50% 0%, rgba(37,99,235,0.05), transparent 36%)",
       },
       keyframes: {
         scan: {

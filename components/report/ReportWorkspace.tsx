@@ -60,15 +60,10 @@ function Panel({
   return (
     <section
       className={cn(
-        "card-elevation relative overflow-hidden rounded-xl border border-white/[0.07] bg-panel/85 backdrop-blur-sm",
+        "relative overflow-hidden rounded-xl border border-slate-300/60 bg-panel dark:border-white/[0.08]",
         className,
       )}
     >
-      <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/45 to-transparent" />
-      <span className="pointer-events-none absolute left-0 top-0 h-2.5 w-2.5 border-l border-t border-cyan-400/30" />
-      <span className="pointer-events-none absolute right-0 top-0 h-2.5 w-2.5 border-r border-t border-cyan-400/30" />
-      <span className="pointer-events-none absolute bottom-0 left-0 h-2.5 w-2.5 border-b border-l border-cyan-400/20" />
-      <span className="pointer-events-none absolute bottom-0 right-0 h-2.5 w-2.5 border-b border-r border-cyan-400/20" />
       {children}
     </section>
   );
