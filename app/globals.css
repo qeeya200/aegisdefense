@@ -150,7 +150,7 @@
   }
 
   * {
-    border-color: rgb(var(--line) / 0.7);
+    border-color: rgb(var(--line) / 0.55);
   }
 
   html {
@@ -272,14 +272,14 @@
 
   .card-elevation {
     box-shadow:
-      0 1px 2px rgb(15 23 42 / 0.04),
-      0 12px 32px -24px rgb(15 23 42 / 0.18);
+      0 1px 2px rgb(15 23 42 / 0.03),
+      0 10px 28px -26px rgb(15 23 42 / 0.12);
   }
 
   .card-elevation-hover:hover {
     box-shadow:
-      0 1px 2px rgb(15 23 42 / 0.05),
-      0 18px 40px -26px rgb(15 23 42 / 0.22);
+      0 1px 2px rgb(15 23 42 / 0.04),
+      0 16px 36px -30px rgb(15 23 42 / 0.16);
   }
 
   .modal-scrim {
@@ -438,4 +438,18 @@ html.lang-transition main {
     color: inherit;
     text-decoration: none;
   }
+}
+
+/*
+ * Typography calibration: micro labels never drop below 10px. Hierarchy is
+ * carried by weight and neutral color instead of shrinking type.
+ */
+[class*="text-[6.5px]"],
+[class*="text-[7px]"],
+[class*="text-[7.5px]"],
+[class*="text-[8px]"],
+[class*="text-[8.5px]"],
+[class*="text-[9px]"] {
+  font-size: 10px;
+  line-height: 1.35;
 }

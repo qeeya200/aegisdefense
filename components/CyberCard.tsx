@@ -30,7 +30,7 @@ export function CyberCard({
       data-bracket={bracket || undefined}
       data-scan={scan || undefined}
       className={cn(
-        "relative overflow-hidden rounded-xl border border-line/70 bg-panel print:break-inside-avoid print:overflow-visible",
+        "relative overflow-hidden rounded-xl border border-line/50 bg-panel print:break-inside-avoid print:overflow-visible",
         interactive &&
           "transition-colors duration-200 hover:border-cyan-400/40",
         className,

@@ -43,28 +43,26 @@ export function DossierRail({
   const confidence = Math.round(project.analysis.confidence * 100);
 
   return (
-    <CyberCard accent="violet" className="overflow-hidden">
-      <div className="flex items-center justify-between border-b border-white/[0.055] bg-white/[0.012] px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Database className="h-3.5 w-3.5 text-cyan-300/80" strokeWidth={1.6} />
-          <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
-            {t("studio.dossier.title")}
-          </span>
-        </div>
+    <CyberCard accent="none" className="overflow-hidden">
+      <div className="flex items-center gap-2 px-4 pt-4">
+        <Database className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#93c5fd]" strokeWidth={1.6} />
+        <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
+          {t("studio.dossier.title")}
+        </span>
       </div>
 
-      <div className="p-4">
-        <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
+      <div className="px-4 pb-4 pt-3">
+        <p className="text-[10px] uppercase tracking-[0.12em] text-slate-500">
           {project.profile.domain}
         </p>
         <h2 className="mt-1.5 text-[15px] font-semibold leading-tight tracking-[-0.02em] text-slate-100">
           {project.profile.title}
         </h2>
-        <p className="mt-2 line-clamp-3 text-[10.5px] leading-[1.55] text-slate-500">
+        <p className="mt-2 line-clamp-3 text-[11.5px] leading-[1.6] text-slate-400">
           {project.profile.abstract}
         </p>
 
-        <div className="mt-4 grid grid-cols-3 divide-x divide-white/[0.05] overflow-hidden rounded-lg border border-white/[0.055] bg-black/20">
+        <div className="mt-4 grid grid-cols-3 divide-x divide-line/35 overflow-hidden rounded-lg border border-line/40 bg-elevated/40">
           <Metric
             icon={<Layers className="h-2.5 w-2.5" />}
             label={t("studio.dossier.metrics.chunks")}
@@ -86,28 +84,28 @@ export function DossierRail({
           {project.profile.techStack.slice(0, 6).map((technology) => (
             <span
               key={technology}
-              className="rounded border border-white/[0.06] bg-white/[0.02] px-1.5 py-1 font-mono text-[7px] uppercase tracking-[0.1em] text-slate-500"
+              className="rounded border border-line/40 bg-elevated/50 px-1.5 py-1 text-[9px] uppercase tracking-[0.08em] text-slate-500"
             >
               {technology}
             </span>
           ))}
           {project.profile.techStack.length === 0 ? (
-            <span className="font-mono text-[8px] text-slate-700">
+            <span className="text-[10px] text-slate-500">
               {t("studio.dossier.noStack")}
             </span>
           ) : null}
         </div>
       </div>
 
-      <div className="border-t border-white/[0.05] px-4 py-3">
+      <div className="px-4 pt-2">
         <div className="flex items-center gap-2">
-          <Waves className="h-3 w-3 text-cyan-300/60" strokeWidth={1.6} />
-          <span className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-500">
+          <Waves className="h-3 w-3 text-slate-500" strokeWidth={1.6} />
+          <span className="text-[10px] uppercase tracking-[0.14em] text-slate-500">
             {t("studio.dossier.telemetry")}
           </span>
         </div>
 
-        <div className="mt-2.5 space-y-1.5 font-mono text-[8px] uppercase tracking-[0.12em]">
+        <div className="mt-2.5 space-y-1.5 text-[10px] uppercase tracking-[0.1em]">
           <TelemetryRow
             label={t("studio.dossier.channel")}
             value={t(PHASE_KEYS[phase])}
@@ -131,10 +129,10 @@ export function DossierRail({
         </div>
       </div>
 
-      <div className="border-t border-white/[0.05] px-4 py-2.5">
+      <div className="px-4 pb-4 pt-3">
         <Link
           href="/upload"
-          className="flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600 transition-colors hover:text-cyan-200"
+          className="flex items-center justify-between text-[10px] uppercase tracking-[0.12em] text-slate-500 transition-colors hover:text-[#2563eb] dark:hover:text-[#93c5fd]"
         >
           {t("studio.dossier.swap")}
           <ChevronRight className="h-3 w-3" />
@@ -155,11 +153,11 @@ function Metric({
 }) {
   return (
     <div className="px-2 py-2 text-center">
-      <div className="flex items-center justify-center gap-1 font-mono text-[6.5px] uppercase tracking-[0.12em] text-slate-600">
-        <span className="text-slate-700">{icon}</span>
+      <div className="flex items-center justify-center gap-1 text-[9px] uppercase tracking-[0.1em] text-slate-500">
+        <span className="text-slate-500">{icon}</span>
         {label}
       </div>
-      <p className="mt-0.5 font-mono text-[10px] text-slate-300">{value}</p>
+      <p className="mt-0.5 text-[11px] font-medium text-slate-200">{value}</p>
     </div>
   );
 }
@@ -175,7 +173,7 @@ function TelemetryRow({
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-slate-700">{label}</span>
+      <span className="text-slate-500">{label}</span>
       <span
         className={cn(
           "flex items-center gap-1.5 text-right text-slate-400",

@@ -133,9 +133,9 @@ export function HistoryLauncher() {
                 role="dialog"
                 aria-modal="true"
                 aria-label={t("history.title")}
-                className="history-drawer absolute inset-y-0 right-0 flex w-full max-w-[360px] flex-col border-l border-line/70 bg-panel shadow-2xl"
+                className="history-drawer absolute inset-y-0 right-0 flex w-full max-w-[360px] flex-col border-l border-line/50 bg-panel shadow-lg"
               >
-                <header className="flex items-start justify-between gap-3 border-b border-line/60 px-5 py-4">
+                <header className="flex items-start justify-between gap-3 px-5 pb-2 pt-4">
                   <div>
                     <div className="flex items-center gap-2">
                       <h2 className="text-[15px] font-semibold text-slate-100">
@@ -162,7 +162,7 @@ export function HistoryLauncher() {
                 </header>
 
                 {latestDelta !== null ? (
-                  <div className="flex items-center justify-between border-b border-line/60 px-5 py-2.5">
+                  <div className="flex items-center justify-between rounded-lg bg-elevated/30 px-5 py-2.5">
                     <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">
                       {t("history.vsPrevious")}
                     </span>
@@ -204,7 +204,7 @@ export function HistoryLauncher() {
                         return (
                           <li
                             key={record.id}
-                            className="relative rounded-lg border border-line/60 bg-elevated/40 transition-colors hover:border-[#2563eb]/30"
+                            className="relative rounded-lg border border-line/40 bg-elevated/40 transition-colors hover:border-[#2563eb]/30"
                           >
                             <button
                               type="button"
