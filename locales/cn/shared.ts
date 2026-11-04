@@ -16,12 +16,12 @@ const shared = {
   },
   nav: {
     commandCenter: {
-      label: "总控台",
-      short: "总控",
+      label: "首页",
+      short: "首页",
     },
     ingestIntel: {
-      label: "导入",
-      short: "导入",
+      label: "文件导入",
+      short: "文件导入",
     },
     defenseStudio: {
       label: "答辩室",

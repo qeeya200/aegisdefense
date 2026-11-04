@@ -248,7 +248,7 @@ pnpm start       # npm 用户：npm run start
 │  ├─ report-dimensions.ts  # 四维评分定义
 │  ├─ report-verdict.ts     # 三级结论元数据
 │  ├─ report-session.ts     # 报告本地存取
-│  ├─ session.ts            # 档案会话交接（sessionStorage）
+│  ├─ session.ts            # 档案会话交接（localStorage）
 │  ├─ pdf-parser.ts         # PDF 解析封装
 │  ├─ navigation.ts         # 路由表
 │  ├─ preferences.ts        # 主题 / 语言持久化
@@ -314,8 +314,8 @@ pnpm start       # npm 用户：npm run start
 
 ## 9. 本地数据与隐私
 
-- 档案快照存于 `sessionStorage`（键 `aegis:active-project`），正文截断至 180,000 字符、最多 24 个分块，以适配浏览器配额。
-- 报告存于 `sessionStorage`（键 `aegis:last-analysis`），随标签页会话结束自动清理。
+- 档案快照存于 `localStorage`（键 `aegis:active-project`），正文截断至 180,000 字符、最多 24 个分块，以适配浏览器配额。
+- 报告存于 `localStorage`（键 `aegis:last-analysis`），刷新页面或重开浏览器后仍可查看，可通过页面操作清除。
 - 主题与语言偏好存于 `localStorage`（`aegis:theme`、`aegis:lang`）。
 - 服务端不落库、不写文件；模型密钥不进入客户端包，也不会在响应中回显。
 - 生产环境建议通过 HTTPS 反向代理访问，避免密钥与内容在传输链路上暴露。

@@ -39,7 +39,7 @@ export function persistDefenseReport(
   };
 
   try {
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch {
     // Storage can be unavailable (private mode / quota); the dialog still works.
   }
@@ -49,7 +49,7 @@ export function loadDefenseReport(): StoredDefenseReport | null {
   if (typeof window === "undefined") return null;
 
   try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
 
     const parsed: unknown = JSON.parse(raw);

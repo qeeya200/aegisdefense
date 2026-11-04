@@ -16,6 +16,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { CyberCard } from "@/components/CyberCard";
 import { PERSONA_ICONS } from "@/components/studio/persona-visuals";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
@@ -57,16 +58,7 @@ function Panel({
   children: ReactNode;
   className?: string;
 }) {
-  return (
-    <section
-      className={cn(
-        "relative overflow-hidden rounded-xl border border-slate-300/60 bg-panel dark:border-white/[0.08]",
-        className,
-      )}
-    >
-      {children}
-    </section>
-  );
+  return <CyberCard className={className}>{children}</CyberCard>;
 }
 
 function SectionHeading({
@@ -115,8 +107,8 @@ export function ReportWorkspace() {
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" />
           {t("report.loading")}
         </div>
-        <div className="h-48 animate-pulse rounded-xl border border-white/[0.06] bg-white/[0.02]" />
-        <div className="h-80 animate-pulse rounded-xl border border-white/[0.06] bg-white/[0.02]" />
+        <div className="h-48 animate-pulse rounded-xl border border-line/60 bg-elevated/40" />
+        <div className="h-80 animate-pulse rounded-xl border border-line/60 bg-elevated/40" />
       </div>
     );
   }
@@ -196,6 +188,9 @@ export function ReportWorkspace() {
               <Badge tone="neutral" dot>
                 {t("report.summary.generated")}
               </Badge>
+              <Badge tone="neutral">
+                {t("report.summary.score")} · {report.overallScore}
+              </Badge>
             </div>
 
             <h2 className="mt-3 text-balance text-[1.55rem] font-semibold leading-snug tracking-[-0.03em] text-white sm:text-[1.8rem]">
@@ -205,7 +200,7 @@ export function ReportWorkspace() {
               {report.summary}
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/[0.06] pt-4">
+            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line/60 pt-4">
               <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
                 {t("report.summary.project")}
               </span>
@@ -220,7 +215,7 @@ export function ReportWorkspace() {
               {project.techStack.slice(0, 5).map((item) => (
                 <span
                   key={item}
-                  className="rounded border border-white/[0.07] bg-elevated/50 px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-[0.1em] text-slate-500"
+                  className="rounded border border-line/70 bg-elevated/50 px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-[0.1em] text-slate-500"
                 >
                   {item}
                 </span>
@@ -228,7 +223,7 @@ export function ReportWorkspace() {
             </div>
           </div>
 
-          <div className="flex flex-col items-center justify-center gap-3 border-t border-white/[0.06] pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          <div className="flex flex-col items-center justify-center gap-3 border-t border-line/60 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
             <ScoreDial score={report.overallScore} hex={verdict.hex} size={164} />
             <div className="text-center">
               <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-500">
@@ -241,7 +236,7 @@ export function ReportWorkspace() {
 
       <div className="grid gap-5 xl:grid-cols-[1.02fr_0.98fr]">
         <Panel className="animate-fade-up animate-delay-100">
-          <div className="border-b border-white/[0.06] px-5 py-4">
+          <div className="border-b border-line/60 px-5 py-4">
             <SectionHeading
               icon={Gauge}
               title={t("report.evaluation.title")}
@@ -253,7 +248,7 @@ export function ReportWorkspace() {
               dimensions={report.dimensions}
               overallScore={report.overallScore}
             />
-            <div className="mx-1 grid grid-cols-2 gap-2 border-t border-white/[0.055] pt-3">
+            <div className="mx-1 grid grid-cols-2 gap-2 border-t border-line/60 pt-3">
               {REPORT_DIMENSION_ORDER.map((id) => {
                 const meta = REPORT_DIMENSIONS[id];
                 const dimension = report.dimensions.find(
@@ -263,7 +258,7 @@ export function ReportWorkspace() {
                 return (
                   <div
                     key={id}
-                    className="flex items-center gap-2 rounded border border-white/[0.055] bg-elevated/45 px-2 py-1.5"
+                    className="flex items-center gap-2 rounded border border-line/60 bg-elevated/45 px-2 py-1.5"
                   >
                     <span
                       className="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -286,7 +281,7 @@ export function ReportWorkspace() {
         </Panel>
 
         <Panel className="animate-fade-up animate-delay-200">
-          <div className="border-b border-white/[0.06] px-5 py-4">
+          <div className="border-b border-line/60 px-5 py-4">
             <SectionHeading
               icon={Layers}
               title={t("report.breakdown.title")}
@@ -317,7 +312,7 @@ export function ReportWorkspace() {
                       </span>
                     </span>
                   </div>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/[0.05]">
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line/60">
                     <span
                       className="block h-full rounded-full transition-[width] duration-700"
                       style={{
@@ -353,6 +348,9 @@ export function ReportWorkspace() {
           </span>
           <span className="h-px flex-1 bg-gradient-to-r from-white/[0.09] to-transparent" />
           <div className="flex items-center gap-2">
+            <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-500">
+              {t("report.vulnerabilities.severityLabel")}
+            </span>
             {severityCounts.map(({ severity, count }) => {
               const meta = SEVERITY_META[severity];
               return (
@@ -451,7 +449,7 @@ export function ReportWorkspace() {
         </Panel>
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.055] px-1 pt-4 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-700">
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 px-1 pt-4 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-700">
         <span className="flex flex-wrap items-center gap-3">
           <span className="flex items-center gap-1.5 text-emerald-300/50">
             <ShieldCheck className="h-3 w-3" strokeWidth={1.6} />
@@ -491,7 +489,7 @@ function AgentColumn({
           background: `linear-gradient(90deg, transparent, color-mix(in srgb, ${accent.hex} 60%, transparent), transparent)`,
         }}
       />
-      <header className="flex items-center gap-2.5 border-b border-white/[0.06] px-4 py-3">
+      <header className="flex items-center gap-2.5 border-b border-line/60 px-4 py-3">
         <span
           className={cn(
             "grid h-8 w-8 place-items-center rounded border",
@@ -514,14 +512,14 @@ function AgentColumn({
             {personaCopy.role}
           </p>
         </div>
-        <span className="ml-auto rounded border border-white/[0.07] bg-elevated/60 px-1.5 py-0.5 font-mono text-[8px] tabular-nums text-slate-500">
+        <span className="ml-auto rounded border border-line/70 bg-elevated/60 px-1.5 py-0.5 font-mono text-[8px] tabular-nums text-slate-500">
           {vulnerabilities.length}
         </span>
       </header>
 
       <div className="flex flex-1 flex-col gap-3 p-3">
         {vulnerabilities.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-white/[0.07] px-4 py-10 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line/70 px-4 py-10 text-center">
             <ShieldCheck className="h-5 w-5 text-emerald-300/40" strokeWidth={1.4} />
             <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
               {t("report.vulnerabilities.emptyTitle")}
@@ -567,7 +565,7 @@ function VulnerabilityCard({
         : t("report.lens.market");
 
   return (
-    <article className="group relative overflow-hidden rounded-lg border border-white/[0.06] bg-elevated/45 p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/[0.12] hover:bg-elevated/70 hover:shadow-[0_10px_30px_-18px_rgba(37,99,235,0.5)]">
+    <article className="group relative overflow-hidden rounded-xl border border-line/60 bg-elevated/45 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#2563eb]/30 hover:bg-elevated/70 hover:shadow-[0_10px_30px_-18px_rgba(37,99,235,0.5)]">
       <div className="flex flex-wrap items-center gap-1.5">
         <span
           className={cn(
@@ -610,7 +608,7 @@ function VulnerabilityCard({
             ▾
           </span>
         </summary>
-        <div className="mt-2 space-y-2 rounded border border-white/[0.05] bg-elevated/50 p-2.5">
+        <div className="mt-2 space-y-2 rounded border border-line/60 bg-elevated/50 p-2.5">
           {vulnerability.fix.length === 0 ? (
             <p className="text-[10px] leading-5 text-slate-600">
               {t("report.vulnerabilities.fallbackFix")}
@@ -631,7 +629,7 @@ function VulnerabilityCard({
           )}
 
           {vulnerability.acceptance.length > 0 ? (
-            <div className="border-t border-white/[0.05] pt-2">
+            <div className="border-t border-line/60 pt-2">
               <p className="font-mono text-[7px] uppercase tracking-[0.13em] text-emerald-300/60">
                 {t("report.vulnerabilities.acceptance")}
               </p>
@@ -651,7 +649,7 @@ function VulnerabilityCard({
         </div>
       </details>
 
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/[0.05] pt-2.5">
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/60 pt-2.5">
         <FixPromptButton
           report={report}
           vulnerability={vulnerability}

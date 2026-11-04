@@ -12,6 +12,7 @@ const report = {
   summary: {
     project: "Project",
     committeeScore: "Weighted score",
+    score: "Score",
     generated: "Report ready",
   },
   evaluation: {
@@ -31,6 +32,7 @@ const report = {
   vulnerabilities: {
     title: "Vulnerability Breakdown",
     note: "raised by agent judges",
+    severityLabel: "Severity",
     emptyTitle: "No unresolved issues",
     emptyDescription: "This agent judge raised no critical vulnerability.",
     remediation: "Remediation",
@@ -51,7 +53,7 @@ const report = {
     empty: "No corrective actions were requested.",
   },
   footer: {
-    sessionLocal: "Session-only analysis",
+    sessionLocal: "Saved in this browser only",
     generated: "Generated",
   },
   lens: {

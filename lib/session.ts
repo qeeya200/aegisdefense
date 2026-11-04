@@ -20,14 +20,14 @@ export function persistProject(project: DefenseProject): void {
     },
   };
 
-  window.sessionStorage.setItem(PROJECT_KEY, JSON.stringify(snapshot));
+  window.localStorage.setItem(PROJECT_KEY, JSON.stringify(snapshot));
 }
 
 export function loadProject(): DefenseProject | null {
   if (typeof window === "undefined") return null;
 
   try {
-    const raw = window.sessionStorage.getItem(PROJECT_KEY);
+    const raw = window.localStorage.getItem(PROJECT_KEY);
     if (!raw) return null;
     return JSON.parse(raw) as DefenseProject;
   } catch {
@@ -37,5 +37,5 @@ export function loadProject(): DefenseProject | null {
 
 export function clearProject(): void {
   if (typeof window === "undefined") return;
-  window.sessionStorage.removeItem(PROJECT_KEY);
+  window.localStorage.removeItem(PROJECT_KEY);
 }

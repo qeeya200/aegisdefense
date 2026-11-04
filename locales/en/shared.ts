@@ -16,12 +16,12 @@ const shared = {
   },
   nav: {
     commandCenter: {
-      label: "Command Center",
-      short: "Command",
+      label: "Home",
+      short: "Home",
     },
     ingestIntel: {
-      label: "Ingest",
-      short: "Ingest",
+      label: "File Import",
+      short: "Import",
     },
     defenseStudio: {
       label: "Defense Room",

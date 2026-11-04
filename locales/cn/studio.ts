@@ -12,6 +12,12 @@ const studio = {
     uplink: "实时链路",
     sse: "流式输出",
     sessionNote: "本次答辩记录 · 3 位智能评委",
+    leaveGuard: {
+      title: "答辩正在进行",
+      body: "离开页面会中断当前质询；已生成的回答会保留在本地。确定要离开吗？",
+      stay: "继续答辩",
+      leave: "仍要离开",
+    },
     errors: {
       unreachable: "无法连接答辩服务，请检查网络后重试。",
       reportFailed: "报告生成失败，请重试。",

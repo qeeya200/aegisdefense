@@ -98,8 +98,8 @@ public/              logo.svg、HarmonyOS Sans 字体
 | --- | --- | --- |
 | 主题 | `ThemeProvider` + `localStorage`（`aegis:theme`） | 跨会话 |
 | 语言 | `LanguageProvider` + `localStorage`（`aegis:lang`） | 跨会话 |
-| 档案快照 | `sessionStorage`（`aegis:active-project`） | 单标签页会话 |
-| 报告结果 | `sessionStorage`（`aegis:last-analysis`） | 单标签页会话 |
+| 档案快照 | `localStorage`（`aegis:active-project`） | 跨会话持久 |
+| 报告结果 | `localStorage`（`aegis:last-analysis`） | 跨会话持久 |
 | 答辩对话 | `DefenseRoom` 组件内 `useState` | 页面生命周期 |
 | 流式文本 | `consumeDefenseStream` 回调驱动 | 单次请求 |
 
@@ -117,7 +117,7 @@ public/              logo.svg、HarmonyOS Sans 字体
   │─────────────────────────────▶│ unpdf 抽取文本                │
   │◀─────────────────────────────│ { text, pageCount }          │
   │                              │                              │
-  │  sessionStorage 存档          │                              │
+  │  localStorage 存档          │                              │
   │                              │                              │
   │  POST /api/defense           │ parseDefenseRequest 校验      │
   │─────────────────────────────▶│ 组装系统提示词                 │
@@ -127,7 +127,7 @@ public/              logo.svg、HarmonyOS Sans 字体
   │─────────────────────────────▶│ 结构化 JSON 提示词             │
   │◀─────────────────────────────│ { report, model }            │
   │                              │                              │
-  │  sessionStorage 存档 → /report 渲染                          │
+  │  localStorage 存档 → /report 渲染                            │
 ```
 
 ## 1.7 接口契约

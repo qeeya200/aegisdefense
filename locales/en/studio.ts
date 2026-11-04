@@ -12,6 +12,12 @@ const studio = {
     uplink: "Stream active",
     sse: "Stream",
     sessionNote: "Session transcript · 3 agent judges",
+    leaveGuard: {
+      title: "Defense in progress",
+      body: "Leaving now stops the current examination; answers already generated stay saved locally. Leave anyway?",
+      stay: "Continue defense",
+      leave: "Leave anyway",
+    },
     errors: {
       unreachable:
         "Could not reach the defense service. Check your connection and retry.",

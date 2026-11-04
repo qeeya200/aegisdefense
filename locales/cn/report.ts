@@ -12,6 +12,7 @@ const report = {
   summary: {
     project: "项目",
     committeeScore: "加权总分",
+    score: "得分",
     generated: "报告已生成",
   },
   evaluation: {
@@ -31,6 +32,7 @@ const report = {
   vulnerabilities: {
     title: "核心短板剖析",
     note: "智能评委提出",
+    severityLabel: "问题程度",
     emptyTitle: "暂无待整改问题",
     emptyDescription: "该评委未识别出核心短板。",
     remediation: "优化方案",
@@ -50,7 +52,7 @@ const report = {
     empty: "本次评审未生成整改建议。",
   },
   footer: {
-    sessionLocal: "分析结果仅保存在本次会话本地",
+    sessionLocal: "分析结果仅保存在本地浏览器",
     generated: "生成时间",
   },
   lens: {
