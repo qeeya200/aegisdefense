@@ -1,4 +1,5 @@
 import dashboard from "./cn/dashboard";
+import history from "./cn/history";
 import report from "./cn/report";
 import shared from "./cn/shared";
 import studio from "./cn/studio";
@@ -11,6 +12,7 @@ const cn: Dictionary = {
   upload,
   studio,
   report,
+  history,
 };
 
 export default cn;

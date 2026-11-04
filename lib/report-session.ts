@@ -1,4 +1,5 @@
 import type { DefenseProjectContext, DefenseReport } from "@/types";
+import { archiveDefenseReport } from "@/lib/history";
 
 const STORAGE_KEY = "aegis:last-analysis";
 
@@ -43,6 +44,8 @@ export function persistDefenseReport(
   } catch {
     // Storage can be unavailable (private mode / quota); the dialog still works.
   }
+
+  archiveDefenseReport(payload);
 }
 
 export function loadDefenseReport(): StoredDefenseReport | null {

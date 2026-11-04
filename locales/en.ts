@@ -1,4 +1,5 @@
 import dashboard from "./en/dashboard";
+import history from "./en/history";
 import report from "./en/report";
 import shared from "./en/shared";
 import studio from "./en/studio";
@@ -10,6 +11,7 @@ const en = {
   upload,
   studio,
   report,
+  history,
 };
 
 export default en;

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Languages, Moon, Sun } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
+import { HistoryLauncher } from "@/components/history/HistoryLauncher";
 import { AegisBrand } from "@/components/ui/AegisBrand";
 import { NAV_ITEMS, navItemForPath } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -66,6 +67,10 @@ export function Navbar() {
 
       <div className="flex shrink-0 items-center">
         <div className="flex items-center gap-0.5 rounded-md border border-white/[0.08] bg-white/[0.02] p-0.5">
+          <HistoryLauncher />
+
+          <span className="h-4 w-px bg-white/[0.08]" />
+
           <button
             type="button"
             onClick={toggleLanguage}

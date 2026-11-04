@@ -21,6 +21,7 @@ import { PERSONA_ICONS } from "@/components/studio/persona-visuals";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { ACCENT_STYLES } from "@/lib/agents";
+import { HISTORY_REPORT_LOADED_EVENT } from "@/lib/history";
 import { PERSONA_ORDER, PERSONA_PROFILES } from "@/lib/personas";
 import {
   REPORT_DIMENSIONS,
@@ -96,6 +97,14 @@ export function ReportWorkspace() {
   useEffect(() => {
     setStored(loadDefenseReport());
     setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    const handleLoaded = () => setStored(loadDefenseReport());
+    window.addEventListener(HISTORY_REPORT_LOADED_EVENT, handleLoaded);
+
+    return () =>
+      window.removeEventListener(HISTORY_REPORT_LOADED_EVENT, handleLoaded);
   }, []);
 
   const dateLocale = language === "cn" ? "zh-CN" : "en-GB";

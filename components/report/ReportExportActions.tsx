@@ -6,6 +6,7 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
+import { HISTORY_REPORT_LOADED_EVENT } from "@/lib/history";
 import {
   buildReportFileName,
   buildReportMarkdown,
@@ -24,7 +25,12 @@ export function ReportExportActions() {
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setHasReport(loadDefenseReport() !== null);
+    const refresh = () => setHasReport(loadDefenseReport() !== null);
+    refresh();
+    window.addEventListener(HISTORY_REPORT_LOADED_EVENT, refresh);
+
+    return () =>
+      window.removeEventListener(HISTORY_REPORT_LOADED_EVENT, refresh);
   }, []);
 
   useEffect(() => {
