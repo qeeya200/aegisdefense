@@ -42,10 +42,10 @@ function deltaClass(value: number): string {
   return "text-slate-500";
 }
 
-function scoreTone(score: number): "emerald" | "cyan" | "amber" {
-  if (score >= 80) return "emerald";
-  if (score >= 60) return "cyan";
-  return "amber";
+function scoreTextClass(score: number): string {
+  if (score >= 80) return "text-[#15803d] dark:text-[#86efac]";
+  if (score >= 60) return "text-[#2563eb] dark:text-[#93c5fd]";
+  return "text-[#b45309] dark:text-[#fcd34d]";
 }
 
 export function HistoryLauncher() {
@@ -141,7 +141,7 @@ export function HistoryLauncher() {
                       <h2 className="text-[15px] font-semibold text-slate-100">
                         {t("history.title")}
                       </h2>
-                      <span className="rounded-full border border-[#2563eb]/20 bg-[#2563eb]/[0.06] px-2 py-0.5 font-mono text-[9px] tracking-[0.04em] text-[#2563eb] dark:border-[#3b82f6]/25 dark:bg-[#3b82f6]/[0.10] dark:text-[#93c5fd]">
+                      <span className="text-[11px] font-normal text-slate-500">
                         {t("history.countPrefix")}
                         {records.length}
                         {t("history.countSuffix")}
@@ -223,12 +223,17 @@ export function HistoryLauncher() {
                                     )}
                                   </p>
                                 </div>
-                                <Badge
-                                  tone={scoreTone(record.score)}
-                                  className="shrink-0 justify-center px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums"
+                                <span
+                                  className={cn(
+                                    "shrink-0 font-mono text-[13px] font-semibold tabular-nums",
+                                    scoreTextClass(record.score),
+                                  )}
                                 >
                                   {record.score}
-                                </Badge>
+                                  <span className="ml-0.5 text-[10px] font-normal text-slate-500">
+                                    {t("history.scoreSuffix")}
+                                  </span>
+                                </span>
                               </div>
 
                               <div className="mt-2 flex flex-wrap items-center gap-1.5">
