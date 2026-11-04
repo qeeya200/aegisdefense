@@ -51,6 +51,8 @@ const shared = {
         "看总分、主要短板和下一步怎么改，还能一键生成可直接使用的优化提示词。",
       defenseRoom: "回到答辩室",
       newDossier: "换一份材料",
+      exportMarkdown: "导出 Markdown",
+      exportPdf: "导出 PDF",
     },
   },
   personas: {

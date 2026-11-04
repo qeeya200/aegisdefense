@@ -13,7 +13,7 @@ export function Sidebar() {
   const { dictionary, t } = useLanguage();
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-white/[0.06] bg-canvas/85 backdrop-blur-2xl lg:flex">
+    <aside className="print:hidden fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-white/[0.06] bg-canvas/85 backdrop-blur-2xl lg:flex">
       <div className="pointer-events-none absolute inset-y-0 right-0 w-px bg-gradient-to-b from-transparent via-cyan-400/20 to-transparent" />
 
       <div className="flex h-[86px] items-center px-6">

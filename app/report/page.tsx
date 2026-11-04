@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ReportExportActions } from "@/components/report/ReportExportActions";
 import { ReportWorkspace } from "@/components/report/ReportWorkspace";
 import { buttonVariants } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -16,10 +17,12 @@ export default function ReportPage() {
   return (
     <>
       <PageHeader
+        className="print:hidden"
         titleKey="pages.report.title"
         descriptionKey="pages.report.description"
         actions={
           <>
+            <ReportExportActions />
             <Link
               href="/studio"
               className={buttonVariants({ variant: "outline", size: "sm" })}

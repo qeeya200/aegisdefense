@@ -380,3 +380,40 @@ html.lang-transition main {
     opacity: 0;
   }
 }
+
+/* Clean, paginated PDF export via the browser print pipeline. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  .site-backdrop {
+    display: none !important;
+  }
+
+  main {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Keep the exact card tints and borders in the printed output. */
+  html,
+  body,
+  main,
+  main * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
