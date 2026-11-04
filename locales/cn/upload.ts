@@ -8,10 +8,6 @@ const upload = {
       fileUplink: "文件上传",
       rawBrief: "粘贴文本",
     },
-    mode: {
-      upload: "PDF · MD · TXT",
-      paste: "纯文本",
-    },
     dropzone: {
       idleHeading: "将文件拖放到此处",
       dropHeading: "松开以上传",

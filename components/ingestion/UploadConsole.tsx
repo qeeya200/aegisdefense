@@ -12,13 +12,12 @@ import {
   ShieldCheck,
   Upload,
   X,
-  Zap,
 } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { VoiceInputButton } from "@/components/ui/VoiceInputButton";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { ACCEPTED_FILE_TYPES } from "@/lib/pdf-parser";
 import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -151,12 +150,6 @@ export function UploadConsole({
               {t("upload.console.tabs.rawBrief")}
             </button>
           </div>
-
-          <span className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-700">
-            {mode === "upload"
-              ? t("upload.console.mode.upload")
-              : t("upload.console.mode.paste")}
-          </span>
         </div>
 
         {error ? (
@@ -215,86 +208,70 @@ export function UploadConsole({
             }}
             onDrop={handleDrop}
             className={cn(
-              "group relative flex min-h-[330px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed px-6 py-10 text-center transition-all duration-300 focus-visible:outline-none",
+              "group relative flex min-h-[330px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed px-6 py-10 text-center transition-colors duration-200 focus-visible:outline-none",
               dragging
-                ? "border-cyan-300/65 bg-cyan-400/[0.055] shadow-[inset_0_0_60px_-30px_rgba(34,211,238,0.45)]"
-                : "border-white/[0.13] bg-surface/70 hover:border-cyan-400/35 hover:bg-cyan-400/[0.025]",
+                ? "border-[#2563eb]/60 bg-[#2563eb]/[0.04] dark:border-[#60a5fa]/60"
+                : "border-line/50 bg-panel hover:border-[#2563eb]/40 dark:hover:border-[#60a5fa]/40",
             )}
           >
             <div
               className="pointer-events-none absolute inset-0 bg-grid-pattern mask-fade"
               aria-hidden="true"
             />
-            <div
+
+            <FileUp
               className={cn(
-                "pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent to-transparent transition-colors duration-300",
-                dragging ? "via-cyan-300/80" : "via-cyan-300/25",
+                "relative h-7 w-7 text-slate-400 transition-transform duration-200",
+                dragging ? "-translate-y-0.5" : "group-hover:-translate-y-0.5",
               )}
-              aria-hidden="true"
+              strokeWidth={1.5}
             />
-            <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-              <div className="absolute left-1/2 top-0 h-full w-24 -translate-x-1/2 bg-gradient-to-b from-cyan-300/0 via-cyan-300/[0.035] to-cyan-300/0 blur-xl" />
-            </div>
 
-            <div className="relative mb-6 grid h-20 w-20 place-items-center">
-              <span
-                className={cn(
-                  "absolute inset-0 rounded-full border border-dashed transition-all duration-500",
-                  dragging
-                    ? "scale-110 rotate-45 border-cyan-300/50"
-                    : "border-cyan-300/20 group-hover:rotate-45",
-                )}
-              />
-              <span className="absolute inset-2 rounded-full border border-cyan-300/15" />
-              <span className="absolute inset-3 animate-pulse-ring rounded-full border border-cyan-300/25" />
-              <span className="relative grid h-12 w-12 place-items-center rounded-xl border border-cyan-300/30 bg-cyan-400/[0.08] shadow-[0_0_30px_-8px_rgba(34,211,238,0.65)]">
-                <FileUp
-                  className={cn(
-                    "h-5 w-5 text-cyan-200 transition-transform duration-300",
-                    dragging ? "-translate-y-0.5" : "group-hover:-translate-y-0.5",
-                  )}
-                  strokeWidth={1.5}
-                />
-              </span>
-            </div>
-
-            <h2 className="relative text-lg font-medium tracking-[-0.02em] text-slate-100">
+            <h2 className="relative mt-5 text-[1.35rem] font-semibold leading-tight tracking-[-0.02em] text-slate-100">
               {dragging
                 ? t("upload.console.dropzone.dropHeading")
                 : t("upload.console.dropzone.idleHeading")}
             </h2>
-            <p className="relative mt-2 max-w-sm text-xs leading-5 text-slate-500">
+            <p className="relative mt-2 max-w-[420px] text-[12.5px] leading-6 text-slate-500">
               {t("upload.console.dropzone.description")}
             </p>
 
-            <span className="relative mt-5 inline-flex h-9 items-center gap-2 rounded-md border border-white/[0.09] bg-white/[0.035] px-3.5 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-300 transition-colors group-hover:border-cyan-400/35 group-hover:bg-cyan-400/[0.055] group-hover:text-cyan-200">
-              <Upload className="h-3 w-3" />
+            <span
+              className={cn(
+                buttonVariants({ variant: "primary", size: "sm" }),
+                "relative mt-6",
+              )}
+            >
+              <Upload className="h-3.5 w-3.5" />
               {t("upload.console.dropzone.browse")}
             </span>
 
-            <div className="relative mt-6 flex flex-wrap items-center justify-center gap-2">
-              {["PDF", "MARKDOWN", "TEXT"].map((format) => (
-                <span
-                  key={format}
-                  className="rounded border border-white/[0.06] bg-black/25 px-2 py-1 font-mono text-[7.5px] tracking-[0.14em] text-slate-600"
-                >
+            <div className="relative mt-4 flex flex-wrap items-center justify-center gap-x-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
+              {["PDF", "MARKDOWN", "TEXT"].map((format, index) => (
+                <span key={format} className="flex items-center gap-2">
+                  {index > 0 ? (
+                    <span className="h-1 w-1 rounded-full bg-slate-500/60" />
+                  ) : null}
                   {format}
                 </span>
               ))}
-              <span className="font-mono text-[7.5px] tracking-[0.12em] text-slate-700">
-                {t("upload.console.dropzone.maxSize")}
-              </span>
+              <span className="h-1 w-1 rounded-full bg-slate-500/60" />
+              <span>{t("upload.console.dropzone.maxSize")}</span>
             </div>
 
             {dragging ? (
-              <div className="pointer-events-none absolute inset-0 grid place-items-center bg-canvas/55 backdrop-blur-[2px]">
+              <div className="pointer-events-none absolute inset-0 grid place-items-center bg-canvas/80">
                 <div className="flex flex-col items-center">
-                  <Zap className="h-7 w-7 animate-pulse text-cyan-300" />
-                  <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.25em] text-cyan-200">
+                  <FileUp
+                    className="h-7 w-7 text-[#2563eb] dark:text-[#60a5fa]"
+                    strokeWidth={1.5}
+                  />
+                  <p className="mt-2 text-[12.5px] font-medium text-slate-500">
                     {t("upload.console.dropzone.dragging")}
                   </p>
                 </div>
               </div>
+
             ) : null}
           </div>
         ) : (

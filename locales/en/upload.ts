@@ -8,10 +8,6 @@ const upload = {
       fileUplink: "File upload",
       rawBrief: "Paste text",
     },
-    mode: {
-      upload: "PDF · MD · TXT",
-      paste: "Plain text",
-    },
     dropzone: {
       idleHeading: "Drop a document here",
       dropHeading: "Release to upload",
