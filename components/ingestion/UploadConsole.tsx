@@ -106,7 +106,13 @@ export function UploadConsole({
             <span className="h-2 w-2 rounded-full bg-emerald-300/70" />
           </div>
         </div>
-        <Badge tone={isParsing ? "cyan" : "neutral"} dot pulse={isParsing}>
+        <Badge
+          borderless
+          tone="neutral"
+          dotTone={isParsing ? "cyan" : "amber"}
+          dot
+          pulse={isParsing}
+        >
           {isParsing
             ? t("upload.console.status.decoding")
             : t("upload.console.status.awaiting")}

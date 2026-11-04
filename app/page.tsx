@@ -57,19 +57,19 @@ const PROTOCOL_STEPS: Array<{
     titleKey: "dashboard.steps.ingest.title",
     descriptionKey: "dashboard.steps.ingest.description",
     icon: FileUp,
-    accent: "text-cyan-300",
+    accent: "text-blue-600 dark:text-blue-400",
   },
   {
     titleKey: "dashboard.steps.index.title",
     descriptionKey: "dashboard.steps.index.description",
     icon: Database,
-    accent: "text-violet-300",
+    accent: "text-blue-600 dark:text-blue-400",
   },
   {
     titleKey: "dashboard.steps.council.title",
     descriptionKey: "dashboard.steps.council.description",
     icon: Swords,
-    accent: "text-fuchsia-300",
+    accent: "text-blue-600 dark:text-blue-400",
   },
 ];
 
@@ -196,7 +196,7 @@ export default function CommandCenterPage() {
                 <T k="dashboard.sequence.subtitle" />
               </p>
             </div>
-            <Badge tone="neutral">
+            <Badge tone="cyan">
               <T k="dashboard.sequence.badge" />
             </Badge>
           </div>
@@ -279,7 +279,7 @@ export default function CommandCenterPage() {
                 <T k="dashboard.council.subtitle" />
               </p>
             </div>
-            <Badge tone="violet" dot>
+            <Badge tone="violet">
               <T k="dashboard.council.badge" />
             </Badge>
           </div>

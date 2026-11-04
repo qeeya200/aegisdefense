@@ -56,7 +56,11 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
           </span>
         </div>
         <Badge
+          borderless
           tone={isIndexed ? "emerald" : phase === "parsing" ? "cyan" : "neutral"}
+          dotTone={
+            isIndexed ? "emerald" : phase === "parsing" ? "cyan" : "amber"
+          }
           dot
           pulse={phase === "parsing"}
         >

@@ -102,13 +102,11 @@ export function DefenseReportDialog({
     >
       <div
         className={cn(
-          "card-elevation relative w-full overflow-hidden rounded-xl border border-white/[0.09] bg-panel",
+          "card-elevation relative w-full overflow-hidden rounded-xl border border-line/60 bg-panel",
           status === "ready" ? "max-w-4xl" : "max-w-lg",
         )}
       >
-        <div className="pointer-events-none absolute inset-0 bg-grid-pattern" />
-
-        <div className="relative flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-6">
+        <div className="relative flex items-center justify-between gap-3 border-b border-line/50 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <Image
               src="/logo.svg"
