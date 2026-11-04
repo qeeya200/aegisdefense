@@ -7,7 +7,6 @@ import {
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { ACCENT_STYLES } from "@/lib/agents";
@@ -87,9 +86,6 @@ export function DefenseTranscript({
             />
           </div>
 
-          <Badge tone="emerald" dot pulse>
-            {t("studio.transcript.channelArmed")}
-          </Badge>
           <h3 className="mt-4 max-w-sm text-balance text-xl font-semibold leading-tight tracking-[-0.02em] text-slate-100">
             {t("studio.transcript.emptyTitle")}
           </h3>

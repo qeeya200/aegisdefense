@@ -1,20 +1,23 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-type BadgeTone =
+export type BadgeTone =
   | "cyan"
   | "violet"
   | "magenta"
   | "emerald"
   | "amber"
-  | "neutral";
+  | "neutral"
+  | "plain";
+
+type BadgeSize = "sm" | "xs" | "tag";
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: BadgeTone;
+  size?: BadgeSize;
   dot?: boolean;
   dotTone?: BadgeTone;
   pulse?: boolean;
-  borderless?: boolean;
 }
 
 const toneStyles: Record<BadgeTone, string> = {
@@ -28,15 +31,19 @@ const toneStyles: Record<BadgeTone, string> = {
     "bg-[#d97706]/[0.10] text-[#b45309] dark:bg-[#f59e0b]/[0.12] dark:text-[#fcd34d]",
   neutral:
     "bg-slate-500/[0.05] text-slate-500 dark:bg-white/[0.04] dark:text-slate-400",
+  plain: "bg-[#ffffff] text-slate-500 dark:bg-white/[0.06] dark:text-slate-300",
 };
 
-const borderStyles: Record<BadgeTone, string> = {
-  cyan: "border-[#2563eb]/25 dark:border-[#3b82f6]/30",
-  violet: "border-[#2563eb]/25 dark:border-[#3b82f6]/30",
-  magenta: "border-[#d97706]/25 dark:border-[#f59e0b]/25",
-  emerald: "border-[#16a34a]/25 dark:border-[#22c55e]/25",
-  amber: "border-[#d97706]/25 dark:border-[#f59e0b]/25",
-  neutral: "border-slate-300/70 dark:border-white/[0.12]",
+const sizeStyles: Record<BadgeSize, string> = {
+  sm: "gap-1.5 px-2.5 py-1 font-sans text-[11px]",
+  xs: "gap-1 px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em]",
+  tag: "gap-1.5 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.1em]",
+};
+
+const dotSize: Record<BadgeSize, string> = {
+  sm: "h-1.5 w-1.5",
+  xs: "h-1 w-1",
+  tag: "h-1 w-1",
 };
 
 const dotStyles: Record<BadgeTone, string> = {
@@ -46,14 +53,15 @@ const dotStyles: Record<BadgeTone, string> = {
   emerald: "bg-[#16a34a] dark:bg-[#4ade80]",
   amber: "bg-[#d97706] dark:bg-[#fbbf24]",
   neutral: "bg-slate-400",
+  plain: "bg-slate-400",
 };
 
 export function Badge({
   tone = "neutral",
+  size = "sm",
   dot = false,
   dotTone,
   pulse = false,
-  borderless = false,
   className,
   children,
   ...props
@@ -63,15 +71,15 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-sans text-[11px] font-medium leading-none",
-        !borderless && ["border", borderStyles[tone]],
+        "inline-flex items-center rounded-full font-medium leading-none",
+        sizeStyles[size],
         toneStyles[tone],
         className,
       )}
       {...props}
     >
       {dot ? (
-        <span className="relative flex h-1.5 w-1.5">
+        <span className={cn("relative flex", dotSize[size])}>
           {pulse ? (
             <span
               className={cn(
@@ -82,7 +90,8 @@ export function Badge({
           ) : null}
           <span
             className={cn(
-              "relative inline-flex h-1.5 w-1.5 rounded-full",
+              "relative inline-flex rounded-full",
+              dotSize[size],
               dotStyles[resolvedDotTone],
             )}
           />

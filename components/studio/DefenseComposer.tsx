@@ -99,8 +99,15 @@ export function DefenseComposer({
               <span className="text-slate-500">{String(Math.max(round, 1)).padStart(2, "0")}</span>
             </span>
             <span className="hidden h-2.5 w-px bg-white/[0.07] sm:block" />
-            <span className="hidden sm:block">
-              {t("studio.composer.hint")}
+            <span className="hidden items-center gap-1.5 sm:flex">
+              <Kbd>Enter</Kbd>
+              <span>{t("studio.composer.hintSend")}</span>
+            </span>
+            <span className="hidden items-center gap-1.5 sm:flex">
+              <Kbd>Shift</Kbd>
+              <span>+</span>
+              <Kbd>Enter</Kbd>
+              <span>{t("studio.composer.hintNewline")}</span>
             </span>
             {value.length > 0 ? (
               <span className="text-slate-600">
@@ -145,5 +152,13 @@ export function DefenseComposer({
         </span>
       </p>
     </div>
+  );
+}
+
+function Kbd({ children }: { children: string }) {
+  return (
+    <kbd className="rounded bg-[#ffffff] px-1.5 py-0.5 font-mono text-[7.5px] leading-none tracking-normal text-slate-500 shadow-[0_1px_0_rgba(15,23,42,0.06)] dark:bg-white/[0.08] dark:text-slate-300">
+      {children}
+    </kbd>
   );
 }

@@ -18,7 +18,7 @@ import {
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { CyberCard } from "@/components/CyberCard";
 import { PERSONA_ICONS } from "@/components/studio/persona-visuals";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ACCENT_STYLES } from "@/lib/agents";
@@ -27,7 +27,6 @@ import { PERSONA_ORDER, PERSONA_PROFILES } from "@/lib/personas";
 import {
   REPORT_DIMENSIONS,
   REPORT_DIMENSION_ORDER,
-  SEVERITY_META,
   SEVERITY_ORDER,
 } from "@/lib/report-dimensions";
 import { VERDICT_META } from "@/lib/report-verdict";
@@ -38,11 +37,26 @@ import {
 import { cn } from "@/lib/utils";
 import type {
   DefenseReportVulnerability,
+  EvaluationDimensionId,
   MentorPersonaId,
+  VulnerabilitySeverity,
 } from "@/types";
 import { EvaluationRadar } from "./EvaluationRadar";
 import { FixPromptButton } from "./FixPromptButton";
 import { ScoreDial } from "./ScoreDial";
+
+const SEVERITY_TONE: Record<VulnerabilitySeverity, BadgeTone> = {
+  critical: "amber",
+  high: "cyan",
+  medium: "neutral",
+};
+
+const DIMENSION_TONE: Record<EvaluationDimensionId, BadgeTone> = {
+  "technical-depth": "cyan",
+  "defense-expression": "violet",
+  "innovation-rigor": "emerald",
+  "practical-deployment": "amber",
+};
 
 function formatTimestamp(value: string, locale: string): string | null {
   const date = new Date(value);
@@ -193,12 +207,9 @@ export function ReportWorkspace() {
                 {project.domain}
               </span>
               {project.techStack.slice(0, 5).map((item) => (
-                <span
-                  key={item}
-                  className="rounded border border-line/70 bg-elevated/50 px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-[0.1em] text-slate-500"
-                >
+                <Badge key={item} tone="plain" size="tag">
                   {item}
-                </span>
+                </Badge>
               ))}
             </div>
           </div>
@@ -328,23 +339,11 @@ export function ReportWorkspace() {
           </span>
           <span className="h-px flex-1 bg-gradient-to-r from-white/[0.09] to-transparent" />
           <div className="flex items-center gap-2">
-            {severityCounts.map(({ severity, count }) => {
-              const meta = SEVERITY_META[severity];
-              return (
-                <span
-                  key={severity}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em]",
-                    meta.border,
-                    meta.bg,
-                    meta.text,
-                  )}
-                >
-                  <span className={cn("h-1 w-1 rounded-full", meta.dot)} />
-                  {dictionary.severity[severity].label} {count}
-                </span>
-              );
-            })}
+            {severityCounts.map(({ severity, count }) => (
+              <Badge key={severity} tone={SEVERITY_TONE[severity]} size="xs" dot>
+                {dictionary.severity[severity].label} {count}
+              </Badge>
+            ))}
           </div>
         </div>
 
@@ -489,9 +488,9 @@ function AgentColumn({
             {personaCopy.role}
           </p>
         </div>
-        <span className="ml-auto rounded border border-line/70 bg-elevated/60 px-1.5 py-0.5 font-mono text-[8px] tabular-nums text-slate-500">
+        <Badge size="xs" tone="neutral" className="ml-auto tabular-nums">
           {vulnerabilities.length}
-        </span>
+        </Badge>
       </header>
 
       <div className="flex flex-1 flex-col gap-3 p-3">
@@ -530,8 +529,6 @@ function VulnerabilityCard({
   project: StoredDefenseReport["project"];
 }) {
   const { dictionary, t } = useLanguage();
-  const severity = SEVERITY_META[vulnerability.severity];
-  const dimension = REPORT_DIMENSIONS[vulnerability.dimensionId];
   const severityCopy = dictionary.severity[vulnerability.severity];
   const dimensionCopy = dictionary.dimensions[vulnerability.dimensionId];
   const lens =
@@ -544,27 +541,21 @@ function VulnerabilityCard({
   return (
     <article className="group relative overflow-hidden rounded-xl border border-line/60 bg-elevated/45 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#2563eb]/30 hover:bg-elevated/70 hover:shadow-[0_10px_30px_-18px_rgba(37,99,235,0.5)]">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span
-          className={cn(
-            "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.13em]",
-            severity.border,
-            severity.bg,
-            severity.text,
-          )}
+        <Badge
+          tone={SEVERITY_TONE[vulnerability.severity]}
+          size="xs"
+          dot
+          className="tracking-[0.13em]"
         >
-          <span className={cn("h-1 w-1 rounded-full", severity.dot)} />
           {severityCopy.label}
-        </span>
-        <span
-          className={cn(
-            "rounded border px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.11em]",
-            dimension.border,
-            dimension.bg,
-            dimension.text,
-          )}
+        </Badge>
+        <Badge
+          tone={DIMENSION_TONE[vulnerability.dimensionId]}
+          size="xs"
+          className="tracking-[0.11em]"
         >
           {dimensionCopy.label}
-        </span>
+        </Badge>
       </div>
 
       <h3 className="mt-2 text-[12.5px] font-semibold leading-snug tracking-[-0.01em] text-slate-100">

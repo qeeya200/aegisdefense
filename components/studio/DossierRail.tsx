@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { Badge } from "@/components/ui/Badge";
 import type { TranslationKey } from "@/lib/i18n";
 import { cn, formatNumber } from "@/lib/utils";
 import type {
@@ -82,12 +83,9 @@ export function DossierRail({
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           {project.profile.techStack.slice(0, 6).map((technology) => (
-            <span
-              key={technology}
-              className="rounded border border-line/40 bg-elevated/50 px-1.5 py-1 text-[9px] uppercase tracking-[0.08em] text-slate-500"
-            >
+            <Badge key={technology} tone="neutral" size="tag">
               {technology}
-            </span>
+            </Badge>
           ))}
           {project.profile.techStack.length === 0 ? (
             <span className="text-[10px] text-slate-500">

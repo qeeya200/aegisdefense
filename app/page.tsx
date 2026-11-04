@@ -242,12 +242,9 @@ export default function CommandCenterPage() {
           <div className="border-t border-white/[0.055] px-5 py-4 md:px-6">
             <div className="mb-4 flex flex-wrap gap-1.5">
               {EVALUATION_AXES.map((axis) => (
-                <span
-                  key={axis}
-                  className="rounded border border-white/[0.06] bg-white/[0.018] px-2 py-1 font-mono text-[7.5px] uppercase tracking-[0.14em] text-slate-600"
-                >
+                <Badge key={axis} tone="neutral" size="tag">
                   <T k={axis} />
-                </span>
+                </Badge>
               ))}
             </div>
             <Link

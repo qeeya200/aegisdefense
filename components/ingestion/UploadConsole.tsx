@@ -106,9 +106,7 @@ export function UploadConsole({
           </div>
         </div>
         <Badge
-          borderless
-          tone="neutral"
-          dotTone={isParsing ? "cyan" : "amber"}
+          tone={isParsing ? "cyan" : "amber"}
           dot
           pulse={isParsing}
         >

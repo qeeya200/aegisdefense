@@ -50,7 +50,7 @@ const upload = {
     },
     footer: {
       encryption: "Session-local processing",
-      retention: "No third-party retention",
+      retention: "Privacy protected",
     },
   },
   workspace: {

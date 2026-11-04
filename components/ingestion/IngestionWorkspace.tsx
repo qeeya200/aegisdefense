@@ -165,9 +165,7 @@ export function IngestionWorkspace() {
                 </span>
               </div>
               <Badge
-                borderless
-                tone={project ? "cyan" : "neutral"}
-                dotTone={project ? "cyan" : "amber"}
+                tone={project ? "cyan" : "amber"}
                 dot
                 pulse={Boolean(project)}
               >

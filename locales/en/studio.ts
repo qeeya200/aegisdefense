@@ -60,7 +60,8 @@ const studio = {
     },
     aria: "Response",
     round: "Round",
-    hint: "Enter to send · Shift+Enter for a new line",
+    hintSend: "send",
+    hintNewline: "new line",
     stop: "Stop",
     transmit: "Send",
     status: {

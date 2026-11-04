@@ -110,7 +110,11 @@ export function ProjectDossier({
         </div>
 
         <div className="flex items-center gap-2">
-          <Badge tone="emerald" dot pulse={isStarting}>
+          <Badge
+            tone={isStarting ? "cyan" : "emerald"}
+            dot
+            pulse={isStarting}
+          >
             {isStarting
               ? t("upload.dossier.header.arming")
               : t("upload.dossier.header.ready")}
@@ -323,12 +327,9 @@ export function ProjectDossier({
                 {project.profile.techStack.length > 0 ? (
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {project.profile.techStack.map((technology) => (
-                      <span
-                        key={technology}
-                        className="rounded-md border border-cyan-400/15 bg-cyan-400/[0.045] px-2 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.1em] text-cyan-100/70 transition-colors hover:border-cyan-400/35 hover:bg-cyan-400/[0.08]"
-                      >
+                      <Badge key={technology} tone="plain" size="tag">
                         {technology}
-                      </span>
+                      </Badge>
                     ))}
                   </div>
                 ) : (
@@ -408,12 +409,9 @@ export function ProjectDossier({
                   {t("upload.dossier.sections.detected")}
                 </span>
                 {project.analysis.detectedSections.map((section) => (
-                  <span
-                    key={section}
-                    className="rounded border border-emerald-400/15 bg-emerald-400/[0.035] px-1.5 py-1 font-mono text-[7px] uppercase tracking-[0.1em] text-emerald-300/60"
-                  >
+                  <Badge key={section} tone="emerald" size="tag">
                     {section}
-                  </span>
+                  </Badge>
                 ))}
               </div>
             ) : null}

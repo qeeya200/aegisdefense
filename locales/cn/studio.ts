@@ -58,7 +58,8 @@ const studio = {
     },
     aria: "答辩回答输入框",
     round: "轮次",
-    hint: "Enter 发送 · Shift+Enter 换行",
+    hintSend: "发送",
+    hintNewline: "换行",
     stop: "终止输出",
     transmit: "发送",
     status: {

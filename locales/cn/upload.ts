@@ -50,7 +50,7 @@ const upload = {
     },
     footer: {
       encryption: "本地会话处理",
-      retention: "不会留存至第三方服务器",
+      retention: "隐私保护",
     },
   },
   workspace: {
