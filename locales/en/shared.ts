@@ -51,8 +51,9 @@ const shared = {
         "See your score, the main weak spots, and exactly what to fix, plus a copy-ready improvement prompt.",
       defenseRoom: "Back to rehearsal",
       newDossier: "New materials",
-      exportMarkdown: "Export Markdown",
-      exportPdf: "Export PDF",
+      exportMenu: "Export report",
+      exportPdf: "Export as PDF",
+      exportMarkdown: "Export as Markdown",
     },
   },
   personas: {

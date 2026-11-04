@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Download, Printer } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Download, FileDown, Printer } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
 import {
   buildReportFileName,
   buildReportMarkdown,
@@ -12,16 +13,45 @@ import {
 } from "@/lib/report-export";
 import { loadDefenseReport } from "@/lib/report-session";
 
+const MENU_ITEM_CLASS =
+  "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[12px] text-slate-400 transition-colors hover:bg-elevated hover:text-slate-100 focus-visible:bg-elevated focus-visible:text-slate-100 focus-visible:outline-none";
+
 export function ReportExportActions() {
   const { language, dictionary, t } = useLanguage();
   const { theme, setTheme } = useTheme();
   const [hasReport, setHasReport] = useState(false);
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setHasReport(loadDefenseReport() !== null);
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
   const handleMarkdown = () => {
+    setOpen(false);
     const stored = loadDefenseReport();
     if (!stored) return;
 
@@ -34,6 +64,7 @@ export function ReportExportActions() {
   };
 
   const handlePdf = () => {
+    setOpen(false);
     if (loadDefenseReport() === null) return;
 
     // Print styles assume the light palette, so switch for the print snapshot
@@ -47,25 +78,51 @@ export function ReportExportActions() {
   };
 
   return (
-    <>
+    <div ref={menuRef} className="relative">
       <Button
-        variant="outline"
-        size="sm"
-        onClick={handleMarkdown}
-        disabled={!hasReport}
-      >
-        <Download className="h-3.5 w-3.5" />
-        {t("pages.report.exportMarkdown")}
-      </Button>
-      <Button
+        type="button"
         variant="primary"
         size="sm"
-        onClick={handlePdf}
+        aria-haspopup="menu"
+        aria-expanded={open}
         disabled={!hasReport}
+        onClick={() => setOpen((value) => !value)}
       >
-        <Printer className="h-3.5 w-3.5" />
-        {t("pages.report.exportPdf")}
+        <Download className="h-3.5 w-3.5" />
+        {t("pages.report.exportMenu")}
+        <ChevronDown
+          className={cn(
+            "h-3.5 w-3.5 transition-transform duration-200",
+            open && "rotate-180",
+          )}
+        />
       </Button>
-    </>
+
+      {open ? (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-20 mt-2 w-48 overflow-hidden rounded-lg border border-line/70 bg-panel p-1 shadow-[0_16px_40px_-20px_rgba(15,23,42,0.35)]"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={handlePdf}
+            className={MENU_ITEM_CLASS}
+          >
+            <Printer className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#93c5fd]" />
+            {t("pages.report.exportPdf")}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={handleMarkdown}
+            className={MENU_ITEM_CLASS}
+          >
+            <FileDown className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#93c5fd]" />
+            {t("pages.report.exportMarkdown")}
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }
