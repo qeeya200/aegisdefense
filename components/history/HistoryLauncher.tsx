@@ -42,6 +42,12 @@ function deltaClass(value: number): string {
   return "text-slate-500";
 }
 
+function scoreTone(score: number): "emerald" | "cyan" | "amber" {
+  if (score >= 80) return "emerald";
+  if (score >= 60) return "cyan";
+  return "amber";
+}
+
 export function HistoryLauncher() {
   const { language, dictionary, t } = useLanguage();
   const router = useRouter();
@@ -135,7 +141,11 @@ export function HistoryLauncher() {
                       <h2 className="text-[15px] font-semibold text-slate-100">
                         {t("history.title")}
                       </h2>
-                      <Badge tone="neutral">{records.length}</Badge>
+                      <span className="rounded-full border border-[#2563eb]/20 bg-[#2563eb]/[0.06] px-2 py-0.5 font-mono text-[9px] tracking-[0.04em] text-[#2563eb] dark:border-[#3b82f6]/25 dark:bg-[#3b82f6]/[0.10] dark:text-[#93c5fd]">
+                        {t("history.countPrefix")}
+                        {records.length}
+                        {t("history.countSuffix")}
+                      </span>
                     </div>
                     <p className="mt-1 text-[11px] text-slate-500">
                       {t("history.description")}
@@ -213,9 +223,12 @@ export function HistoryLauncher() {
                                     )}
                                   </p>
                                 </div>
-                                <span className="shrink-0 font-mono text-[13px] font-semibold text-slate-200">
+                                <Badge
+                                  tone={scoreTone(record.score)}
+                                  className="shrink-0 justify-center px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums"
+                                >
                                   {record.score}
-                                </span>
+                                </Badge>
                               </div>
 
                               <div className="mt-2 flex flex-wrap items-center gap-1.5">

@@ -2,6 +2,8 @@ const history = {
   trigger: "History",
   title: "Session history",
   description: "Defense records saved in this browser",
+  countPrefix: "",
+  countSuffix: " saved",
   empty: "No saved sessions yet",
   emptyHint: "Finish a defense and its report is archived here automatically.",
   vsPrevious: "vs previous",

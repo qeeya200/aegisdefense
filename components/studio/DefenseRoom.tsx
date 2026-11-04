@@ -179,6 +179,8 @@ export function DefenseRoom() {
 
       const anchor = target.closest("a[href]");
       if (!anchor) return;
+      // Explicit "view full report" links opt out of the leave guard.
+      if (anchor.hasAttribute("data-defense-bypass")) return;
 
       let url: URL;
       try {
@@ -674,7 +676,7 @@ export function DefenseRoom() {
 
       {pendingHref ? (
         <div
-          className="modal-scrim fixed inset-0 z-50 grid place-items-center px-4"
+          className="modal-scrim fixed inset-0 z-[80] grid place-items-center px-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="leave-guard-title"

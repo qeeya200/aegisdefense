@@ -2,6 +2,8 @@ const history = {
   trigger: "历史存档",
   title: "历史存档",
   description: "答辩记录保存在此浏览器",
+  countPrefix: "共 ",
+  countSuffix: " 条存档",
   empty: "暂无历史记录",
   emptyHint: "完成一次答辩后，报告会自动归档到这里。",
   vsPrevious: "较上次",

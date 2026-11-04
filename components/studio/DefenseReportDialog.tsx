@@ -237,7 +237,6 @@ function CompilingState() {
 function ReportBody({ report }: { report: DefenseReport }) {
   const { language, t, dictionary } = useLanguage();
   const verdict = VERDICT_META[report.verdict];
-  const verdictCopy = dictionary.verdict[report.verdict];
 
   return (
     <div className="space-y-5">
@@ -247,12 +246,7 @@ function ReportBody({ report }: { report: DefenseReport }) {
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={verdict.tone} dot>
-              {verdictCopy.label}
-            </Badge>
-          </div>
-          <h2 className="mt-3 text-balance text-xl font-semibold leading-snug tracking-[-0.025em] text-white sm:text-[1.35rem]">
+          <h2 className="text-balance text-xl font-semibold leading-snug tracking-[-0.025em] text-white sm:text-[1.35rem]">
             {report.headline}
           </h2>
           <p className="mt-2 text-[12.5px] leading-6 text-slate-400">
@@ -387,6 +381,7 @@ function ReportBody({ report }: { report: DefenseReport }) {
 
       <Link
         href="/report"
+        data-defense-bypass
         className={buttonVariants({
           variant: "subtle",
           size: "sm",
