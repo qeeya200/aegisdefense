@@ -1,5 +1,6 @@
 import dashboard from "./en/dashboard";
 import history from "./en/history";
+import onboarding from "./en/onboarding";
 import report from "./en/report";
 import shared from "./en/shared";
 import studio from "./en/studio";
@@ -14,6 +15,7 @@ const en = {
   report,
   history,
   voice,
+  onboarding,
 };
 
 export default en;

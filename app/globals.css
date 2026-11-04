@@ -453,3 +453,20 @@ html.lang-transition main {
   font-size: 10px;
   line-height: 1.35;
 }
+
+/* First-visit onboarding: highlight the import entry and fade the tooltip in. */
+.onboarding-highlight {
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2px rgb(37 99 235 / 0.35),
+    0 0 0 5px rgb(37 99 235 / 0.08);
+}
+
+/* Crossfade when the browser supports view transitions for theme swaps. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 320ms;
+    animation-timing-function: ease-in-out;
+  }
+}

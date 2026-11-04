@@ -3,6 +3,7 @@ import { JetBrains_Mono } from "next/font/google";
 import { Navbar } from "@/components/Navbar";
 import { Sidebar } from "@/components/Sidebar";
 import { SiteFooter } from "@/components/SiteFooter";
+import { OnboardingHint } from "@/components/OnboardingHint";
 import { AppProviders } from "@/components/providers/AppProviders";
 import "./globals.css";
 
@@ -64,6 +65,7 @@ export default function RootLayout({
         <AppProviders>
           <div className="site-backdrop" aria-hidden="true" />
           <Sidebar />
+          <OnboardingHint />
           <div className="flex min-h-screen flex-col lg:pl-[248px]">
             <Navbar />
             <main className="mx-auto w-full max-w-[1560px] flex-1 px-4 pb-8 md:px-6 lg:px-8 lg:pb-11">

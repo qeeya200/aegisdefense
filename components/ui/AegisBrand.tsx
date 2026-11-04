@@ -31,8 +31,8 @@ export function AegisBrand({ compact = false, className }: AegisBrandProps) {
         <span className="flex flex-col">
           <span
             className={cn(
-              "text-[16px] font-semibold leading-none text-white",
-              language === "cn" ? "tracking-[0.24em]" : "tracking-[0.015em]",
+              "text-[16px] font-medium leading-none text-white",
+              language === "cn" ? "tracking-[0.16em]" : "tracking-[0.015em]",
             )}
           >
             {t("common.brandName")}

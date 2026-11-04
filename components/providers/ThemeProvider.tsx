@@ -40,7 +40,22 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setTheme = useCallback((next: Theme) => {
     setThemeState(next);
-    applyThemeAttribute(next);
+
+    const apply = () => applyThemeAttribute(next);
+    const supportsViewTransition =
+      typeof document !== "undefined" &&
+      "startViewTransition" in document &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (supportsViewTransition) {
+      const doc = document as Document & {
+        startViewTransition: (callback: () => void) => unknown;
+      };
+      doc.startViewTransition(apply);
+    } else {
+      apply();
+    }
+
     flashThemeTransition();
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, next);
