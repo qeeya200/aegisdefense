@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { Badge } from "@/components/ui/Badge";
 import type { TranslationKey } from "@/lib/i18n";
 import { cn, formatNumber } from "@/lib/utils";
 import type {
@@ -52,9 +51,6 @@ export function DossierRail({
             {t("studio.dossier.title")}
           </span>
         </div>
-        <Badge tone="neutral" dot>
-          {t("studio.dossier.indexed")}
-        </Badge>
       </div>
 
       <div className="p-4">

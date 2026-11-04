@@ -82,7 +82,6 @@ const studio = {
   },
   dossier: {
     title: "Dossier",
-    indexed: "Indexed",
     metrics: {
       chunks: "Chunks",
       claims: "Claims",

@@ -80,7 +80,6 @@ const studio = {
   },
   dossier: {
     title: "已挂载档案",
-    indexed: "已索引",
     metrics: {
       chunks: "语义分片",
       claims: "核心论断",
