@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -42,7 +42,9 @@ import type {
   VulnerabilitySeverity,
 } from "@/types";
 import { EvaluationRadar } from "./EvaluationRadar";
+import { DefenseTranscriptReview } from "./DefenseTranscriptReview";
 import { FixPromptButton } from "./FixPromptButton";
+import { ReportAnalytics } from "./ReportAnalytics";
 import { ScoreDial } from "./ScoreDial";
 
 const SEVERITY_TONE: Record<VulnerabilitySeverity, BadgeTone> = {
@@ -124,6 +126,35 @@ export function ReportWorkspace() {
 
   const dateLocale = language === "cn" ? "zh-CN" : "en-GB";
 
+  const headlineRef = useRef<HTMLHeadingElement>(null);
+  const [headlineWaveWidth, setHeadlineWaveWidth] = useState(0);
+  const headline = stored?.report.headline;
+
+  useEffect(() => {
+    if (!headline) return;
+
+    const measure = () => {
+      const node = headlineRef.current;
+      if (!node) return;
+
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const lines = Array.from(range.getClientRects());
+      const lastLine = lines[lines.length - 1];
+
+      setHeadlineWaveWidth(
+        Math.round(lastLine?.width || node.getBoundingClientRect().width),
+      );
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (headlineRef.current) observer.observe(headlineRef.current);
+    void document.fonts?.ready.then(measure).catch(() => undefined);
+
+    return () => observer.disconnect();
+  }, [headline]);
+
   if (!loaded) {
     return (
       <div className="space-y-4" role="status" aria-live="polite">
@@ -187,9 +218,32 @@ export function ReportWorkspace() {
               </Badge>
             </div>
 
-            <h2 className="mt-3 text-balance text-[1.55rem] font-semibold leading-snug tracking-[-0.03em] text-white sm:text-[1.8rem]">
-              {report.headline}
-            </h2>
+            <div className="relative mt-3 w-fit max-w-full">
+              <h2
+                ref={headlineRef}
+                className="relative z-10 max-w-full text-balance text-[1.55rem] font-semibold leading-snug tracking-[-0.03em] text-white sm:text-[1.8rem]"
+              >
+                {report.headline}
+              </h2>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 160 10"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute bottom-1 left-0 z-0 block h-2.5 max-w-full text-[#2563eb]/45 dark:text-blue-400/45"
+                style={{
+                  width: headlineWaveWidth || "100%",
+                  visibility: headlineWaveWidth ? "visible" : "hidden",
+                }}
+              >
+                <path
+                  d="M2 6 Q 12 3.5 22 6 T 42 6 T 62 6 T 82 6 T 102 6 T 122 6 T 142 6 T 158 6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
             <p className="mt-3 max-w-3xl text-[12.5px] leading-6 text-slate-400">
               {report.summary}
             </p>
@@ -323,6 +377,11 @@ export function ReportWorkspace() {
         </Panel>
       </div>
 
+      <ReportAnalytics
+        report={report}
+        transcript={stored.transcript ?? []}
+      />
+
       <section className="animate-fade-up animate-delay-200">
         <div className="mb-3 flex flex-wrap items-center gap-2.5">
           <span className="grid h-7 w-7 place-items-center rounded border border-fuchsia-400/20 bg-fuchsia-400/[0.06]">
@@ -424,6 +483,8 @@ export function ReportWorkspace() {
           </div>
         </Panel>
       </div>
+
+      <DefenseTranscriptReview transcript={stored.transcript} />
 
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 px-1 pt-4 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-700">
         <span className="flex flex-wrap items-center gap-3">

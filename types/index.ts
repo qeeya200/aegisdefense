@@ -156,6 +156,7 @@ export interface DefenseRoomMessage {
   agentId?: MentorPersonaId;
   streaming?: boolean;
   failed?: boolean;
+  at?: string;
 }
 
 export type DefenseRoomPhase =

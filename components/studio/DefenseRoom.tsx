@@ -293,6 +293,7 @@ export function DefenseRoom() {
                   agentId,
                   content: event.text,
                   streaming: true,
+                  at: new Date().toISOString(),
                 },
               ]);
             } else {
@@ -414,7 +415,11 @@ export function DefenseRoom() {
       const generated = nextReport as DefenseReport;
       setReport(generated);
       setReportStatus("ready");
-      persistDefenseReport(generated, toProjectContext(project));
+      persistDefenseReport(
+        generated,
+        toProjectContext(project),
+        messagesRef.current,
+      );
     } catch (caught) {
       if (controller.signal.aborted) return;
 
@@ -463,6 +468,7 @@ export function DefenseRoom() {
       id: createId("msg"),
       role: "user",
       content: text,
+      at: new Date().toISOString(),
     };
     const next = [...messagesRef.current, userMessage];
 

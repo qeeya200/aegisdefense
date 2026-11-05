@@ -1,4 +1,10 @@
-import type { DefenseProjectContext, DefenseReport } from "@/types";
+import type {
+  DefenseChatRole,
+  DefenseProjectContext,
+  DefenseReport,
+  DefenseRoomMessage,
+  MentorPersonaId,
+} from "@/types";
 import { archiveDefenseReport } from "@/lib/history";
 
 const STORAGE_KEY = "aegis:last-analysis";
@@ -11,9 +17,17 @@ export interface StoredDefenseProject {
   innovations: string[];
 }
 
+export interface StoredTranscriptMessage {
+  role: DefenseChatRole;
+  content: string;
+  agentId?: MentorPersonaId;
+  at?: string;
+}
+
 export interface StoredDefenseReport {
   report: DefenseReport;
   project: StoredDefenseProject;
+  transcript?: StoredTranscriptMessage[];
   savedAt: string;
 }
 
@@ -21,9 +35,57 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function toTranscript(
+  messages: DefenseRoomMessage[] | undefined,
+): StoredTranscriptMessage[] {
+  if (!Array.isArray(messages)) return [];
+
+  return messages
+    .filter(
+      (message) =>
+        !message.streaming &&
+        !message.failed &&
+        message.content.trim().length > 0,
+    )
+    .map((message) => ({
+      role: message.role,
+      content: message.content,
+      agentId: message.agentId,
+      at: message.at,
+    }));
+}
+
+function parseTranscript(value: unknown): StoredTranscriptMessage[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((entry): StoredTranscriptMessage[] => {
+    if (!isRecord(entry)) return [];
+    const role = entry.role;
+    const content = entry.content;
+    if (role !== "user" && role !== "assistant") return [];
+    if (typeof content !== "string" || content.length === 0) return [];
+
+    const agentId = entry.agentId;
+    return [
+      {
+        role,
+        content,
+        agentId:
+          agentId === "tech-geek" ||
+          agentId === "academic" ||
+          agentId === "product"
+            ? agentId
+            : undefined,
+        at: typeof entry.at === "string" ? entry.at : undefined,
+      },
+    ];
+  });
+}
+
 export function persistDefenseReport(
   report: DefenseReport,
   project: DefenseProjectContext,
+  messages?: DefenseRoomMessage[],
 ): void {
   if (typeof window === "undefined") return;
 
@@ -36,6 +98,7 @@ export function persistDefenseReport(
       techStack: project.techStack,
       innovations: project.innovations,
     },
+    transcript: toTranscript(messages),
     savedAt: new Date().toISOString(),
   };
 
@@ -90,6 +153,7 @@ export function loadDefenseReport(): StoredDefenseReport | null {
             )
           : [],
       },
+      transcript: parseTranscript(parsed.transcript),
       savedAt:
         typeof parsed.savedAt === "string"
           ? parsed.savedAt
