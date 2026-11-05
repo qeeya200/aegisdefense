@@ -182,7 +182,7 @@ export function ReportWorkspace() {
         <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[1.45fr_auto]">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={verdict.tone} dot pulse>
+              <Badge tone={verdict.tone}>
                 {verdictCopy.label}
               </Badge>
             </div>
@@ -340,7 +340,7 @@ export function ReportWorkspace() {
           <span className="h-px flex-1 bg-gradient-to-r from-white/[0.09] to-transparent" />
           <div className="flex items-center gap-2">
             {severityCounts.map(({ severity, count }) => (
-              <Badge key={severity} tone={SEVERITY_TONE[severity]} size="xs" dot>
+              <Badge key={severity} tone={SEVERITY_TONE[severity]} size="xs">
                 {dictionary.severity[severity].label} {count}
               </Badge>
             ))}
@@ -544,7 +544,6 @@ function VulnerabilityCard({
         <Badge
           tone={SEVERITY_TONE[vulnerability.severity]}
           size="xs"
-          dot
           className="tracking-[0.13em]"
         >
           {severityCopy.label}
