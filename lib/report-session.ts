@@ -1,4 +1,5 @@
 import type {
+  ChatImageAttachment,
   DefenseChatRole,
   DefenseProjectContext,
   DefenseReport,
@@ -8,6 +9,10 @@ import type {
 import { archiveDefenseReport } from "@/lib/history";
 
 const STORAGE_KEY = "aegis:last-analysis";
+
+const MAX_STORED_IMAGES_PER_MESSAGE = 4;
+const MAX_STORED_IMAGE_CHARS = 600_000;
+const MAX_STORED_IMAGE_DATA_CHARS = 400_000;
 
 export interface StoredDefenseProject {
   title: string;
@@ -22,6 +27,7 @@ export interface StoredTranscriptMessage {
   content: string;
   agentId?: MentorPersonaId;
   at?: string;
+  attachments?: ChatImageAttachment[];
 }
 
 export interface StoredDefenseReport {
@@ -40,19 +46,91 @@ function toTranscript(
 ): StoredTranscriptMessage[] {
   if (!Array.isArray(messages)) return [];
 
-  return messages
-    .filter(
-      (message) =>
-        !message.streaming &&
-        !message.failed &&
-        message.content.trim().length > 0,
-    )
-    .map((message) => ({
+  const eligible = messages.filter(
+    (message) =>
+      !message.streaming &&
+      !message.failed &&
+      (message.content.trim().length > 0 ||
+        (message.attachments?.length ?? 0) > 0),
+  );
+
+  // Images are the bulk of the payload: keep the most recent ones and stop
+  // once the per-report budget is exhausted, so local storage does not overflow.
+  const attachmentsByIndex = new Map<number, ChatImageAttachment[]>();
+  let remainingChars = MAX_STORED_IMAGE_CHARS;
+
+  for (let index = eligible.length - 1; index >= 0; index -= 1) {
+    const message = eligible[index];
+    if (!message.attachments?.length) continue;
+
+    const kept: ChatImageAttachment[] = [];
+    for (const image of message.attachments.slice(
+      0,
+      MAX_STORED_IMAGES_PER_MESSAGE,
+    )) {
+      if (image.dataUrl.length > remainingChars) continue;
+      remainingChars -= image.dataUrl.length;
+      kept.push({
+        id: image.id,
+        dataUrl: image.dataUrl,
+        mimeType: image.mimeType,
+        name: image.name,
+        width: image.width,
+        height: image.height,
+      });
+    }
+
+    if (kept.length > 0) attachmentsByIndex.set(index, kept);
+  }
+
+  return eligible.map((message, index) => {
+    const entry: StoredTranscriptMessage = {
       role: message.role,
       content: message.content,
       agentId: message.agentId,
       at: message.at,
-    }));
+    };
+    const attachments = attachmentsByIndex.get(index);
+    if (attachments?.length) entry.attachments = attachments;
+    return entry;
+  });
+}
+
+function parseAttachments(value: unknown): ChatImageAttachment[] {
+  if (!Array.isArray(value)) return [];
+
+  const attachments: ChatImageAttachment[] = [];
+
+  for (const [index, entry] of value.entries()) {
+    if (!isRecord(entry)) continue;
+
+    const dataUrl = entry.dataUrl;
+    if (
+      typeof dataUrl !== "string" ||
+      dataUrl.length > MAX_STORED_IMAGE_DATA_CHARS ||
+      !dataUrl.startsWith("data:image/")
+    ) {
+      continue;
+    }
+
+    const attachment: ChatImageAttachment = {
+      id:
+        typeof entry.id === "string" && entry.id.trim()
+          ? entry.id
+          : `image-${index + 1}`,
+      dataUrl,
+      mimeType:
+        typeof entry.mimeType === "string" ? entry.mimeType : "image/jpeg",
+    };
+    if (typeof entry.name === "string") attachment.name = entry.name;
+    if (typeof entry.width === "number") attachment.width = entry.width;
+    if (typeof entry.height === "number") attachment.height = entry.height;
+
+    attachments.push(attachment);
+    if (attachments.length >= MAX_STORED_IMAGES_PER_MESSAGE) break;
+  }
+
+  return attachments;
 }
 
 function parseTranscript(value: unknown): StoredTranscriptMessage[] {
@@ -63,7 +141,10 @@ function parseTranscript(value: unknown): StoredTranscriptMessage[] {
     const role = entry.role;
     const content = entry.content;
     if (role !== "user" && role !== "assistant") return [];
-    if (typeof content !== "string" || content.length === 0) return [];
+    if (typeof content !== "string") return [];
+
+    const attachments = parseAttachments(entry.attachments);
+    if (content.length === 0 && attachments.length === 0) return [];
 
     const agentId = entry.agentId;
     return [
@@ -77,6 +158,7 @@ function parseTranscript(value: unknown): StoredTranscriptMessage[] {
             ? agentId
             : undefined,
         at: typeof entry.at === "string" ? entry.at : undefined,
+        attachments: attachments.length > 0 ? attachments : undefined,
       },
     ];
   });

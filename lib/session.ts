@@ -17,10 +17,27 @@ export function persistProject(project: DefenseProject): void {
       ...project.document,
       content: project.document.content.slice(0, 180_000),
       chunks: project.document.chunks.slice(0, 24),
+      figures: project.document.figures?.slice(0, 4),
     },
   };
 
-  window.localStorage.setItem(PROJECT_KEY, JSON.stringify(snapshot));
+  try {
+    window.localStorage.setItem(PROJECT_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Quota pressure: keep the dossier text and drop the extracted figures so
+    // the handoff to the defense room still succeeds.
+    try {
+      window.localStorage.setItem(
+        PROJECT_KEY,
+        JSON.stringify({
+          ...snapshot,
+          document: { ...snapshot.document, figures: undefined },
+        }),
+      );
+    } catch {
+      // Storage is unavailable (private mode); the in-memory project still works.
+    }
+  }
 }
 
 export function loadProject(): DefenseProject | null {

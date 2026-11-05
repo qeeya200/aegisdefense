@@ -51,6 +51,7 @@ const studio = {
       "Retrieving dossier evidence and pressure-testing the weakest claim.",
     uplinkError: "Request failed",
     retry: "Retry",
+    imageAlt: "Attached image",
   },
   composer: {
     placeholder: {
@@ -60,8 +61,19 @@ const studio = {
     },
     aria: "Response",
     round: "Round",
-    hintSend: "send",
-    hintNewline: "new line",
+    hintSend: "Send",
+    hintNewline: "New line",
+    hintPaste: "Paste image",
+    attachImage: "Attach image",
+    removeImage: "Remove image",
+    previewLabel: "Attached images",
+    imageLimit: "Maximum 4 images allowed.",
+    dismissNotice: "Dismiss",
+    imageErrors: {
+      unsupported: "Only PNG, JPEG, WebP, GIF or BMP images are supported.",
+      tooLarge: "That image is too large. Attach a smaller screenshot.",
+      decode: "This image could not be read. Try another file.",
+    },
     stop: "Stop",
     transmit: "Send",
     status: {

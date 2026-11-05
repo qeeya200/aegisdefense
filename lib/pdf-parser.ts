@@ -1,5 +1,6 @@
 import type {
   DefenseProject,
+  DocumentFigure,
   DocumentKind,
   DocumentSource,
   ProjectProfile,
@@ -27,6 +28,7 @@ export interface ParsedSource {
   size: number;
   pageCount: number;
   text: string;
+  figures?: DocumentFigure[];
 }
 
 export interface ExtractionResult {
@@ -232,15 +234,16 @@ export async function parseUploadedFile(file: File): Promise<ParsedSource> {
   const fileName = file.name;
 
   if (kind === "pdf") {
-    const text = await extractPdfText(file);
+    const parsed = await extractPdfText(file);
     return {
       fileName,
       kind,
       source: "file",
       mimeType: file.type || "application/pdf",
       size: file.size,
-      pageCount: text.pageCount,
-      text: normalizeText(text.text),
+      pageCount: parsed.pageCount,
+      text: normalizeText(parsed.text),
+      figures: parsed.figures,
     };
   }
 
@@ -311,6 +314,7 @@ export function createDefenseProject(source: ParsedSource): DefenseProject {
         content,
         tokenEstimate: estimateTokens(content),
       })),
+      figures: source.figures?.length ? source.figures.slice(0, 6) : undefined,
       ingestedAt: now,
     },
     analysis: {
@@ -419,7 +423,7 @@ function getExtension(fileName: string): string {
 
 async function extractPdfText(
   file: File,
-): Promise<{ text: string; pageCount: number }> {
+): Promise<{ text: string; pageCount: number; figures: DocumentFigure[] }> {
   const body = new FormData();
   body.append("file", file);
 
@@ -434,7 +438,7 @@ async function extractPdfText(
   }
 
   const payload = (await response.json().catch(() => null)) as
-    | { text?: string; pageCount?: number; error?: string }
+    | { text?: string; pageCount?: number; figures?: unknown; error?: string }
     | null;
 
   if (!response.ok || !payload?.text) {
@@ -452,7 +456,49 @@ async function extractPdfText(
   return {
     text: payload.text,
     pageCount: payload.pageCount ?? 1,
+    figures: readFigures(payload.figures),
   };
+}
+
+function readFigures(value: unknown): DocumentFigure[] {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .flatMap((entry, index): DocumentFigure[] => {
+      if (typeof entry !== "object" || entry === null) return [];
+
+      const record = entry as Record<string, unknown>;
+      const dataUrl = record.dataUrl;
+      if (
+        typeof dataUrl !== "string" ||
+        !dataUrl.startsWith("data:image/") ||
+        dataUrl.length > 400_000
+      ) {
+        return [];
+      }
+
+      return [
+        {
+          id: typeof record.id === "string" ? record.id : `figure-${index + 1}`,
+          dataUrl,
+          mimeType:
+            typeof record.mimeType === "string"
+              ? record.mimeType
+              : "image/png",
+          name: typeof record.name === "string" ? record.name : undefined,
+          width:
+            typeof record.width === "number" ? record.width : undefined,
+          height:
+            typeof record.height === "number" ? record.height : undefined,
+          page: typeof record.page === "number" ? record.page : undefined,
+          context:
+            typeof record.context === "string"
+              ? record.context.slice(0, 400)
+              : undefined,
+        },
+      ];
+    })
+    .slice(0, 6);
 }
 
 function normalizeText(text: string): string {

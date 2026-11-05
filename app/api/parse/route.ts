@@ -1,5 +1,7 @@
 import { extractText, getDocumentProxy } from "unpdf";
 
+import { extractPdfFigures } from "@/lib/pdf-figures";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -29,14 +31,15 @@ export async function POST(request: Request) {
     }
 
     const pdf = await getDocumentProxy(new Uint8Array(await file.arrayBuffer()));
-    const result = await extractText(pdf, { mergePages: true });
-    const text = Array.isArray(result.text)
-      ? result.text.join("\n\n")
-      : result.text;
+    const result = await extractText(pdf, { mergePages: false });
+    const pages = Array.isArray(result.text) ? result.text : [result.text];
+    const text = pages.join("\n\n");
+    const figures = await extractPdfFigures(pdf, pages, result.totalPages);
 
     return Response.json({
       text,
       pageCount: result.totalPages,
+      figures,
     });
   } catch (error) {
     console.error("[aegis:pdf-parser]", error);

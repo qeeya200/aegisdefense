@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -8,6 +8,11 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import {
+  AttachedImageGrid,
+  ImageLightbox,
+  type PreviewImage,
+} from "@/components/ui/ImagePreview";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { ACCENT_STYLES } from "@/lib/agents";
 import { PERSONA_PROFILES } from "@/lib/personas";
@@ -44,6 +49,7 @@ export function DefenseTranscript({
 }: DefenseTranscriptProps) {
   const { t, dictionary, language } = useLanguage();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [preview, setPreview] = useState<PreviewImage | null>(null);
 
   useEffect(() => {
     const node = scrollRef.current;
@@ -63,10 +69,11 @@ export function DefenseTranscript({
   const isEmpty = messages.length === 0;
 
   return (
-    <div
-      ref={scrollRef}
-      className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 md:px-6"
-    >
+    <>
+      <div
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 md:px-6"
+      >
       <div className="mb-5 h-px bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
 
       {isEmpty && phase === "thinking" ? (
@@ -114,7 +121,13 @@ export function DefenseTranscript({
         <div className="space-y-5">
           {messages.map((message) => {
             if (message.role === "user") {
-              return <UserBubble key={message.id} message={message} />;
+              return (
+                <UserBubble
+                  key={message.id}
+                  message={message}
+                  onPreview={setPreview}
+                />
+              );
             }
 
             const agent = message.agentId
@@ -161,12 +174,27 @@ export function DefenseTranscript({
           </button>
         </div>
       ) : null}
-    </div>
+      </div>
+
+      <ImageLightbox
+        image={preview}
+        onClose={() => setPreview(null)}
+        viewLabel={t("report.transcript.viewImage")}
+        closeLabel={t("report.transcript.closeImage")}
+      />
+    </>
   );
 }
 
-function UserBubble({ message }: { message: DefenseRoomMessage }) {
+function UserBubble({
+  message,
+  onPreview,
+}: {
+  message: DefenseRoomMessage;
+  onPreview: (image: PreviewImage) => void;
+}) {
   const { t } = useLanguage();
+  const hasText = message.content.trim().length > 0;
 
   return (
     <div className="flex animate-fade-up justify-end">
@@ -178,7 +206,17 @@ function UserBubble({ message }: { message: DefenseRoomMessage }) {
           <span className="h-1 w-1 rounded-full bg-cyan-300/60" />
         </div>
         <div className="rounded-xl rounded-tr-sm border border-cyan-400/25 bg-cyan-400/[0.065] px-4 py-3 text-[13px] leading-6 text-cyan-50/90 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-          <p className="whitespace-pre-wrap break-words">{message.content}</p>
+          {hasText ? (
+            <p className="whitespace-pre-wrap break-words">{message.content}</p>
+          ) : null}
+          {message.attachments?.length ? (
+            <AttachedImageGrid
+              images={message.attachments}
+              onOpen={onPreview}
+              label={t("studio.transcript.imageAlt")}
+              className={hasText ? "mt-2.5" : undefined}
+            />
+          ) : null}
         </div>
       </div>
     </div>

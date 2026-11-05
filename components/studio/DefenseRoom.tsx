@@ -20,6 +20,12 @@ import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { TranslationKey } from "@/lib/i18n";
+import {
+  ChatImageError,
+  MAX_CHAT_IMAGES,
+  prepareChatImage,
+  type ChatImageErrorCode,
+} from "@/lib/chat-images";
 import { consumeDefenseStream, DefenseStreamError } from "@/lib/defense-stream";
 import {
   getPersonaProfile,
@@ -29,6 +35,7 @@ import { loadProject } from "@/lib/session";
 import { persistDefenseReport } from "@/lib/report-session";
 import { createId } from "@/lib/utils";
 import type {
+  ChatImageAttachment,
   DefenseChatMessage,
   DefenseProject,
   DefenseProjectContext,
@@ -71,21 +78,36 @@ function toProjectContext(project: DefenseProject): DefenseProjectContext {
     techStack: project.profile.techStack,
     innovations: project.profile.innovations,
     documentExcerpt: project.document.content.slice(0, 9_000),
+    figures: project.document.figures?.slice(0, 4),
   };
 }
 
 function toChatHistory(items: DefenseRoomMessage[]): DefenseChatMessage[] {
   return items
-    .filter((message) => message.content.trim().length > 0 && !message.failed)
+    .filter(
+      (message) =>
+        !message.failed &&
+        (message.content.trim().length > 0 ||
+          (message.attachments?.length ?? 0) > 0),
+    )
     .map((message) => {
       const entry: DefenseChatMessage = {
         role: message.role,
         content: message.content,
       };
       if (message.agentId) entry.agentId = message.agentId;
+      if (message.attachments?.length) {
+        entry.attachments = message.attachments;
+      }
       return entry;
     });
 }
+
+const IMAGE_ERROR_KEYS: Record<ChatImageErrorCode, TranslationKey> = {
+  unsupported: "studio.composer.imageErrors.unsupported",
+  "too-large": "studio.composer.imageErrors.tooLarge",
+  decode: "studio.composer.imageErrors.decode",
+};
 
 async function readReportFailure(
   response: Response,
@@ -126,6 +148,12 @@ export function DefenseRoom() {
   const [model, setModel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [attachments, setAttachments] = useState<ChatImageAttachment[]>([]);
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imageNotice, setImageNotice] = useState<{
+    id: number;
+    message: string;
+  } | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportStatus, setReportStatus] = useState<ReportStatus>("idle");
   const [report, setReport] = useState<DefenseReport | null>(null);
@@ -133,6 +161,7 @@ export function DefenseRoom() {
   const [pendingHref, setPendingHref] = useState<string | null>(null);
 
   const messagesRef = useRef<DefenseRoomMessage[]>([]);
+  const imageNoticeIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const reportAbortRef = useRef<AbortController | null>(null);
   const runIdRef = useRef(0);
@@ -458,9 +487,68 @@ export function DefenseRoom() {
     if (project && !busy) void runTurn([]);
   };
 
+  const notifyImageNotice = useCallback((message: string) => {
+    imageNoticeIdRef.current += 1;
+    setImageNotice({ id: imageNoticeIdRef.current, message });
+  }, []);
+
+  const dismissImageNotice = useCallback(() => {
+    setImageNotice(null);
+  }, []);
+
+  const handleAddImages = useCallback(
+    async (files: File[]) => {
+      if (files.length === 0) return;
+
+      const slots = MAX_CHAT_IMAGES - attachments.length;
+      if (slots <= 0) {
+        notifyImageNotice(t("studio.composer.imageLimit"));
+        return;
+      }
+      if (files.length > slots) {
+        notifyImageNotice(t("studio.composer.imageLimit"));
+      } else {
+        setImageNotice(null);
+      }
+
+      setImageBusy(true);
+
+      try {
+        const prepared: ChatImageAttachment[] = [];
+
+        for (const file of files.slice(0, slots)) {
+          try {
+            prepared.push(await prepareChatImage(file));
+          } catch (caught) {
+            notifyImageNotice(
+              caught instanceof ChatImageError
+                ? t(IMAGE_ERROR_KEYS[caught.code])
+                : t("studio.composer.imageErrors.decode"),
+            );
+          }
+        }
+
+        if (prepared.length > 0) {
+          setAttachments((previous) =>
+            [...previous, ...prepared].slice(0, MAX_CHAT_IMAGES),
+          );
+        }
+      } finally {
+        setImageBusy(false);
+      }
+    },
+    [attachments.length, notifyImageNotice, t],
+  );
+
+  const handleRemoveImage = useCallback((id: string) => {
+    setAttachments((previous) => previous.filter((image) => image.id !== id));
+  }, []);
+
   const handleSend = () => {
     const text = draft.trim();
-    if (!text || !project || busy) return;
+    if ((!text && attachments.length === 0) || !project || busy || imageBusy) {
+      return;
+    }
 
     if (reportStatus !== "idle") invalidateReport();
 
@@ -470,10 +558,15 @@ export function DefenseRoom() {
       content: text,
       at: new Date().toISOString(),
     };
+    if (attachments.length > 0) {
+      userMessage.attachments = attachments;
+    }
     const next = [...messagesRef.current, userMessage];
 
     commitMessages(() => next);
     setDraft("");
+    setAttachments([]);
+    setImageNotice(null);
     void runTurn(toChatHistory(next));
   };
 
@@ -501,6 +594,9 @@ export function DefenseRoom() {
     setModel(null);
     setError(null);
     setDraft("");
+    setAttachments([]);
+    setImageBusy(false);
+    setImageNotice(null);
   };
 
   if (project === undefined) {
@@ -632,6 +728,14 @@ export function DefenseRoom() {
             busy={busy}
             locked={messages.length === 0}
             round={turn}
+            attachments={attachments}
+            imageBusy={imageBusy}
+            imageNotice={imageNotice}
+            onAddImages={(files) => {
+              void handleAddImages(files);
+            }}
+            onRemoveImage={handleRemoveImage}
+            onDismissImageNotice={dismissImageNotice}
           />
         </CyberCard>
 

@@ -10,6 +10,8 @@ const report = {
   },
   summary: {
     project: "Project",
+    domain: "Domain",
+    stack: "Stack",
     committeeScore: "Weighted score",
   },
   evaluation: {
@@ -54,6 +56,10 @@ const report = {
     collapse: "Collapse transcript",
     empty:
       "This report has no saved transcript. Run another defense round and regenerate the report to review the full Q&A here.",
+    imageAlt: "Attached image",
+    inlineAlt: "Referenced figure",
+    viewImage: "View full image",
+    closeImage: "Close image preview",
   },
   vulnerabilities: {
     title: "Vulnerability Breakdown",

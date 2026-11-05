@@ -4,6 +4,12 @@ import { useState } from "react";
 import { ChevronDown, MessagesSquare } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { CyberCard } from "@/components/CyberCard";
+import {
+  AttachedImageGrid,
+  ImageLightbox,
+  MessageRichText,
+  type PreviewImage,
+} from "@/components/ui/ImagePreview";
 import { PERSONA_ICONS } from "@/components/studio/persona-visuals";
 import { ACCENT_STYLES } from "@/lib/agents";
 import { PERSONA_PROFILES } from "@/lib/personas";
@@ -28,6 +34,7 @@ export function DefenseTranscriptReview({
 }) {
   const { language, dictionary, t } = useLanguage();
   const [open, setOpen] = useState(true);
+  const [preview, setPreview] = useState<PreviewImage | null>(null);
 
   const locale = language === "cn" ? "zh-CN" : "en-GB";
   const messages = transcript ?? [];
@@ -36,6 +43,7 @@ export function DefenseTranscriptReview({
   ).length;
 
   return (
+    <>
     <CyberCard className="animate-fade-up animate-delay-300">
       <div className="flex flex-wrap items-center gap-2.5 border-b border-line/60 px-5 py-4">
         <span className="grid h-7 w-7 place-items-center rounded border border-cyan-400/20 bg-cyan-400/[0.06]">
@@ -130,13 +138,29 @@ export function DefenseTranscriptReview({
                       </p>
                       <div
                         className={cn(
-                          "mt-1 whitespace-pre-wrap rounded-lg border px-3 py-2 text-left text-[11.5px] leading-[1.75]",
+                          "mt-1 rounded-lg border px-3 py-2 text-left text-[11.5px] leading-[1.75]",
                           isUser
                             ? "border-[#2563eb]/25 bg-[#2563eb]/10 text-slate-200 dark:border-blue-400/25 dark:bg-blue-400/10"
                             : "border-line/60 bg-elevated/45 text-slate-300",
                         )}
                       >
-                        {message.content}
+                        {message.content.trim() ? (
+                          <MessageRichText
+                            content={message.content}
+                            onOpen={setPreview}
+                            imageLabel={t("report.transcript.inlineAlt")}
+                          />
+                        ) : null}
+                        {message.attachments?.length ? (
+                          <AttachedImageGrid
+                            images={message.attachments}
+                            onOpen={setPreview}
+                            label={t("report.transcript.imageAlt")}
+                            className={
+                              message.content.trim() ? "mt-2" : undefined
+                            }
+                          />
+                        ) : null}
                       </div>
                     </div>
                   </div>
@@ -147,5 +171,13 @@ export function DefenseTranscriptReview({
         </div>
       ) : null}
     </CyberCard>
+
+    <ImageLightbox
+      image={preview}
+      onClose={() => setPreview(null)}
+      viewLabel={t("report.transcript.viewImage")}
+      closeLabel={t("report.transcript.closeImage")}
+    />
+    </>
   );
 }

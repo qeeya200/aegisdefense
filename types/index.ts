@@ -4,6 +4,26 @@ export type DocumentSource = "file" | "paste";
 
 export type ProjectStatus = "draft" | "indexed" | "in-defense" | "evaluated";
 
+/**
+ * Inline image payload shared by the chat composer and the report transcript.
+ * Stored as a data URL so sessions stay browser-local and the defense uplink
+ * never needs a separate object store.
+ */
+export interface ChatImageAttachment {
+  id: string;
+  dataUrl: string;
+  mimeType: string;
+  name?: string;
+  width?: number;
+  height?: number;
+}
+
+/** A figure extracted from the ingested PDF, with its page text context. */
+export interface DocumentFigure extends ChatImageAttachment {
+  page?: number;
+  context?: string;
+}
+
 export type AgentId =
   | "methodology"
   | "innovation"
@@ -34,6 +54,7 @@ export interface IngestedDocument {
   charCount: number;
   content: string;
   chunks: DocumentChunk[];
+  figures?: DocumentFigure[];
   ingestedAt: string;
 }
 
@@ -119,6 +140,7 @@ export interface DefenseChatMessage {
   role: DefenseChatRole;
   content: string;
   agentId?: MentorPersonaId;
+  attachments?: ChatImageAttachment[];
 }
 
 export interface DefenseProjectContext {
@@ -128,6 +150,7 @@ export interface DefenseProjectContext {
   techStack: string[];
   innovations: string[];
   documentExcerpt?: string;
+  figures?: DocumentFigure[];
 }
 
 export type ContentLanguage = "en" | "cn";
@@ -157,6 +180,7 @@ export interface DefenseRoomMessage {
   streaming?: boolean;
   failed?: boolean;
   at?: string;
+  attachments?: ChatImageAttachment[];
 }
 
 export type DefenseRoomPhase =

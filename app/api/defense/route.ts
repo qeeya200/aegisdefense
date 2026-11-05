@@ -7,7 +7,7 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_BODY_BYTES = 1_500_000;
+const MAX_BODY_BYTES = 4_000_000;
 
 const SSE_HEADERS = {
   "Content-Type": "text/event-stream; charset=utf-8",
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     return jsonError(
       413,
       "PAYLOAD_TOO_LARGE",
-      "The dossier payload exceeds the 1.5 MB defense uplink limit.",
+      "The dossier payload exceeds the 4 MB defense uplink limit.",
     );
   }
 

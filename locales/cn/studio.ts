@@ -24,7 +24,7 @@ const studio = {
       reportEmpty: "报告内容为空，请重新生成。",
     },
     empty: {
-      title: "答辩室暂未挂载档案",
+      title: "答辩室尚未挂载档案",
       body: "先导入一份项目材料，智能评委完成校准后即可开始质询。",
       ingest: "导入材料",
     },
@@ -49,6 +49,7 @@ const studio = {
     retrieving: "正在检索档案证据，针对薄弱论断发起质询。",
     uplinkError: "请求失败",
     retry: "重试",
+    imageAlt: "附图",
   },
   composer: {
     placeholder: {
@@ -60,6 +61,17 @@ const studio = {
     round: "轮次",
     hintSend: "发送",
     hintNewline: "换行",
+    hintPaste: "粘贴图片",
+    attachImage: "添加图片",
+    removeImage: "移除图片",
+    previewLabel: "已附加图片",
+    imageLimit: "最多只能上传 4 张图片。",
+    dismissNotice: "关闭提示",
+    imageErrors: {
+      unsupported: "仅支持 PNG、JPEG、WebP、GIF 或 BMP 格式的图片。",
+      tooLarge: "图片体积过大，请附上更小的截图。",
+      decode: "该图片无法读取，请更换其他文件。",
+    },
     stop: "终止输出",
     transmit: "发送",
     status: {

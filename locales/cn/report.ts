@@ -10,6 +10,8 @@ const report = {
   },
   summary: {
     project: "项目",
+    domain: "领域",
+    stack: "技术栈",
     committeeScore: "加权总分",
   },
   evaluation: {
@@ -54,6 +56,10 @@ const report = {
     collapse: "收起对话",
     empty:
       "该报告未保存对话记录。重新完成一轮答辩并生成报告后，即可在这里回看完整问答。",
+    imageAlt: "附图",
+    inlineAlt: "引用图片",
+    viewImage: "查看大图",
+    closeImage: "关闭大图预览",
   },
   vulnerabilities: {
     title: "核心短板剖析",

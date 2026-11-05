@@ -248,23 +248,51 @@ export function ReportWorkspace() {
               {report.summary}
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line/60 pt-4">
-              <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
-                {t("report.summary.project")}
-              </span>
-              <span className="h-1 w-1 rounded-full bg-slate-700" />
-              <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-300">
-                {project.title}
-              </span>
-              <span className="h-1 w-1 rounded-full bg-slate-700" />
-              <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-slate-600">
-                {project.domain}
-              </span>
-              {project.techStack.slice(0, 5).map((item) => (
-                <Badge key={item} tone="plain" size="tag">
-                  {item}
-                </Badge>
-              ))}
+            <div className="mt-5 grid gap-4 border-t border-line/60 pt-4 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,0.7fr)_minmax(0,1fr)] sm:gap-0">
+              <div className="min-w-0 sm:pr-5">
+                <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
+                  {t("report.summary.project")}
+                </p>
+                <p
+                  title={project.title}
+                  className="mt-1.5 truncate font-mono text-[11px] uppercase tracking-[0.08em] text-slate-200"
+                >
+                  {project.title}
+                </p>
+              </div>
+
+              <div className="min-w-0 sm:border-l sm:border-line/60 sm:px-5">
+                <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
+                  {t("report.summary.domain")}
+                </p>
+                <p className="mt-1.5 truncate font-mono text-[11px] uppercase tracking-[0.08em] text-slate-200">
+                  {project.domain}
+                </p>
+              </div>
+
+              <div className="min-w-0 sm:border-l sm:border-line/60 sm:pl-5">
+                <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
+                  {t("report.summary.stack")}
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {project.techStack.length > 0 ? (
+                    project.techStack.slice(0, 5).map((item) => (
+                      <Badge
+                        key={item}
+                        tone="plain"
+                        size="tag"
+                        className="border border-line/60"
+                      >
+                        {item}
+                      </Badge>
+                    ))
+                  ) : (
+                    <span className="font-mono text-[11px] text-slate-500">
+                      —
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
 
