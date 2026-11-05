@@ -44,7 +44,7 @@ export const viewport: Viewport = {
   colorScheme: "dark light",
 };
 
-const PREFERENCE_BOOTSTRAP = `(function(){try{var t=localStorage.getItem("aegis:theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);}var l=localStorage.getItem("aegis:lang");if(l==="cn"||l==="en"){document.documentElement.lang=l==="cn"?"zh-CN":"en";document.documentElement.setAttribute("data-lang",l);}}catch(e){}})();`;
+const PREFERENCE_BOOTSTRAP = `(function(){try{var t=localStorage.getItem("aegis:theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}document.documentElement.setAttribute("data-theme",t);var l=localStorage.getItem("aegis:lang");if(l==="cn"||l==="en"){document.documentElement.lang=l==="cn"?"zh-CN":"en";document.documentElement.setAttribute("data-lang",l);}}catch(e){}})();`;
 
 export default function RootLayout({
   children,

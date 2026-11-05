@@ -13,7 +13,9 @@ import {
   applyThemeAttribute,
   flashThemeTransition,
   readStoredTheme,
+  systemTheme,
   THEME_STORAGE_KEY,
+  watchSystemTheme,
   type Theme,
 } from "@/lib/preferences";
 
@@ -94,12 +96,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const stored = readStoredTheme();
-    if (stored) {
-      setThemeState(stored);
-      applyThemeAttribute(stored);
-    }
+    const initial = readStoredTheme() ?? systemTheme();
+    setThemeState(initial);
+    applyThemeAttribute(initial);
     setMounted(true);
+
+    // Follow OS theme changes only while the user has not chosen a theme manually.
+    return watchSystemTheme((next) => {
+      if (readStoredTheme()) return;
+      setThemeState(next);
+      applyThemeAttribute(next);
+      flashThemeTransition();
+    });
   }, []);
 
   const setTheme = useCallback(

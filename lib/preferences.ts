@@ -39,6 +39,29 @@ export function preferredLanguage(): Language {
   return locale.startsWith("zh") ? "cn" : "en";
 }
 
+const THEME_MEDIA_QUERY = "(prefers-color-scheme: dark)";
+
+function themeMediaQuery(): MediaQueryList | null {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return null;
+  }
+  return window.matchMedia(THEME_MEDIA_QUERY);
+}
+
+export function systemTheme(): Theme {
+  return themeMediaQuery()?.matches ? "dark" : "light";
+}
+
+export function watchSystemTheme(onChange: (theme: Theme) => void): () => void {
+  const query = themeMediaQuery();
+  if (!query) return () => {};
+  const handler = (event: MediaQueryListEvent) => {
+    onChange(event.matches ? "dark" : "light");
+  };
+  query.addEventListener("change", handler);
+  return () => query.removeEventListener("change", handler);
+}
+
 export function applyThemeAttribute(theme: Theme): void {
   if (typeof document === "undefined") return;
   document.documentElement.dataset.theme = theme;

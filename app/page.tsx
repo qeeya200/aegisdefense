@@ -138,7 +138,7 @@ export default function CommandCenterPage() {
                 <T k="dashboard.hero.localEncryption" />
               </span>
               <span className="h-1 w-1 rounded-full bg-slate-700" />
-              <span className="text-emerald-300/55">
+              <span>
                 <T k="dashboard.hero.quickRun" />
               </span>
             </div>
