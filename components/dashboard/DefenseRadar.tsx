@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Shield } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
@@ -13,12 +14,13 @@ const AGENTS: Array<{
   x: number;
   y: number;
   tone: RadarTone;
+  score: number;
 }> = [
-  { id: "methodology", x: 210, y: 68, tone: "cyan" },
-  { id: "innovation", x: 347, y: 166, tone: "violet" },
-  { id: "engineering", x: 294, y: 326, tone: "emerald" },
-  { id: "security", x: 126, y: 326, tone: "fuchsia" },
-  { id: "business", x: 73, y: 166, tone: "amber" },
+  { id: "methodology", x: 210, y: 68, tone: "cyan", score: 92 },
+  { id: "innovation", x: 347, y: 166, tone: "violet", score: 88 },
+  { id: "engineering", x: 294, y: 326, tone: "emerald", score: 90 },
+  { id: "security", x: 126, y: 326, tone: "fuchsia", score: 85 },
+  { id: "business", x: 73, y: 166, tone: "amber", score: 87 },
 ];
 
 const TICKS = Array.from({ length: 48 }, (_, index) => index * 7.5);
@@ -27,6 +29,7 @@ export function DefenseRadar({ className }: { className?: string }) {
   const { t, dictionary, language } = useLanguage();
   const { theme } = useTheme();
   const dark = theme === "dark";
+  const [activeAgent, setActiveAgent] = useState<AgentId | null>(null);
 
   const palette = {
     cyan: dark ? "#60a5fa" : "#2563eb",
@@ -203,23 +206,44 @@ export function DefenseRadar({ className }: { className?: string }) {
 
         {AGENTS.map((agent) => {
           const accent = palette[agent.tone];
+          const isActive = activeAgent === agent.id;
+          const copy = dictionary.dashboard.council[agent.id];
+          const activate = () => setActiveAgent(agent.id);
+          const deactivate = () => setActiveAgent(null);
           return (
-            <g key={agent.id}>
+            <g
+              key={agent.id}
+              role="img"
+              tabIndex={0}
+              aria-label={`${copy.name} ${agent.score}/100`}
+              className="cursor-pointer outline-none"
+              onMouseEnter={activate}
+              onMouseLeave={deactivate}
+              onFocus={activate}
+              onBlur={deactivate}
+            >
+              <circle
+                cx={agent.x}
+                cy={agent.y}
+                r="30"
+                fill="transparent"
+                stroke="transparent"
+              />
               <line
                 x1="210"
                 y1="210"
                 x2={agent.x}
                 y2={agent.y}
                 stroke={accent}
-                strokeOpacity="0.16"
+                strokeOpacity={isActive ? "0.4" : "0.16"}
               />
               <circle
                 cx={agent.x}
                 cy={agent.y}
-                r="28"
+                r={isActive ? 30 : 28}
                 fill={palette.panel}
                 stroke={accent}
-                strokeOpacity="0.45"
+                strokeOpacity={isActive ? "0.8" : "0.45"}
                 strokeWidth="0.9"
               />
               <circle
@@ -227,15 +251,15 @@ export function DefenseRadar({ className }: { className?: string }) {
                 cy={agent.y}
                 r="21"
                 fill={accent}
-                fillOpacity="0.075"
+                fillOpacity={isActive ? "0.16" : "0.075"}
                 stroke={accent}
-                strokeOpacity="0.2"
+                strokeOpacity={isActive ? "0.4" : "0.2"}
               />
               <circle
                 cx={agent.x}
                 cy={agent.y - 26}
-                r="2.2"
-                fill={accent}
+                r={isActive ? 6 : 2.2}
+                fill={palette.cyan}
                 filter="url(#radar-glow)"
               />
               <text
@@ -243,12 +267,12 @@ export function DefenseRadar({ className }: { className?: string }) {
                 y={agent.y + 3.5}
                 textAnchor="middle"
                 fill={accent}
-                fillOpacity="0.9"
+                fillOpacity={isActive ? 1 : 0.9}
                 fontFamily="var(--font-mono), monospace"
                 fontSize={language === "cn" ? 9 : 7.5}
                 letterSpacing={language === "cn" ? 0.5 : 0.8}
               >
-                {dictionary.dashboard.council[agent.id].short}
+                {copy.short}
               </text>
             </g>
           );
@@ -281,6 +305,44 @@ export function DefenseRadar({ className }: { className?: string }) {
           {t("dashboard.radar.threatSurface")}
         </text>
       </svg>
+
+      {activeAgent
+        ? (() => {
+            const agent = AGENTS.find((item) => item.id === activeAgent);
+            if (!agent) return null;
+            const copy = dictionary.dashboard.council[agent.id];
+            const above = agent.y >= 140;
+            return (
+              <div
+                role="tooltip"
+                className="pointer-events-none absolute z-50 w-44 rounded-xl border border-[#cbd5e1] bg-[#ffffff] p-3.5 text-[#0f172a] shadow-[0_8px_30px_rgb(0,0,0,0.12)] transition-all duration-150 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100 dark:backdrop-blur-md dark:shadow-2xl"
+                style={{
+                  left: `clamp(88px, ${(agent.x / 420) * 100}%, calc(100% - 88px))`,
+                  top: `${(agent.y / 420) * 100}%`,
+                  transform: above
+                    ? "translate(-50%, calc(-100% - 40px))"
+                    : "translate(-50%, 40px)",
+                }}
+              >
+                <div className="mb-1.5 flex items-center justify-between gap-3 border-b border-[#f1f5f9] pb-2 dark:border-slate-800">
+                  <span className="flex min-w-0 items-center gap-2 text-xs font-bold text-[#0f172a] dark:text-slate-100">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-blue-600 shadow-[0_0_6px_rgba(37,99,235,0.4)]" />
+                    <span className="truncate">{copy.name}</span>
+                  </span>
+                  <span className="shrink-0 text-sm font-extrabold text-blue-700 dark:text-blue-400">
+                    {agent.score}
+                    <span className="ml-0.5 text-[10px] font-normal text-[#94a3b8] dark:text-slate-400">
+                      {language === "cn" ? "分" : "/100"}
+                    </span>
+                  </span>
+                </div>
+                <p className="text-[11px] leading-relaxed text-[#475569] dark:text-slate-300">
+                  {copy.description}
+                </p>
+              </div>
+            );
+          })()
+        : null}
 
       <div className="pointer-events-none absolute inset-0 grid place-items-center">
         <div className="relative grid h-11 w-11 place-items-center">
