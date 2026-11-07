@@ -124,6 +124,44 @@ function migrate(db: Database.Database): void {
     );
     CREATE INDEX IF NOT EXISTS idx_logs_user ON defense_logs(user_id, created_at DESC);
 
+    CREATE TABLE IF NOT EXISTS judges (
+      id TEXT PRIMARY KEY,
+      creator_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      avatar TEXT,
+      bio TEXT NOT NULL DEFAULT '',
+      tags_json TEXT NOT NULL DEFAULT '[]',
+      aggressiveness INTEGER NOT NULL DEFAULT 3,
+      style TEXT NOT NULL DEFAULT 'sharp',
+      criteria TEXT NOT NULL DEFAULT '',
+      focus_metrics TEXT NOT NULL DEFAULT '',
+      test_triggers TEXT NOT NULL DEFAULT '',
+      is_shared INTEGER NOT NULL DEFAULT 0,
+      usage_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_judges_creator ON judges(creator_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_judges_shared ON judges(is_shared, usage_count DESC);
+
+    CREATE TABLE IF NOT EXISTS judge_files (
+      id TEXT PRIMARY KEY,
+      judge_id TEXT NOT NULL REFERENCES judges(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      mime_type TEXT NOT NULL DEFAULT '',
+      size INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'indexed',
+      content TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_judge_files_judge ON judge_files(judge_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS judge_usage (
+      judge_id TEXT PRIMARY KEY,
+      usage_count INTEGER NOT NULL DEFAULT 0
+    );
+
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL

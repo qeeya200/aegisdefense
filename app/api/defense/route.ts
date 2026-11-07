@@ -2,6 +2,7 @@ import {
   DefenseError,
   orchestrateDefenseStream,
   parseDefenseRequest,
+  type JudgeRuntime,
 } from "@/lib/ai-agent";
 import { getEffectiveProviderConfig } from "@/lib/ai-config";
 import {
@@ -10,6 +11,19 @@ import {
   getSessionUser,
   setGuestTurnsUsed,
 } from "@/lib/auth";
+import { getOwnedJudge, incrementJudgeUsage } from "@/lib/judges-db";
+import { getSystemJudge, isSystemJudge } from "@/lib/judges";
+import {
+  buildCustomJudgePrompt,
+  getSystemJudgePrompt,
+} from "@/lib/judge-prompts";
+import { retrieveJudgeKnowledge } from "@/lib/judge-rag";
+import type {
+  ContentLanguage,
+  DefenseProjectContext,
+  JudgeProfile,
+  MentorPersonaId,
+} from "@/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,6 +53,101 @@ function toPublicError(error: unknown): { code: string; message: string } {
     message:
       "The model uplink dropped the transmission. Check the provider configuration and retry.",
   };
+}
+
+function personaForJudge(judge: JudgeProfile): MentorPersonaId {
+  if (judge.tags.includes("business") || judge.tags.includes("pitch")) {
+    return "product";
+  }
+  if (judge.tags.includes("research")) return "academic";
+  return "tech-geek";
+}
+
+function buildRetrievalQuery(
+  project: DefenseProjectContext,
+  messages: Array<{ role: string; content: string }>,
+): string {
+  const lastUser = [...messages]
+    .reverse()
+    .find((message) => message.role === "user")?.content ?? "";
+
+  return [
+    project.title,
+    project.domain,
+    project.abstract,
+    project.innovations.join(" "),
+    lastUser,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** Resolves the selected judges and enforces visitor / ownership access. */
+function resolveJudges(
+  judgeIds: string[],
+  userId: string | null,
+  project: DefenseProjectContext,
+  messages: Array<{ role: string; content: string }>,
+  language: ContentLanguage | undefined,
+): JudgeRuntime[] {
+  const unique: string[] = [];
+  for (const id of judgeIds) {
+    if (!unique.includes(id)) unique.push(id);
+    if (unique.length >= 5) break;
+  }
+
+  return unique.map((judgeId) => {
+    if (isSystemJudge(judgeId)) {
+      const profile = getSystemJudge(judgeId);
+      const prompt = getSystemJudgePrompt(judgeId);
+      if (!profile || !prompt) {
+        throw new DefenseError(
+          "JUDGE_UNAVAILABLE",
+          "That system judge is unavailable.",
+          404,
+        );
+      }
+      return {
+        profile,
+        prompt,
+        knowledgeBlock: null,
+        personaId: personaForJudge(profile),
+      };
+    }
+
+    if (!userId) {
+      throw new DefenseError(
+        "GUEST_JUDGE_FORBIDDEN",
+        language === "cn"
+          ? "访客仅可使用系统内置评委，请先登录解锁完整功能。"
+          : "Visitors may only use system judges. Sign in to unlock custom judges.",
+        403,
+      );
+    }
+
+    const profile = getOwnedJudge(userId, judgeId);
+    if (!profile) {
+      throw new DefenseError(
+        "JUDGE_FORBIDDEN",
+        language === "cn"
+          ? "该评委不在你的收藏中，请先从评委广场导入。"
+          : "That judge is not in your collection. Import it from the plaza first.",
+        403,
+      );
+    }
+
+    const knowledge = retrieveJudgeKnowledge(
+      profile.id,
+      buildRetrievalQuery(project, messages),
+    );
+
+    return {
+      profile,
+      prompt: buildCustomJudgePrompt(profile),
+      knowledgeBlock: knowledge?.text ?? null,
+      personaId: personaForJudge(profile),
+    };
+  });
 }
 
 /**
@@ -94,9 +203,38 @@ export async function POST(request: Request) {
     request.signal.addEventListener("abort", abortUpstream, { once: true });
   }
 
+  const user = getSessionUser();
+
+  const judgeIds =
+    payload.judgeIds && payload.judgeIds.length > 0
+      ? payload.judgeIds
+      : payload.judgeId
+        ? [payload.judgeId]
+        : [];
+
+  let judgeRuntimes: JudgeRuntime[] | undefined;
+  if (judgeIds.length > 0) {
+    try {
+      judgeRuntimes = resolveJudges(
+        judgeIds,
+        user?.id ?? null,
+        payload.project,
+        payload.messages,
+        payload.language,
+      );
+    } catch (error) {
+      request.signal.removeEventListener("abort", abortUpstream);
+      const { code, message } = toPublicError(error);
+      return jsonError(
+        error instanceof DefenseError ? error.status : 500,
+        code,
+        message,
+      );
+    }
+  }
+
   // Visitors may try the room, but only for a fixed number of turns. The count
   // lives in an HttpOnly cookie and is enforced here rather than in the client.
-  const user = getSessionUser();
   if (!user) {
     const used = getGuestTurnsUsed();
     if (used >= GUEST_TURN_LIMIT) {
@@ -118,6 +256,7 @@ export async function POST(request: Request) {
       project: payload.project,
       messages: payload.messages,
       leadAgentId: payload.leadAgentId,
+      judges: judgeRuntimes,
       language: payload.language,
       abortSignal: abortController.signal,
       provider: getEffectiveProviderConfig() ?? undefined,
@@ -135,7 +274,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const { agent, model, turn, stream } = orchestration;
+  const { agent, model, turn, judge, stream } = orchestration;
+  if (judge) incrementJudgeUsage(judge.id);
   const encoder = new TextEncoder();
 
   const body = new ReadableStream<Uint8Array>({
@@ -156,6 +296,7 @@ export async function POST(request: Request) {
 
       send("meta", {
         agent,
+        judge: judge ?? null,
         model,
         turn,
         historyLength: payload.messages.length,

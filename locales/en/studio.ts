@@ -85,13 +85,7 @@ const studio = {
     local: "Browser local storage",
   },
   panel: {
-    title: "Agent Panel",
-    autoRotate: "Auto rotate",
-    live: "Speaking",
     nextUp: "Next up",
-    leadLocked: "Agent judge locked",
-    noteAuto: "Auto rotate · one agent judge per round",
-    noteManual: "Manual · selected agent judge leads",
   },
   dossier: {
     title: "Dossier",

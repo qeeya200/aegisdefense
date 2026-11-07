@@ -30,9 +30,11 @@ import {
 } from "@/lib/chat-images";
 import { consumeDefenseStream, DefenseStreamError } from "@/lib/defense-stream";
 import {
-  getPersonaProfile,
-  nextPersonaId,
-} from "@/lib/personas";
+  fetchJudge,
+  loadSelectedJudges,
+  saveSelectedJudges,
+} from "@/lib/judges-client";
+import { stripJudgeSpeakerTag } from "@/lib/judges";
 import { loadProject } from "@/lib/session";
 import { persistDefenseReport } from "@/lib/report-session";
 import { createId } from "@/lib/utils";
@@ -45,9 +47,8 @@ import type {
   DefenseReport,
   DefenseRoomMessage,
   DefenseRoomPhase,
-  LeadAgentSelection,
+  JudgeProfile,
   MentorPersonaId,
-  MentorPersonaProfile,
 } from "@/types";
 import { DefenseComposer } from "./DefenseComposer";
 import {
@@ -56,7 +57,7 @@ import {
 } from "./DefenseReportDialog";
 import { DefenseTranscript } from "./DefenseTranscript";
 import { DossierRail } from "./DossierRail";
-import { PersonaPanel } from "./PersonaPanel";
+import { JudgeSquadPanel } from "./JudgeSquadPanel";
 
 const STATUS_BADGES: Record<
   DefenseRoomPhase,
@@ -96,9 +97,12 @@ function toChatHistory(items: DefenseRoomMessage[]): DefenseChatMessage[] {
     .map((message) => {
       const entry: DefenseChatMessage = {
         role: message.role,
-        content: message.content,
+        content: message.judge
+          ? stripJudgeSpeakerTag(message.content, message.judge)
+          : message.content,
       };
       if (message.agentId) entry.agentId = message.agentId;
+      if (message.judge) entry.judgeName = message.judge.name;
       if (message.attachments?.length) {
         entry.attachments = message.attachments;
       }
@@ -143,10 +147,6 @@ export function DefenseRoom() {
   );
   const [messages, setMessages] = useState<DefenseRoomMessage[]>([]);
   const [phase, setPhase] = useState<DefenseRoomPhase>("staged");
-  const [activeAgent, setActiveAgent] =
-    useState<MentorPersonaProfile | null>(null);
-  const [leadSelection, setLeadSelection] =
-    useState<LeadAgentSelection>("auto");
   const [turn, setTurn] = useState(1);
   const [model, setModel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -158,6 +158,7 @@ export function DefenseRoom() {
     message: string;
   } | null>(null);
   const [authState, setAuthState] = useState<AuthState | null>(null);
+  const [selectedJudges, setSelectedJudges] = useState<JudgeProfile[]>([]);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportStatus, setReportStatus] = useState<ReportStatus>("idle");
   const [report, setReport] = useState<DefenseReport | null>(null);
@@ -195,6 +196,37 @@ export function DefenseRoom() {
       window.removeEventListener(AUTH_CHANGED_EVENT, loadAuth);
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const stored = loadSelectedJudges();
+    if (stored.length === 0) return;
+
+    setSelectedJudges(stored);
+    void Promise.all(stored.map((judge) => fetchJudge(judge.id))).then(
+      (fresh) => {
+        if (!active) return;
+        const valid = fresh.filter(
+          (judge): judge is JudgeProfile => judge !== null,
+        );
+        setSelectedJudges(valid);
+        saveSelectedJudges(valid);
+      },
+    );
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!authState || authState.authenticated) return;
+    const allowed = selectedJudges.filter((judge) => judge.isSystem);
+    if (allowed.length !== selectedJudges.length) {
+      setSelectedJudges(allowed);
+      saveSelectedJudges(allowed);
+    }
+  }, [authState, selectedJudges]);
 
   const commitMessages = useCallback(
     (updater: (previous: DefenseRoomMessage[]) => DefenseRoomMessage[]) => {
@@ -267,6 +299,10 @@ export function DefenseRoom() {
   const runTurn = useCallback(
     async (history: DefenseChatMessage[]) => {
       if (!project || abortRef.current) return;
+      if (selectedJudges.length === 0) {
+        setError(t("judges.squad.empty"));
+        return;
+      }
 
       const controller = new AbortController();
       const runId = ++runIdRef.current;
@@ -280,17 +316,13 @@ export function DefenseRoom() {
       const assistantTurns = history.filter(
         (message) => message.role === "assistant",
       ).length;
-      const expectedAgent =
-        leadSelection === "auto"
-          ? getPersonaProfile(nextPersonaId(assistantTurns))
-          : getPersonaProfile(leadSelection);
 
-      setActiveAgent(expectedAgent);
       setTurn(assistantTurns + 1);
 
       const context = toProjectContext(project);
 
-      let agentForTurn = expectedAgent;
+      let agentIdForTurn: MentorPersonaId | undefined;
+      let judgeForTurn: JudgeProfile | null = null;
       let streamingId: string | null = null;
       let failedLocally = false;
       let doneReceived = false;
@@ -312,7 +344,8 @@ export function DefenseRoom() {
           body: JSON.stringify({
             project: context,
             messages: history,
-            leadAgentId: leadSelection,
+            leadAgentId: "auto",
+            judgeIds: selectedJudges.map((judge) => judge.id),
             language,
           }),
           signal: controller.signal,
@@ -322,8 +355,8 @@ export function DefenseRoom() {
           if (!isCurrent()) return;
 
           if (event.type === "meta") {
-            agentForTurn = event.agent;
-            setActiveAgent(event.agent);
+            agentIdForTurn = event.agent.id;
+            judgeForTurn = event.judge ?? null;
             setModel(event.model);
             setTurn(event.turn);
             return;
@@ -333,14 +366,14 @@ export function DefenseRoom() {
             if (!streamingId) {
               const id = createId("msg");
               streamingId = id;
-              const agentId = agentForTurn.id;
               commitMessages((previous) => [
                 ...previous,
                 {
                   id,
                   role: "assistant",
-                  agentId,
-                  content: event.text,
+                  agentId: agentIdForTurn,
+                  judge: judgeForTurn ?? undefined,
+                  content: stripJudgeSpeakerTag(event.text, judgeForTurn),
                   streaming: true,
                   at: new Date().toISOString(),
                 },
@@ -350,7 +383,13 @@ export function DefenseRoom() {
               commitMessages((previous) =>
                 previous.map((message) =>
                   message.id === id
-                    ? { ...message, content: message.content + event.text }
+                    ? {
+                        ...message,
+                        content: stripJudgeSpeakerTag(
+                          message.content + event.text,
+                          judgeForTurn,
+                        ),
+                      }
                     : message,
                 ),
               );
@@ -392,6 +431,15 @@ export function DefenseRoom() {
           return;
         }
 
+        if (
+          caught instanceof DefenseStreamError &&
+          caught.code === "GUEST_JUDGE_FORBIDDEN"
+        ) {
+          const allowed = selectedJudges.filter((judge) => judge.isSystem);
+          setSelectedJudges(allowed);
+          saveSelectedJudges(allowed);
+        }
+
         setError(
           caught instanceof DefenseStreamError
             ? caught.message
@@ -410,7 +458,7 @@ export function DefenseRoom() {
         }
       }
     },
-    [project, leadSelection, commitMessages, t, language],
+    [project, selectedJudges, commitMessages, t, language],
   );
 
   const invalidateReport = useCallback(() => {
@@ -615,7 +663,6 @@ export function DefenseRoom() {
     lastHistoryRef.current = [];
     setMessages([]);
     setPhase("staged");
-    setActiveAgent(null);
     setTurn(1);
     setModel(null);
     setError(null);
@@ -644,11 +691,10 @@ export function DefenseRoom() {
   const completedTurns = messages.filter(
     (message) => message.role === "assistant" && !message.streaming,
   ).length;
-  const nextLeadId: MentorPersonaId =
-    leadSelection === "auto" ? nextPersonaId(completedTurns) : leadSelection;
-  const openingAgent = getPersonaProfile(
-    leadSelection === "auto" ? nextPersonaId(0) : leadSelection,
-  );
+  const nextSpeaker =
+    selectedJudges.length > 0
+      ? selectedJudges[completedTurns % selectedJudges.length]
+      : null;
   const status = STATUS_BADGES[phase];
   const canGenerateReport =
     !busy &&
@@ -762,10 +808,10 @@ export function DefenseRoom() {
           <DefenseTranscript
             projectTitle={project.profile.title}
             viewer={authState?.user ?? null}
+            judges={selectedJudges}
+            activeJudge={nextSpeaker}
             messages={messages}
             phase={phase}
-            activeAgent={activeAgent}
-            openingAgent={openingAgent}
             error={error}
             busy={busy}
             onOpen={handleOpen}
@@ -792,13 +838,14 @@ export function DefenseRoom() {
         </CyberCard>
 
         <div className="space-y-6 xl:col-span-4">
-          <PersonaPanel
-            phase={phase}
-            activeAgentId={activeAgent?.id ?? null}
-            leadSelection={leadSelection}
-            nextLeadId={nextLeadId}
-            onSelectLead={(id) => setLeadSelection(id)}
-            onSelectAuto={() => setLeadSelection("auto")}
+          <JudgeSquadPanel
+            judges={selectedJudges}
+            nextJudgeId={nextSpeaker?.id ?? null}
+            onRemove={(id) => {
+              const next = selectedJudges.filter((judge) => judge.id !== id);
+              setSelectedJudges(next);
+              saveSelectedJudges(next);
+            }}
           />
 
           <DossierRail
@@ -819,13 +866,6 @@ export function DefenseRoom() {
             </span>
           </div>
         </div>
-      </div>
-
-      <div className="mt-6 flex items-center justify-end">
-        <span className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.17em] text-slate-700">
-          <span className="h-1 w-1 rounded-full bg-emerald-300/60" />
-          {t("studio.room.sessionNote")}
-        </span>
       </div>
 
       <DefenseReportDialog

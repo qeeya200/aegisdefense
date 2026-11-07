@@ -86,7 +86,7 @@ export function UserAvatar({
         className,
       )}
     >
-      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-line/60 bg-elevated font-semibold text-[#ffffff] transition-[border-color,box-shadow] duration-200 hover:border-[#2563eb]/50 hover:shadow-[0_0_0_2px_rgba(37,99,235,0.12)]">
+      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-line/60 bg-elevated font-normal text-[#ffffff] transition-[border-color,box-shadow] duration-200 hover:border-[#2563eb]/50 hover:shadow-[0_0_0_2px_rgba(37,99,235,0.12)]">
         {isDataAvatar(avatar) ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

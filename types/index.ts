@@ -161,12 +161,77 @@ export type MentorPersonaId = "tech-geek" | "academic" | "product";
 
 export type LeadAgentSelection = MentorPersonaId | "auto";
 
+export type JudgeStyle = "sharp" | "encouraging" | "technical";
+
+export type JudgeTag =
+  | "security"
+  | "architecture"
+  | "pitch"
+  | "code"
+  | "research"
+  | "business";
+
+export type JudgeFileStatus = "indexed" | "vectorizing" | "error";
+
+/** Metadata safe to send to the browser (knowledge-base text stays server-side). */
+export interface JudgeFileSummary {
+  id: string;
+  judgeId: string;
+  knowledgeBaseId: string;
+  title: string;
+  mimeType: string;
+  size: number;
+  status: JudgeFileStatus;
+  createdAt: string;
+}
+
+export interface JudgeProfile {
+  id: string;
+  creatorId: string | null;
+  creatorName?: string | null;
+  creatorAvatar?: string | null;
+  creatorStatus?: OnlineStatus;
+  name: string;
+  nameZh?: string;
+  avatar: string | null;
+  bio: string;
+  bioZh?: string;
+  tags: JudgeTag[];
+  aggressiveness: number;
+  style: JudgeStyle;
+  criteria: string;
+  focusMetrics: string;
+  testTriggers: string;
+  isSystem: boolean;
+  isShared: boolean;
+  knowledgeBaseId: string | null;
+  fileCount: number;
+  usageCount: number;
+  accent: AgentAccent;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface JudgeInput {
+  name: string;
+  avatar: string | null;
+  bio: string;
+  tags: JudgeTag[];
+  aggressiveness: number;
+  style: JudgeStyle;
+  criteria: string;
+  focusMetrics: string;
+  testTriggers: string;
+  isShared: boolean;
+}
+
 export type DefenseChatRole = "user" | "assistant";
 
 export interface DefenseChatMessage {
   role: DefenseChatRole;
   content: string;
   agentId?: MentorPersonaId;
+  judgeName?: string;
   attachments?: ChatImageAttachment[];
 }
 
@@ -186,6 +251,8 @@ export interface DefenseRequestPayload {
   project: DefenseProjectContext;
   messages: DefenseChatMessage[];
   leadAgentId: LeadAgentSelection;
+  judgeId?: string;
+  judgeIds?: string[];
   language?: ContentLanguage;
 }
 
@@ -204,6 +271,7 @@ export interface DefenseRoomMessage {
   role: DefenseChatRole;
   content: string;
   agentId?: MentorPersonaId;
+  judge?: JudgeProfile;
   streaming?: boolean;
   failed?: boolean;
   at?: string;

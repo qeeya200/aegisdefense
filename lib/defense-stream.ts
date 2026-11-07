@@ -1,7 +1,7 @@
 "use client";
 
 import { isMentorPersonaId } from "@/lib/personas";
-import type { MentorPersonaProfile } from "@/types";
+import type { JudgeProfile, MentorPersonaProfile } from "@/types";
 
 /**
  * Minimal SSE client for `POST /api/defense`. It owns framing only: the room
@@ -12,6 +12,7 @@ export type DefenseStreamEvent =
   | {
       type: "meta";
       agent: MentorPersonaProfile;
+      judge?: JudgeProfile;
       model: string;
       turn: number;
       historyLength: number;
@@ -40,6 +41,15 @@ function readAgent(value: unknown): MentorPersonaProfile | null {
     return null;
   }
   return value as unknown as MentorPersonaProfile;
+}
+
+function readJudge(value: unknown): JudgeProfile | null {
+  if (!isRecord(value)) return null;
+  if (typeof value.id !== "string" || typeof value.name !== "string") {
+    return null;
+  }
+  if (typeof value.isSystem !== "boolean") return null;
+  return value as unknown as JudgeProfile;
 }
 
 function parseBlock(raw: string): DefenseStreamEvent | null {
@@ -72,6 +82,7 @@ function parseBlock(raw: string): DefenseStreamEvent | null {
       return {
         type: "meta",
         agent,
+        judge: readJudge(payload.judge) ?? undefined,
         model: typeof payload.model === "string" ? payload.model : "unknown",
         turn: typeof payload.turn === "number" ? payload.turn : 1,
         historyLength:

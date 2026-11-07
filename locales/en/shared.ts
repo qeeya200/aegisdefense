@@ -28,6 +28,10 @@ const shared = {
       label: "Defense Room",
       short: "Room",
     },
+    judgeHub: {
+      label: "Judge Hub",
+      short: "Judges",
+    },
     analysisReport: {
       label: "Analysis Report",
       short: "Report",
@@ -45,10 +49,15 @@ const shared = {
       parser: "File parsed",
     },
     studio: {
-      title: "Three AI judges. Clearer answers.",
+      title: "Your AI panel. Clearer answers.",
       description:
         "Each judge picks the weakest claim in your project and keeps asking until your answer holds up.",
       ingest: "Upload materials",
+    },
+    judges: {
+      title: "Judge Hub. Question on your terms.",
+      description:
+        "Use the system judges, or build custom judges with their own knowledge base so every rehearsal matches the panel you expect.",
     },
     report: {
       title: "Your verdict, at a glance.",

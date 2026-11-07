@@ -4,12 +4,14 @@ import {
   FolderOpen,
   LayoutDashboard,
   ShieldCheck,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 
 export type NavKey =
   | "commandCenter"
   | "ingestIntel"
+  | "judgeHub"
   | "defenseStudio"
   | "analysisReport"
   | "library";
@@ -30,6 +32,11 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/upload",
     key: "ingestIntel",
     icon: FileText,
+  },
+  {
+    href: "/judges",
+    key: "judgeHub",
+    icon: Users,
   },
   {
     href: "/studio",

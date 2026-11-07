@@ -16,23 +16,30 @@ import {
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { ACCENT_STYLES } from "@/lib/agents";
-import { PERSONA_PROFILES } from "@/lib/personas";
+import { judgeName, stripJudgeSpeakerTag } from "@/lib/judges";
+import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type {
   AccountUser,
   DefenseRoomMessage,
   DefenseRoomPhase,
-  MentorPersonaProfile,
+  JudgeProfile,
+  JudgeStyle,
 } from "@/types";
-import { PERSONA_ICONS } from "./persona-visuals";
+
+const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
+  sharp: "judges.styles.sharp",
+  encouraging: "judges.styles.encouraging",
+  technical: "judges.styles.technical",
+};
 
 interface DefenseTranscriptProps {
   projectTitle: string;
   viewer: AccountUser | null;
+  judges: JudgeProfile[];
+  activeJudge: JudgeProfile | null;
   messages: DefenseRoomMessage[];
   phase: DefenseRoomPhase;
-  activeAgent: MentorPersonaProfile | null;
-  openingAgent: MentorPersonaProfile;
   error: string | null;
   busy: boolean;
   onOpen: () => void;
@@ -42,18 +49,19 @@ interface DefenseTranscriptProps {
 export function DefenseTranscript({
   projectTitle,
   viewer,
+  judges,
+  activeJudge,
   messages,
   phase,
-  activeAgent,
-  openingAgent,
   error,
   busy,
   onOpen,
   onRetry,
 }: DefenseTranscriptProps) {
-  const { t, dictionary, language } = useLanguage();
+  const { t, language } = useLanguage();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<PreviewImage | null>(null);
+  const openingJudge = activeJudge ?? judges[0] ?? null;
 
   useEffect(() => {
     const node = scrollRef.current;
@@ -82,7 +90,7 @@ export function DefenseTranscript({
 
       {isEmpty && phase === "thinking" ? (
         <div className="flex min-h-[430px] flex-col justify-center">
-          <ThinkingRow agent={activeAgent ?? openingAgent} />
+          {openingJudge ? <JudgeThinkingRow judge={openingJudge} /> : null}
         </div>
       ) : isEmpty ? (
         <div className="flex min-h-[430px] flex-col items-center justify-center px-2 text-center">
@@ -105,20 +113,29 @@ export function DefenseTranscript({
               .replace("{project}", projectTitle)
               .replace(
                 "{callsign}",
-                language === "en"
-                  ? openingAgent.callsign
-                  : dictionary.personas[openingAgent.id].label,
+                openingJudge
+                  ? judgeName(openingJudge, language)
+                  : t("judges.squad.title"),
               )}
           </p>
 
-          <Button onClick={onOpen} size="lg" className="mt-6">
+          <Button
+            onClick={onOpen}
+            size="lg"
+            className="mt-6"
+            disabled={judges.length === 0}
+            title={
+              judges.length === 0 ? t("judges.squad.empty") : undefined
+            }
+          >
             {t("studio.transcript.open")}
             <ArrowRight className="h-4 w-4" />
           </Button>
 
           <p className="mt-3 font-mono text-[7.5px] uppercase tracking-[0.17em] text-slate-700">
-            {language === "en" ? openingAgent.name : dictionary.personas[openingAgent.id].label} ·{" "}
-            {dictionary.personas[openingAgent.id].role}
+            {openingJudge
+              ? `${judgeName(openingJudge, language)} · ${t(STYLE_KEYS[openingJudge.style])}`
+              : t("judges.squad.empty")}
           </p>
         </div>
       ) : (
@@ -135,23 +152,21 @@ export function DefenseTranscript({
               );
             }
 
-            const agent = message.agentId
-              ? PERSONA_PROFILES[message.agentId]
-              : null;
-            if (!agent) return null;
+            const speaker = message.judge ?? activeJudge ?? judges[0] ?? null;
+            if (!speaker) return null;
 
             return (
-              <AgentBubble
+              <JudgeBubble
                 key={message.id}
                 message={message}
-                agent={agent}
+                judge={speaker}
                 round={roundByAssistant.get(message.id) ?? 0}
               />
             );
           })}
 
-          {phase === "thinking" ? (
-            <ThinkingRow agent={activeAgent ?? openingAgent} />
+          {phase === "thinking" && openingJudge ? (
+            <JudgeThinkingRow judge={openingJudge} />
           ) : null}
         </div>
       )}
@@ -240,22 +255,27 @@ function UserBubble({
   );
 }
 
-function AgentBubble({
+function JudgeBubble({
   message,
-  agent,
+  judge,
   round,
 }: {
   message: DefenseRoomMessage;
-  agent: MentorPersonaProfile;
+  judge: JudgeProfile;
   round: number;
 }) {
-  const { t, dictionary, language } = useLanguage();
-  const accent = ACCENT_STYLES[agent.accent];
-  const copy = dictionary.personas[agent.id];
+  const { t, language } = useLanguage();
+  const accent = ACCENT_STYLES[judge.accent];
+  const name = judgeName(judge, language);
+  const content = stripJudgeSpeakerTag(message.content, judge);
 
   return (
     <div className="flex animate-fade-up gap-3">
-      <PersonaAvatar agent={agent} />
+      <UserAvatar
+        user={{ id: judge.id, nickname: name, avatar: judge.avatar }}
+        size="md"
+        className="mt-0.5"
+      />
       <div className="min-w-0 max-w-[86%] flex-1">
         <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
           <span
@@ -264,12 +284,17 @@ function AgentBubble({
               accent.text,
             )}
           >
-            {language === "en" ? agent.callsign : copy.label}
+            {name}
           </span>
           <span className="text-[8px] text-slate-700">·</span>
           <span className="font-mono text-[8px] uppercase tracking-[0.13em] text-slate-600">
-            {copy.role}
+            {t(STYLE_KEYS[judge.style])}
           </span>
+          {!judge.isSystem ? (
+            <span className="rounded-full border border-line/60 px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em] text-slate-500">
+              {t("judges.defense.customBadge")}
+            </span>
+          ) : null}
           <span className="ml-auto font-mono text-[7px] uppercase tracking-[0.16em] text-slate-700">
             {t("studio.transcript.round").replace(
               "{round}",
@@ -287,7 +312,7 @@ function AgentBubble({
           )}
         >
           <p className="whitespace-pre-wrap break-words">
-            {message.content}
+            {content}
             {message.streaming ? (
               <span
                 className="ml-0.5 inline-block h-3.5 w-[6px] translate-y-0.5 animate-pulse"
@@ -306,14 +331,18 @@ function AgentBubble({
   );
 }
 
-function ThinkingRow({ agent }: { agent: MentorPersonaProfile }) {
-  const { t, dictionary, language } = useLanguage();
-  const accent = ACCENT_STYLES[agent.accent];
-  const copy = dictionary.personas[agent.id].status;
+function JudgeThinkingRow({ judge }: { judge: JudgeProfile }) {
+  const { t, language } = useLanguage();
+  const accent = ACCENT_STYLES[judge.accent];
+  const name = judgeName(judge, language);
 
   return (
     <div className="flex animate-fade-up gap-3">
-      <PersonaAvatar agent={agent} pulse />
+      <UserAvatar
+        user={{ id: judge.id, nickname: name, avatar: judge.avatar }}
+        size="md"
+        className="mt-0.5"
+      />
       <div className="min-w-0 max-w-[86%] flex-1">
         <div className="mb-1.5 flex items-center gap-2">
           <span
@@ -322,12 +351,10 @@ function ThinkingRow({ agent }: { agent: MentorPersonaProfile }) {
               accent.text,
             )}
           >
-            {language === "en"
-              ? agent.callsign
-              : dictionary.personas[agent.id].label}
+            {name}
           </span>
           <span className="font-mono text-[8px] uppercase tracking-[0.13em] text-slate-600">
-            {t("studio.transcript.formulating")}
+            {t("judges.defense.preparing")}
           </span>
         </div>
 
@@ -352,7 +379,7 @@ function ThinkingRow({ agent }: { agent: MentorPersonaProfile }) {
               ))}
             </span>
             <span className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-500">
-              {copy.thinking}
+              {t(STYLE_KEYS[judge.style])}
             </span>
             <span className="relative ml-auto h-px w-16 overflow-hidden bg-white/[0.05]">
               <span
@@ -363,49 +390,10 @@ function ThinkingRow({ agent }: { agent: MentorPersonaProfile }) {
               />
             </span>
           </div>
-          <p className="mt-2 text-[10px] leading-4 text-slate-600">
-            {t("studio.transcript.retrieving")}
-          </p>
         </div>
       </div>
     </div>
   );
 }
 
-function PersonaAvatar({
-  agent,
-  pulse = false,
-}: {
-  agent: MentorPersonaProfile;
-  pulse?: boolean;
-}) {
-  const accent = ACCENT_STYLES[agent.accent];
-  const Icon = PERSONA_ICONS[agent.id];
 
-  return (
-    <span
-      className={cn(
-        "relative mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg border",
-        accent.border,
-        accent.bg,
-      )}
-    >
-      {pulse ? (
-        <span
-          className={cn(
-            "absolute inset-0 animate-pulse-ring rounded-lg border",
-            accent.border,
-          )}
-        />
-      ) : null}
-      <Icon className={cn("h-4 w-4", accent.text)} strokeWidth={1.5} />
-      <span
-        className={cn(
-          "absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full border border-panel",
-          accent.dot,
-          pulse && "animate-pulse",
-        )}
-      />
-    </span>
-  );
-}

@@ -28,6 +28,10 @@ const shared = {
       label: "答辩室",
       short: "答辩",
     },
+    judgeHub: {
+      label: "评委中心",
+      short: "评委",
+    },
     analysisReport: {
       label: "分析报告",
       short: "报告",
@@ -45,10 +49,15 @@ const shared = {
       parser: "文件解析完成",
     },
     studio: {
-      title: "三位 AI 评委，帮你看清问题。",
+      title: "AI 评委团，帮你看清问题。",
       description:
         "每位评委会抓住材料里最薄弱的地方连续追问，直到你的回答经得起推敲。",
       ingest: "上传材料",
+    },
+    judges: {
+      title: "评委中心，按你的标准提问。",
+      description:
+        "使用系统评委，或创建带专属知识库的自定义评委，让每一次答辩都更贴近真实评审。",
     },
     report: {
       title: "评审结论，一目了然。",

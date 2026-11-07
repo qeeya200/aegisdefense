@@ -83,13 +83,7 @@ const studio = {
     local: "浏览器本地存储",
   },
   panel: {
-    title: "智能评委组",
-    autoRotate: "自动轮换",
-    live: "正在发言",
     nextUp: "下一位",
-    leadLocked: "已锁定当前评委",
-    noteAuto: "自动轮换 · 每轮由一位评委质询",
-    noteManual: "手动选择 · 指定评委主导本轮质询",
   },
   dossier: {
     title: "已挂载档案",
