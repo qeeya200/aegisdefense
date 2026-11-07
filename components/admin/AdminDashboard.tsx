@@ -14,9 +14,11 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Toast, type ToastNotice, type ToastTone } from "@/components/ui/Toast";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { CyberCard } from "@/components/CyberCard";
 import { readApiError } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
+import type { OnlineStatus } from "@/types";
 
 interface AdminSettings {
   ai: {
@@ -54,6 +56,9 @@ interface AdminUser {
   phone: string;
   nickname: string | null;
   role: "user" | "admin";
+  avatar?: string | null;
+  status?: OnlineStatus;
+  lastSeenAt?: string | null;
   createdAt: string;
   lastLoginAt: string | null;
   usage: { files: number; reports: number; logs: number };
@@ -196,6 +201,22 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  // Presence goes stale between manual refreshes; poll the list while visible.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      void loadUsers(query.trim());
+    };
+    const timer = window.setInterval(refresh, 30_000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [loadUsers, query]);
 
   const showToast = useCallback((message: string, tone: ToastTone) => {
     toastIdRef.current += 1;
@@ -659,8 +680,11 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
               ) : (
                 users.map((user) => (
                   <tr key={user.id} className="text-[12px] text-slate-300">
-                    <td className="border-t border-line/50 py-2.5 pr-3 font-mono">
-                      +86 {user.phone}
+                    <td className="border-t border-line/50 py-2.5 pr-3">
+                      <div className="flex items-center gap-2.5">
+                        <UserAvatar user={user} size="sm" showStatus />
+                        <span className="font-mono">+86 {user.phone}</span>
+                      </div>
                     </td>
                     <td className="border-t border-line/50 py-2.5 pr-3 text-slate-400">
                       {user.nickname?.trim() || "—"}

@@ -1,4 +1,4 @@
-import { getSessionUser, isAdmin } from "@/lib/auth";
+import { computePresence, getSessionUser, isAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { countUserContent } from "@/lib/cloud";
 
@@ -10,6 +10,9 @@ interface UserRow {
   phone: string;
   nickname: string | null;
   role: string;
+  avatar: string | null;
+  last_seen_at: string | null;
+  presence: string | null;
   created_at: string;
   last_login_at: string | null;
 }
@@ -31,7 +34,8 @@ export async function GET(request: Request) {
     query
       ? db
           .prepare(
-            `SELECT id, phone, nickname, role, created_at, last_login_at
+            `SELECT id, phone, nickname, role, avatar, last_seen_at, presence,
+                    created_at, last_login_at
              FROM users
              WHERE phone LIKE ? OR nickname LIKE ?
              ORDER BY created_at DESC LIMIT 200`,
@@ -39,7 +43,8 @@ export async function GET(request: Request) {
           .all(`%${query}%`, `%${query}%`)
       : db
           .prepare(
-            `SELECT id, phone, nickname, role, created_at, last_login_at
+            `SELECT id, phone, nickname, role, avatar, last_seen_at, presence,
+                    created_at, last_login_at
              FROM users ORDER BY created_at DESC LIMIT 200`,
           )
           .all()
@@ -52,6 +57,9 @@ export async function GET(request: Request) {
         phone: row.phone,
         nickname: row.nickname,
         role: row.role === "admin" ? "admin" : "user",
+        avatar: row.avatar,
+        status: computePresence(row.last_seen_at, row.presence),
+        lastSeenAt: row.last_seen_at,
         createdAt: row.created_at,
         lastLoginAt: row.last_login_at,
         usage: countUserContent(row.id),

@@ -20,11 +20,16 @@ export interface ChatImageAttachment {
 
 export type AccountRole = "user" | "admin";
 
+export type OnlineStatus = "online" | "away" | "offline";
+
 export interface AccountUser {
   id: string;
   phone: string;
   nickname: string | null;
   role: AccountRole;
+  avatar?: string | null;
+  status?: OnlineStatus;
+  lastSeenAt?: string | null;
   createdAt: string;
   lastLoginAt: string | null;
 }

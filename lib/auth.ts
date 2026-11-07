@@ -3,6 +3,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
+import type { OnlineStatus } from "@/types";
 
 /**
  * Cookie session + guest accounting.
@@ -18,6 +19,10 @@ export const GUEST_TURN_LIMIT = 5;
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const GUEST_COOKIE_TTL_SECONDS = 12 * 60 * 60;
 
+/** Presence thresholds: a heartbeat within 2 minutes means online. */
+export const PRESENCE_ONLINE_MS = 2 * 60 * 1000;
+export const PRESENCE_AWAY_MS = 10 * 60 * 1000;
+
 export type UserRole = "user" | "admin";
 
 export interface AuthUser {
@@ -25,6 +30,9 @@ export interface AuthUser {
   phone: string;
   nickname: string | null;
   role: UserRole;
+  avatar: string | null;
+  status: OnlineStatus;
+  lastSeenAt: string | null;
   createdAt: string;
   lastLoginAt: string | null;
 }
@@ -43,8 +51,29 @@ interface UserRow {
   phone: string;
   nickname: string | null;
   role: string;
+  avatar: string | null;
+  last_seen_at: string | null;
+  presence: string | null;
   created_at: string;
   last_login_at: string | null;
+}
+
+export function computePresence(
+  lastSeenAt: string | null,
+  presence: string | null,
+): OnlineStatus {
+  if (!lastSeenAt) return "offline";
+
+  const seenAt = Date.parse(lastSeenAt);
+  if (!Number.isFinite(seenAt)) return "offline";
+
+  const age = Math.max(0, Date.now() - seenAt);
+  if (age > PRESENCE_AWAY_MS) return "offline";
+  // "away" is explicit: a hidden tab keeps sending away heartbeats. A stale
+  // timestamp without that flag means the browser stopped reporting, so the
+  // account is treated as offline rather than lingering as away.
+  if (presence === "away") return "away";
+  return age <= PRESENCE_ONLINE_MS ? "online" : "offline";
 }
 
 function toAuthUser(row: UserRow): AuthUser {
@@ -53,6 +82,9 @@ function toAuthUser(row: UserRow): AuthUser {
     phone: row.phone,
     nickname: row.nickname,
     role: row.role === "admin" ? "admin" : "user",
+    avatar: row.avatar,
+    status: computePresence(row.last_seen_at, row.presence),
+    lastSeenAt: row.last_seen_at,
     createdAt: row.created_at,
     lastLoginAt: row.last_login_at,
   };
@@ -121,7 +153,8 @@ export function getSessionUser(): AuthUser | null {
 
   const row = getDb()
     .prepare(
-      `SELECT u.id, u.phone, u.nickname, u.role, u.created_at, u.last_login_at
+      `SELECT u.id, u.phone, u.nickname, u.role, u.avatar, u.last_seen_at, u.presence,
+              u.created_at, u.last_login_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ? AND s.expires_at > ?
@@ -162,14 +195,44 @@ export function getAuthContext(): AuthContext {
 export function clearSession(): void {
   const token = cookies().get(SESSION_COOKIE)?.value;
   if (token) {
-    getDb()
-      .prepare("DELETE FROM sessions WHERE token_hash = ?")
-      .run(hashToken(token));
+    const db = getDb();
+    const row = db
+      .prepare(
+        `SELECT u.id FROM sessions s
+         JOIN users u ON u.id = s.user_id
+         WHERE s.token_hash = ?
+         LIMIT 1`,
+      )
+      .get(hashToken(token)) as { id: string } | undefined;
+
+    db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(
+      hashToken(token),
+    );
+    if (row) markUserOffline(row.id);
   }
   cookies().delete(SESSION_COOKIE);
 }
 
+/** Clears presence immediately (explicit sign-out or a closing browser tab). */
+export function markUserOffline(userId: string): void {
+  getDb()
+    .prepare("UPDATE users SET last_seen_at = NULL, presence = NULL WHERE id = ?")
+    .run(userId);
+}
+
+/** Records activity for presence; `away` reflects a hidden/idle browser tab. */
+export function touchUserPresence(userId: string, away = false): string {
+  const now = new Date().toISOString();
+  getDb()
+    .prepare(
+      "UPDATE users SET last_seen_at = ?, presence = ? WHERE id = ?",
+    )
+    .run(now, away ? "away" : null, userId);
+  return now;
+}
+
 export function touchUserLogin(userId: string): void {
+  touchUserPresence(userId);
   getDb()
     .prepare("UPDATE users SET last_login_at = ? WHERE id = ?")
     .run(new Date().toISOString(), userId);
@@ -183,18 +246,23 @@ export function ensureUser(phone: string): AuthUser {
   const db = getDb();
   const existing = db
     .prepare(
-      "SELECT id, phone, nickname, role, created_at, last_login_at FROM users WHERE phone = ?",
+      `SELECT id, phone, nickname, role, avatar, last_seen_at, presence,
+              created_at, last_login_at
+       FROM users WHERE phone = ?`,
     )
     .get(phone) as UserRow | undefined;
 
+  const now = new Date().toISOString();
+
   if (existing) {
-    db.prepare("UPDATE users SET last_login_at = ? WHERE id = ?").run(
-      new Date().toISOString(),
-      existing.id,
-    );
+    db.prepare(
+      "UPDATE users SET last_login_at = ?, last_seen_at = ?, presence = NULL WHERE id = ?",
+    ).run(now, now, existing.id);
     return toAuthUser({
       ...existing,
-      last_login_at: new Date().toISOString(),
+      last_login_at: now,
+      last_seen_at: now,
+      presence: null,
     });
   }
 
@@ -203,18 +271,20 @@ export function ensureUser(phone: string): AuthUser {
   ).count;
   const role: UserRole =
     totalUsers === 0 || isAdminPhone(phone) ? "admin" : "user";
-  const now = new Date().toISOString();
   const id = crypto.randomUUID();
 
   db.prepare(
-    "INSERT INTO users (id, phone, nickname, role, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?)",
-  ).run(id, phone, null, role, now, now);
+    "INSERT INTO users (id, phone, nickname, role, created_at, last_login_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  ).run(id, phone, null, role, now, now, now);
 
   return {
     id,
     phone,
     nickname: null,
     role,
+    avatar: null,
+    status: "online",
+    lastSeenAt: now,
     createdAt: now,
     lastLoginAt: now,
   };

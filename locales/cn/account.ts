@@ -13,6 +13,20 @@ const account = {
     save: "保存",
     cancel: "取消",
     saveFailed: "昵称保存失败，请重试。",
+    profile: {
+      title: "个人资料",
+      upload: "上传图片",
+      presets: "预设头像",
+      reset: "使用首字母",
+      invalidType: "请选择 PNG、JPEG、WebP、GIF 或 BMP 格式的图片。",
+      tooLarge: "图片过大，请选择 8 MB 以内的文件。",
+      saveFailed: "个人资料保存失败，请重试。",
+    },
+    status: {
+      online: "在线",
+      away: "离开",
+      offline: "离线",
+    },
   },
   auth: {
     title: "登录神盾",

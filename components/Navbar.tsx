@@ -80,7 +80,9 @@ export function Navbar() {
             className="flex h-7 items-center gap-1.5 rounded px-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400 transition-colors hover:bg-white/[0.05] hover:text-cyan-200"
           >
             <Languages className="h-3.5 w-3.5" strokeWidth={1.7} />
-            <span>{language === "en" ? "EN" : "中文"}</span>
+            <span className="hidden sm:inline">
+              {language === "en" ? "EN" : "中文"}
+            </span>
           </button>
 
           <span className="h-4 w-px bg-white/[0.08]" />

@@ -410,7 +410,7 @@ export function DefenseRoom() {
         }
       }
     },
-    [project, leadSelection, commitMessages, t],
+    [project, leadSelection, commitMessages, t, language],
   );
 
   const invalidateReport = useCallback(() => {
@@ -761,6 +761,7 @@ export function DefenseRoom() {
 
           <DefenseTranscript
             projectTitle={project.profile.title}
+            viewer={authState?.user ?? null}
             messages={messages}
             phase={phase}
             activeAgent={activeAgent}

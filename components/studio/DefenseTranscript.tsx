@@ -13,11 +13,13 @@ import {
   ImageLightbox,
   type PreviewImage,
 } from "@/components/ui/ImagePreview";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { ACCENT_STYLES } from "@/lib/agents";
 import { PERSONA_PROFILES } from "@/lib/personas";
 import { cn } from "@/lib/utils";
 import type {
+  AccountUser,
   DefenseRoomMessage,
   DefenseRoomPhase,
   MentorPersonaProfile,
@@ -26,6 +28,7 @@ import { PERSONA_ICONS } from "./persona-visuals";
 
 interface DefenseTranscriptProps {
   projectTitle: string;
+  viewer: AccountUser | null;
   messages: DefenseRoomMessage[];
   phase: DefenseRoomPhase;
   activeAgent: MentorPersonaProfile | null;
@@ -38,6 +41,7 @@ interface DefenseTranscriptProps {
 
 export function DefenseTranscript({
   projectTitle,
+  viewer,
   messages,
   phase,
   activeAgent,
@@ -125,6 +129,7 @@ export function DefenseTranscript({
                 <UserBubble
                   key={message.id}
                   message={message}
+                  viewer={viewer}
                   onPreview={setPreview}
                 />
               );
@@ -188,13 +193,22 @@ export function DefenseTranscript({
 
 function UserBubble({
   message,
+  viewer,
   onPreview,
 }: {
   message: DefenseRoomMessage;
+  viewer: AccountUser | null;
   onPreview: (image: PreviewImage) => void;
 }) {
   const { t } = useLanguage();
   const hasText = message.content.trim().length > 0;
+  const identity = viewer ?? {
+    id: "guest",
+    phone: "",
+    nickname: t("account.guest"),
+    role: "user" as const,
+    avatar: null,
+  };
 
   return (
     <div className="flex animate-fade-up justify-end">
@@ -205,18 +219,21 @@ function UserBubble({
           </span>
           <span className="h-1 w-1 rounded-full bg-cyan-300/60" />
         </div>
-        <div className="rounded-xl rounded-tr-sm border border-cyan-400/25 bg-cyan-400/[0.065] px-4 py-3 text-[13px] leading-6 text-cyan-50/90 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-          {hasText ? (
-            <p className="whitespace-pre-wrap break-words">{message.content}</p>
-          ) : null}
-          {message.attachments?.length ? (
-            <AttachedImageGrid
-              images={message.attachments}
-              onOpen={onPreview}
-              label={t("studio.transcript.imageAlt")}
-              className={hasText ? "mt-2.5" : undefined}
-            />
-          ) : null}
+        <div className="flex items-start gap-2.5">
+          <div className="min-w-0 flex-1 rounded-xl rounded-tr-sm border border-cyan-400/25 bg-cyan-400/[0.065] px-4 py-3 text-[13px] leading-6 text-cyan-50/90 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            {hasText ? (
+              <p className="whitespace-pre-wrap break-words">{message.content}</p>
+            ) : null}
+            {message.attachments?.length ? (
+              <AttachedImageGrid
+                images={message.attachments}
+                onOpen={onPreview}
+                label={t("studio.transcript.imageAlt")}
+                className={hasText ? "mt-2.5" : undefined}
+              />
+            ) : null}
+          </div>
+          <UserAvatar user={identity} size="md" showStatus />
         </div>
       </div>
     </div>

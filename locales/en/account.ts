@@ -13,6 +13,20 @@ const account = {
     save: "Save",
     cancel: "Cancel",
     saveFailed: "Could not save your nickname.",
+    profile: {
+      title: "Profile",
+      upload: "Upload image",
+      presets: "Preset avatars",
+      reset: "Use initials",
+      invalidType: "Choose a PNG, JPEG, WebP, GIF or BMP image.",
+      tooLarge: "That image is too large. Pick a file under 8 MB.",
+      saveFailed: "Could not save your profile.",
+    },
+    status: {
+      online: "Online",
+      away: "Away",
+      offline: "Offline",
+    },
   },
   auth: {
     title: "Sign in to AegisDefense",

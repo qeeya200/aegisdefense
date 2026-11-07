@@ -129,6 +129,20 @@ function migrate(db: Database.Database): void {
       value TEXT NOT NULL
     );
   `);
+
+  // Additive migrations for existing installations.
+  const userColumns = db.prepare("PRAGMA table_info(users)").all() as Array<{
+    name: string;
+  }>;
+  if (!userColumns.some((column) => column.name === "avatar")) {
+    db.exec("ALTER TABLE users ADD COLUMN avatar TEXT");
+  }
+  if (!userColumns.some((column) => column.name === "last_seen_at")) {
+    db.exec("ALTER TABLE users ADD COLUMN last_seen_at TEXT");
+  }
+  if (!userColumns.some((column) => column.name === "presence")) {
+    db.exec("ALTER TABLE users ADD COLUMN presence TEXT");
+  }
 }
 
 export function getDb(): Database.Database {

@@ -1,17 +1,33 @@
 import { getDb } from "@/lib/db";
-import { getAuthContext, getSessionUser } from "@/lib/auth";
+import {
+  getAuthContext,
+  getSessionUser,
+  touchUserPresence,
+} from "@/lib/auth";
+import { isValidAvatarValue } from "@/lib/avatars";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** GET /api/auth/me — current session + guest quota. */
 export async function GET() {
-  return Response.json(getAuthContext(), {
+  const context = getAuthContext();
+
+  if (context.user) {
+    const seenAt = touchUserPresence(context.user.id);
+    context.user = {
+      ...context.user,
+      status: "online",
+      lastSeenAt: seenAt,
+    };
+  }
+
+  return Response.json(context, {
     headers: { "Cache-Control": "no-store" },
   });
 }
 
-/** PATCH /api/auth/me — update the signed-in user's display name. */
+/** PATCH /api/auth/me — update the signed-in user's nickname and avatar. */
 export async function PATCH(request: Request) {
   const user = getSessionUser();
   if (!user) {
@@ -31,17 +47,60 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const nickname =
-    typeof body === "object" && body !== null && "nickname" in body
-      ? String((body as { nickname?: unknown }).nickname ?? "").trim().slice(0, 40)
-      : "";
+  if (typeof body !== "object" || body === null) {
+    return Response.json(
+      { error: { code: "INVALID_BODY", message: "Request body must be an object." } },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 
-  getDb()
-    .prepare("UPDATE users SET nickname = ? WHERE id = ?")
-    .run(nickname || null, user.id);
+  let nickname = user.nickname;
+  if ("nickname" in body) {
+    nickname =
+      String((body as { nickname?: unknown }).nickname ?? "").trim().slice(0, 40) ||
+      null;
+  }
+
+  let avatar = user.avatar;
+  if ("avatar" in body) {
+    const raw = (body as { avatar?: unknown }).avatar;
+    if (raw === null || raw === "") {
+      avatar = null;
+    } else if (typeof raw === "string" && isValidAvatarValue(raw)) {
+      avatar = raw;
+    } else {
+      return Response.json(
+        {
+          error: {
+            code: "INVALID_AVATAR",
+            message:
+              "Avatar must be a preset id or an image data URL under 300k characters.",
+          },
+        },
+        { status: 400, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+  }
+
+  const db = getDb();
+  db.prepare("UPDATE users SET nickname = ?, avatar = ? WHERE id = ?").run(
+    nickname,
+    avatar,
+    user.id,
+  );
+  const seenAt = touchUserPresence(user.id);
 
   return Response.json(
-    { ok: true, user: { ...user, nickname: nickname || null } },
+    {
+      ok: true,
+      user: {
+        ...user,
+        nickname,
+        avatar,
+        status: "online",
+        lastSeenAt: seenAt,
+      },
+    },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
