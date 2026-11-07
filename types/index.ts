@@ -159,8 +159,6 @@ export interface DefenseSession {
 
 export type MentorPersonaId = "tech-geek" | "academic" | "product";
 
-export type LeadAgentSelection = MentorPersonaId | "auto";
-
 export type JudgeStyle = "sharp" | "encouraging" | "technical";
 
 export type JudgeTag =
@@ -250,7 +248,6 @@ export type ContentLanguage = "en" | "cn";
 export interface DefenseRequestPayload {
   project: DefenseProjectContext;
   messages: DefenseChatMessage[];
-  leadAgentId: LeadAgentSelection;
   judgeId?: string;
   judgeIds?: string[];
   language?: ContentLanguage;
@@ -322,7 +319,7 @@ export interface DefenseReportVulnerability {
   id: string;
   title: string;
   challenge: string;
-  agentId: MentorPersonaId;
+  agentId?: MentorPersonaId;
   judgeId?: string;
   severity: VulnerabilitySeverity;
   dimensionId: EvaluationDimensionId;

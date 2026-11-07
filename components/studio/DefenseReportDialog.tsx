@@ -19,17 +19,11 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { ACCENT_STYLES } from "@/lib/agents";
 import type { TranslationKey } from "@/lib/i18n";
-import {
-  PERSONA_PROFILES,
-  PERSONA_ORDER,
-} from "@/lib/personas";
 import { SEVERITY_META } from "@/lib/report-dimensions";
 import { VERDICT_META } from "@/lib/report-verdict";
 import { cn } from "@/lib/utils";
 import type { DefenseReport } from "@/types";
-import { PERSONA_ICONS } from "./persona-visuals";
 
 export type ReportStatus = "idle" | "loading" | "ready" | "error";
 
@@ -241,29 +235,13 @@ function ReportBody({ report }: { report: DefenseReport }) {
     report.judges && report.judges.length > 0
       ? report.judges.map((judge) => ({
           key: judge.id,
-          agentId: judge.personaId,
           name: language === "en" ? judge.name : judge.nameZh || judge.name,
-          examiner:
-            report.examiners.find((item) => item.judgeId === judge.id) ??
-            report.examiners.find(
-              (item) => item.agentId === judge.personaId,
-            ),
-          avatar: judge.avatar ?? null,
-          isJudge: true,
-        }))
-      : PERSONA_ORDER.map((agentId) => ({
-          key: agentId,
-          agentId,
-          name:
-            language === "en"
-              ? PERSONA_PROFILES[agentId].callsign
-              : dictionary.personas[agentId].label,
           examiner: report.examiners.find(
-            (item) => item.agentId === agentId,
+            (item) => item.judgeId === judge.id,
           ),
-          avatar: null,
-          isJudge: false,
-        }));
+          avatar: judge.avatar ?? null,
+        }))
+      : [];
 
   return (
     <div className="space-y-5">
@@ -282,77 +260,56 @@ function ReportBody({ report }: { report: DefenseReport }) {
         </div>
       </section>
 
-      <section>
-        <SectionLabel icon={Target} label={t("studio.report.examinerScores")} />
-        <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
-          {judgeCards.map(({ key, agentId, name, examiner, avatar, isJudge }) => {
-            const persona = PERSONA_PROFILES[agentId];
-            const accent = ACCENT_STYLES[persona.accent];
-            const Icon = PERSONA_ICONS[agentId];
-            const score = examiner?.score ?? 0;
-            const examinerVerdict = VERDICT_META[examiner?.verdict ?? "revise"];
+      {judgeCards.length > 0 ? (
+        <section>
+          <SectionLabel icon={Target} label={t("studio.report.examinerScores")} />
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+            {judgeCards.map(({ key, name, examiner, avatar }) => {
+              const score = examiner?.score ?? 0;
+              const examinerVerdict = VERDICT_META[examiner?.verdict ?? "revise"];
 
-            return (
-              <div
-                key={key}
-                className="overflow-hidden rounded-lg border border-white/[0.06] bg-elevated/50 p-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    {isJudge ? (
+              return (
+                <div
+                  key={key}
+                  className="overflow-hidden rounded-lg border border-white/[0.06] bg-elevated/50 p-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <UserAvatar
                         user={{ id: key, nickname: name, avatar }}
                         size="sm"
                       />
-                    ) : (
-                      <span
-                        className={cn(
-                          "grid h-7 w-7 place-items-center rounded border",
-                          accent.border,
-                          accent.bg,
-                        )}
-                      >
-                        <Icon
-                          className={cn("h-3.5 w-3.5", accent.text)}
-                          strokeWidth={1.5}
-                        />
+                      <span className="truncate font-mono text-[8px] font-semibold uppercase tracking-[0.18em] text-[#2563eb] dark:text-[#93c5fd]">
+                        {name}
                       </span>
-                    )}
+                    </div>
                     <span
-                      className={cn(
-                        "truncate font-mono text-[8px] font-semibold uppercase tracking-[0.18em]",
-                        accent.text,
-                      )}
+                      className="font-mono text-[15px] font-semibold tabular-nums"
+                      style={{ color: examinerVerdict.hex }}
                     >
-                      {name}
+                      {score}
                     </span>
                   </div>
-                  <span
-                    className="font-mono text-[15px] font-semibold tabular-nums"
-                    style={{ color: examinerVerdict.hex }}
-                  >
-                    {score}
-                  </span>
-                </div>
 
-                <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-white/[0.06]">
-                  <span
-                    className="block h-full rounded-full transition-[width] duration-700"
-                    style={{
-                      width: `${Math.max(2, score)}%`,
-                      background: `linear-gradient(90deg, color-mix(in srgb, ${examinerVerdict.hex} 55%, transparent), ${examinerVerdict.hex})`,
-                    }}
-                  />
-                </div>
+                  <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-white/[0.06]">
+                    <span
+                      className="block h-full rounded-full transition-[width] duration-700"
+                      style={{
+                        width: `${Math.max(2, score)}%`,
+                        background: `linear-gradient(90deg, color-mix(in srgb, ${examinerVerdict.hex} 55%, transparent), ${examinerVerdict.hex})`,
+                      }}
+                    />
+                  </div>
 
-                <p className="mt-2.5 text-[10.5px] leading-[1.6] text-slate-500">
-                  {examiner?.comment ?? t("studio.report.noStatement")}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+                  <p className="mt-2.5 text-[10.5px] leading-[1.6] text-slate-500">
+                    {examiner?.comment ?? t("studio.report.noStatement")}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       {report.dimensions.length > 0 ? (
         <section>
@@ -396,7 +353,10 @@ function ReportBody({ report }: { report: DefenseReport }) {
           items={report.strengths}
           empty={t("studio.report.strengthsEmpty")}
         />
-        <VulnerabilitySummary items={report.vulnerabilities} />
+        <VulnerabilitySummary
+          items={report.vulnerabilities}
+          judges={report.judges}
+        />
       </div>
 
       <ReportList
@@ -541,8 +501,10 @@ function ReportList({
 
 function VulnerabilitySummary({
   items,
+  judges,
 }: {
   items: DefenseReport["vulnerabilities"];
+  judges: DefenseReport["judges"];
 }) {
   const { t, dictionary, language } = useLanguage();
 
@@ -570,8 +532,14 @@ function VulnerabilitySummary({
           <ul className="mt-2.5 space-y-2">
             {items.slice(0, 4).map((item) => {
               const severity = SEVERITY_META[item.severity];
-              const persona = PERSONA_PROFILES[item.agentId];
-              const accent = ACCENT_STYLES[persona.accent];
+              const judge = item.judgeId
+                ? judges?.find((entry) => entry.id === item.judgeId)
+                : undefined;
+              const judgeName = judge
+                ? language === "en"
+                  ? judge.name
+                  : judge.nameZh || judge.name
+                : null;
 
               return (
                 <li
@@ -590,17 +558,16 @@ function VulnerabilitySummary({
                     >
                       {dictionary.severity[item.severity].label}
                     </span>
-                    <span className="font-mono text-[7px] text-slate-700">·</span>
-                    <span
-                      className={cn(
-                        "font-mono text-[7px] uppercase tracking-[0.14em]",
-                        accent.text,
-                      )}
-                    >
-                      {language === "en"
-                        ? persona.callsign
-                        : dictionary.personas[persona.id].label}
-                    </span>
+                    {judgeName ? (
+                      <>
+                        <span className="font-mono text-[7px] text-slate-700">
+                          ·
+                        </span>
+                        <span className="font-mono text-[7px] uppercase tracking-[0.14em] text-[#2563eb] dark:text-[#93c5fd]">
+                          {judgeName}
+                        </span>
+                      </>
+                    ) : null}
                     <span className="ml-auto font-mono text-[7px] uppercase tracking-[0.1em] text-slate-600">
                       {dictionary.dimensions[item.dimensionId].short}
                     </span>

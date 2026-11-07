@@ -1,4 +1,3 @@
-import { PERSONA_PROFILES } from "@/lib/personas";
 import { REPORT_DIMENSIONS, SEVERITY_META } from "@/lib/report-dimensions";
 import type {
   DefenseProjectContext,
@@ -42,7 +41,12 @@ export function buildFixPrompt(
 ): string {
   const dimension = REPORT_DIMENSIONS[vulnerability.dimensionId];
   const severity = SEVERITY_META[vulnerability.severity];
-  const persona = PERSONA_PROFILES[vulnerability.agentId];
+  const judge = vulnerability.judgeId
+    ? report.judges?.find((entry) => entry.id === vulnerability.judgeId)
+    : undefined;
+  const raisedBy = judge
+    ? `${judge.name} — ${judge.style} style`
+    : "Examiner";
   const stack =
     project.techStack.length > 0
       ? project.techStack.join(", ")
@@ -64,7 +68,7 @@ PROJECT CONTEXT
 PANEL FINDING
 - Severity: ${severity.label.toUpperCase()}
 - Evaluation dimension: ${dimension.label}
-- Raised by: ${persona.callsign} — ${persona.role}
+- Raised by: ${raisedBy}
 - Finding: ${vulnerability.title}
 - Challenge: ${vulnerability.challenge}
 

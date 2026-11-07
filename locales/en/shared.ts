@@ -72,59 +72,6 @@ const shared = {
       exportMarkdown: "Export as Markdown",
     },
   },
-  personas: {
-    "tech-geek": {
-      label: "Tech Judge",
-      role: "Systems",
-      summary:
-        "Checks whether the architecture is sound, fast enough, and safe under load.",
-      focus: [
-        "Architecture",
-        "Speed & capacity",
-        "Memory pressure",
-        "Concurrency & failure",
-      ],
-      status: {
-        idle: "Finding bottlenecks",
-        thinking: "Reading the architecture…",
-        speaking: "Asking about the design…",
-      },
-    },
-    academic: {
-      label: "Research Judge",
-      role: "Methodology",
-      summary:
-        "Checks the novelty, research design, evidence quality, and logical consistency.",
-      focus: [
-        "What is new",
-        "Research design",
-        "Evidence & baselines",
-        "Consistency",
-      ],
-      status: {
-        idle: "Scanning references",
-        thinking: "Reviewing the method…",
-        speaking: "Asking follow-ups…",
-      },
-    },
-    product: {
-      label: "Product Judge",
-      role: "Market",
-      summary:
-        "Checks user pain, MVP scope, retention, and real deployment value.",
-      focus: [
-        "Users & willingness to pay",
-        "MVP scope",
-        "Retention & economics",
-        "Go-to-market",
-      ],
-      status: {
-        idle: "Mapping user pain",
-        thinking: "Checking market fit…",
-        speaking: "Asking about rollout…",
-      },
-    },
-  },
   dimensions: {
     "technical-depth": {
       label: "Technical Depth",

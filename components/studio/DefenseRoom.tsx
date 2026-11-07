@@ -344,7 +344,6 @@ export function DefenseRoom() {
           body: JSON.stringify({
             project: context,
             messages: history,
-            leadAgentId: "auto",
             judgeIds: selectedJudges.map((judge) => judge.id),
             language,
           }),
@@ -490,7 +489,6 @@ export function DefenseRoom() {
         body: JSON.stringify({
           project: toProjectContext(project),
           messages: history,
-          leadAgentId: "auto",
           judgeIds: selectedJudges.map((judge) => judge.id),
           language,
         }),

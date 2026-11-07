@@ -72,41 +72,6 @@ const shared = {
       exportMarkdown: "导出为 Markdown",
     },
   },
-  personas: {
-    "tech-geek": {
-      label: "技术评委",
-      role: "系统方向",
-      summary: "关注架构是否合理、性能是否够用、并发是否安全。",
-      focus: ["整体架构", "速度与容量", "内存压力", "并发与故障"],
-      status: {
-        idle: "正在找瓶颈",
-        thinking: "正在分析架构……",
-        speaking: "正在追问设计细节……",
-      },
-    },
-    academic: {
-      label: "研究评委",
-      role: "方法论方向",
-      summary: "关注创新点、研究设计、证据质量与逻辑是否自洽。",
-      focus: ["创新点", "研究设计", "证据与对比", "逻辑一致性"],
-      status: {
-        idle: "正在查资料",
-        thinking: "正在审阅方法……",
-        speaking: "正在连续追问……",
-      },
-    },
-    product: {
-      label: "产品评委",
-      role: "市场方向",
-      summary: "关注用户痛点、MVP 边界、留存表现与落地价值。",
-      focus: ["用户与付费意愿", "MVP 范围", "留存与收益", "落地可行性"],
-      status: {
-        idle: "正在梳理痛点",
-        thinking: "正在判断市场匹配……",
-        speaking: "正在追问落地路径……",
-      },
-    },
-  },
   dimensions: {
     "technical-depth": {
       label: "技术深度",

@@ -153,7 +153,9 @@ export function buildReportMarkdown(
               ? language === "cn"
                 ? judge.nameZh || judge.name
                 : judge.name
-              : dictionary.personas[item.agentId].label;
+              : language === "cn"
+                ? "评委"
+                : "Examiner";
 
             return [
               `### ${index + 1}. ${item.title}`,
@@ -192,7 +194,9 @@ export function buildReportMarkdown(
                 ? language === "cn"
                   ? judge.nameZh || judge.name
                   : judge.name
-                : dictionary.personas[examiner.agentId].label;
+                : language === "cn"
+                  ? "评委"
+                  : "Examiner";
 
               return `### ${examinerName} · ${examiner.score} / 100 · ${dictionary.verdict[examiner.verdict].label}\n\n${examiner.comment}`;
             })

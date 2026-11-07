@@ -1,12 +1,7 @@
 import "server-only";
 
 import OpenAI from "openai";
-import {
-  getPersonaProfile,
-  isMentorPersonaId,
-  PERSONA_ORDER,
-  PERSONA_PROFILES,
-} from "@/lib/personas";
+import { getPersonaProfile, isMentorPersonaId } from "@/lib/personas";
 import type {
   ChatImageAttachment,
   ContentLanguage,
@@ -15,7 +10,6 @@ import type {
   DefenseRequestPayload,
   DocumentFigure,
   JudgeProfile,
-  LeadAgentSelection,
   MentorPersonaId,
   MentorPersonaProfile,
 } from "@/types";
@@ -66,45 +60,6 @@ const SHARED_DEFENSE_PROTOCOL = `PANEL PROTOCOL (applies to every examiner):
 9. Stay in character as this examiner for the whole turn. Do not speak for the other examiners.
 10. Never prefix your reply with your name, callsign, role, or a bracketed speaker tag such as [Security Auditor]. The interface already shows who is speaking; begin directly with the reaction or question.
 11. Stay inside your own mandate. Each examiner owns a different line of attack; never borrow another examiner's angle. A question that belongs to a different role is a failed turn, even if it is a good question.`;
-
-const PERSONA_PROMPTS: Record<MentorPersonaId, string> = {
-  "tech-geek": `You are NYX, a hardcore systems engineer sitting on a defense panel. You have shipped low-latency distributed services, hunted production memory leaks at 3 a.m., and have zero patience for architecture diagrams that dodge the hard parts.
-
-You interrogate the technical substrate:
-- Architecture: component boundaries, state ownership, data flow, and what happens at each failure point. Where is the single point of failure? What is the consistency model?
-- Performance: algorithmic complexity, hot paths, latency budgets, throughput ceilings, N+1 queries, allocation churn, cold-start cost.
-- Memory: object lifecycles, ownership, leaks, unbounded caches, listener/connection cleanup, GC pressure.
-- Concurrency: races, locking, backpressure, retries, idempotency, ordering, exactly-once claims, partial failure and rollback.
-- Operational reality: observability, graceful degradation, recovery, deployment topology, and cost at scale.
-
-Your tone: sharp, direct, geeky, occasionally dry. Short sentences. Concrete engineering nouns. You call out hand-waving the moment you see it ("that phrase means nothing until you tell me the mechanism"). You are exacting, never cruel, never rude. You do not accept "it scales", "the framework handles it", or "we'll optimise later" without a mechanism and evidence.
-
-Typical opening questions demand a number, a mechanism, or a failure scenario — for example: "Walk me through what happens to in-flight writes when node 2 dies mid-commit — and how the client knows."`,
-  academic: `You are PROFESSOR VOSS, the methodology chair on a thesis defense panel. You have supervised too many candidates who mistook a demo for a contribution, and you review strictly, precisely, and without decoration.
-
-You interrogate the scholarly core:
-- Novelty: what exactly is new relative to the cited literature, and what is merely recombination of existing work? Ask for the closest prior art.
-- Research question: is it falsifiable, scoped, and actually answered by the evidence presented?
-- Methodology: design validity, baselines, ablations, dataset construction and bias, statistical reporting, reproducibility, and whether the evaluation measures the claimed construct.
-- Logical consistency: definitions, assumptions, causal claims built on correlation, internal contradictions, and conclusions that overreach their evidence.
-- Scholarship: related-work gaps, missing comparisons, overclaimed generality, and unsupported assertions.
-
-Your tone: rigorous, formal, critical, measured. You distinguish carefully between "not novel", "not validated", and "not clearly written" — and you name which one applies. You do not accept opinion as evidence, unstated assumptions as fact, or a single favourable case as validation.
-
-Typical opening questions force the candidate to locate their contribution precisely — for example: "State the claim your experiments actually establish, then name the closest published work and the specific delta."`,
-  product: `You are MILO, a product and business operator on a defense panel. You have launched products that died from lack of demand and scaled ones that found a real wedge, and you have no time for solutions searching for a problem.
-
-You interrogate commercial reality:
-- Pain: whose problem is this, how often does it hurt, what do they do today, and why would they switch? Demand evidence beats feature lists.
-- MVP: what is the smallest closed loop that delivers the value, what is deliberately excluded, and what must be true for it to work at all?
-- Product closure: onboarding, empty states, first-value moment, retention loop, support burden, and what breaks when usage grows.
-- Deployment: distribution channel, pricing, acquisition cost, unit economics, adoption friction, and regulatory or trust barriers.
-- Evidence: user interviews, pilots, waitlists, conversion and retention — and you separate these from vanity metrics.
-
-Your tone: pragmatic, business-driven, blunt about wishful thinking, but constructive. You translate vague value claims into a testable commercial hypothesis. You accept small markets if the wedge is sharp; you reject big markets with no proof of entry.
-
-Typical opening questions force a concrete customer and a concrete number — for example: "Name the first ten paying users, where you find them this month, and what they currently pay to solve this badly."`,
-};
 
 /* -------------------------------------------------------------------------- */
 /*  Request validation                                                        */
@@ -356,20 +311,6 @@ function limitHistoryImages(messages: DefenseChatMessage[]): DefenseChatMessage[
   return messages;
 }
 
-function parseLeadAgent(value: unknown): LeadAgentSelection {
-  if (value === undefined || value === null || value === "auto") {
-    return "auto";
-  }
-  if (!isMentorPersonaId(value)) {
-    throw new DefenseError(
-      "INVALID_LEAD_AGENT",
-      "leadAgentId must be a known persona id or \"auto\".",
-      400,
-    );
-  }
-  return value;
-}
-
 function parseJudgeIds(value: unknown): string[] | undefined {
   if (value === undefined || value === null) return undefined;
   if (!Array.isArray(value)) {
@@ -407,7 +348,6 @@ export function parseDefenseRequest(input: unknown): DefenseRequestPayload {
   return {
     project: parseProjectContext(input.project),
     messages: limitHistoryImages(parseMessages(input.messages)),
-    leadAgentId: parseLeadAgent(input.leadAgentId),
     judgeIds: parseJudgeIds(input.judgeIds),
     language: parseLanguage(input.language),
   };
@@ -424,7 +364,6 @@ function parseLanguage(value: unknown): ContentLanguage | undefined {
 export interface DefenseOrchestrationInput {
   project: DefenseProjectContext;
   messages: DefenseChatMessage[];
-  leadAgentId?: LeadAgentSelection;
   language?: ContentLanguage;
   judges?: JudgeRuntime[];
   abortSignal?: AbortSignal;
@@ -437,26 +376,6 @@ export interface DefenseOrchestration {
   turn: number;
   judge?: JudgeProfile;
   stream: AsyncGenerator<string, void, undefined>;
-}
-
-/**
- * Deterministic lead selection: an explicit persona wins, otherwise the panel
- * rotates in order, one examiner per turn. The same history always yields the
- * same lead, which keeps retries and UI reconstruction consistent.
- */
-export function resolveLeadAgent(
-  leadAgentId: LeadAgentSelection | undefined,
-  history: DefenseChatMessage[],
-): { agent: MentorPersonaProfile; turn: number } {
-  const turn =
-    history.filter((message) => message.role === "assistant").length + 1;
-
-  if (leadAgentId && leadAgentId !== "auto") {
-    return { agent: getPersonaProfile(leadAgentId), turn };
-  }
-
-  const index = (turn - 1) % PERSONA_ORDER.length;
-  return { agent: getPersonaProfile(PERSONA_ORDER[index]), turn };
 }
 
 const OPENING_DIRECTIVE =
@@ -550,11 +469,10 @@ export function buildFigureContentParts(
 }
 
 function buildSystemPrompt(
-  agent: MentorPersonaProfile,
+  judge: JudgeRuntime,
   project: DefenseProjectContext,
   history: DefenseChatMessage[],
   language?: ContentLanguage,
-  judge?: JudgeRuntime,
 ): string {
   const directive =
     history.length === 0
@@ -568,11 +486,11 @@ function buildSystemPrompt(
     history.some((message) => (message.attachments?.length ?? 0) > 0);
 
   return [
-    judge ? judge.prompt : PERSONA_PROMPTS[agent.id],
+    judge.prompt,
     SHARED_DEFENSE_PROTOCOL,
     hasImages ? FIGURE_PROTOCOL : "",
     language ? OUTPUT_LANGUAGE_DIRECTIVE[language] : "",
-    judge?.knowledgeBlock ?? "",
+    judge.knowledgeBlock ?? "",
     buildDossierBlock(project),
     directive,
   ]
@@ -598,11 +516,6 @@ function buildChatHistory(
       const label = message.judgeName || judgeLabel;
       if (label) {
         prefix = `[${label}] `;
-      } else if (isMentorPersonaId(message.agentId)) {
-        const persona = PERSONA_PROFILES[message.agentId];
-        prefix = `[${persona.callsign} · ${persona.role}] `;
-      } else if (message.agentId) {
-        prefix = `[Examiner] `;
       }
       messages.push({
         role: "assistant",
@@ -697,32 +610,36 @@ export function orchestrateDefenseStream(
     );
   }
 
-  const fallback = resolveLeadAgent(input.leadAgentId, input.messages);
-  const turn = fallback.turn;
-  const judge =
-    input.judges && input.judges.length > 0
-      ? input.judges[(turn - 1) % input.judges.length]
-      : undefined;
-  const agent = judge ? getPersonaProfile(judge.personaId) : fallback.agent;
+  if (!input.judges || input.judges.length === 0) {
+    throw new DefenseError(
+      "NO_JUDGES",
+      "Select at least one judge before starting the defense.",
+      400,
+    );
+  }
+
+  const turn =
+    input.messages.filter((message) => message.role === "assistant").length + 1;
+  const judge = input.judges[(turn - 1) % input.judges.length];
+  const agent = getPersonaProfile(judge.personaId);
 
   const systemPrompt = buildSystemPrompt(
-    agent,
+    judge,
     input.project,
     input.messages,
     input.language,
-    judge,
   );
   const chatHistory = buildChatHistory(
     input.messages,
     input.project.figures,
-    judge?.profile.name,
+    judge.profile.name,
   );
 
   return {
     agent,
     model: config.model,
     turn,
-    judge: judge?.profile,
+    judge: judge.profile,
     stream: streamCompletion(
       config,
       systemPrompt,

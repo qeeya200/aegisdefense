@@ -12,12 +12,6 @@ export const PERSONA_ORDER: readonly MentorPersonaId[] = [
   "product",
 ];
 
-export const PERSONA_LABELS: Record<MentorPersonaId, string> = {
-  "tech-geek": "Hardcore Tech Geek",
-  academic: "Strict Academic Professor",
-  product: "Business & Product Manager",
-};
-
 export const PERSONA_PROFILES: Record<MentorPersonaId, MentorPersonaProfile> = {
   "tech-geek": {
     id: "tech-geek",
@@ -66,30 +60,6 @@ export const PERSONA_PROFILES: Record<MentorPersonaId, MentorPersonaProfile> = {
   },
 };
 
-export interface PersonaStatusCopy {
-  idle: string;
-  thinking: string;
-  speaking: string;
-}
-
-export const PERSONA_STATUS_COPY: Record<MentorPersonaId, PersonaStatusCopy> = {
-  "tech-geek": {
-    idle: "Tracing bottlenecks",
-    thinking: "Analyzing architecture...",
-    speaking: "Interrogating systems...",
-  },
-  academic: {
-    idle: "Scanning literature",
-    thinking: "Reviewing methodology...",
-    speaking: "Cross-examining claims...",
-  },
-  product: {
-    idle: "Mapping user pain",
-    thinking: "Validating market fit...",
-    speaking: "Probing adoption...",
-  },
-};
-
 export function isMentorPersonaId(value: unknown): value is MentorPersonaId {
   return (
     typeof value === "string" &&
@@ -100,8 +70,4 @@ export function isMentorPersonaId(value: unknown): value is MentorPersonaId {
 export function getPersonaProfile(id: MentorPersonaId): MentorPersonaProfile {
   const profile = PERSONA_PROFILES[id];
   return { ...profile, focus: [...profile.focus] };
-}
-
-export function nextPersonaId(completedTurns: number): MentorPersonaId {
-  return PERSONA_ORDER[completedTurns % PERSONA_ORDER.length];
 }

@@ -10,10 +10,7 @@ import {
   MessageRichText,
   type PreviewImage,
 } from "@/components/ui/ImagePreview";
-import { PERSONA_ICONS } from "@/components/studio/persona-visuals";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { ACCENT_STYLES } from "@/lib/agents";
-import { PERSONA_PROFILES } from "@/lib/personas";
 import type { StoredTranscriptMessage } from "@/lib/report-session";
 import type { TranslationKey } from "@/lib/i18n";
 import type { JudgeStyle } from "@/types";
@@ -41,7 +38,7 @@ export function DefenseTranscriptReview({
 }: {
   transcript?: StoredTranscriptMessage[];
 }) {
-  const { language, dictionary, t } = useLanguage();
+  const { language, t } = useLanguage();
   const [open, setOpen] = useState(true);
   const [preview, setPreview] = useState<PreviewImage | null>(null);
 
@@ -98,11 +95,6 @@ export function DefenseTranscriptReview({
             <div className="max-h-[520px] space-y-4 overflow-y-auto pr-1">
               {messages.map((message, index) => {
                 const isUser = message.role === "user";
-                const personaId = message.agentId;
-                const profile = personaId ? PERSONA_PROFILES[personaId] : null;
-                const copy = personaId ? dictionary.personas[personaId] : null;
-                const accent = profile ? ACCENT_STYLES[profile.accent] : null;
-                const Icon = personaId ? PERSONA_ICONS[personaId] : MessagesSquare;
                 const time = formatTime(message.at, locale);
                 const judgeLabel =
                   !isUser && message.judgeName
@@ -116,11 +108,7 @@ export function DefenseTranscriptReview({
                     : null;
                 const author = isUser
                   ? t("report.transcript.defender")
-                  : judgeLabel ??
-                    (language === "en"
-                      ? profile?.callsign
-                      : copy?.label) ??
-                    t("report.transcript.judge");
+                  : judgeLabel ?? t("report.transcript.judge");
 
                 return (
                   <div
@@ -131,10 +119,8 @@ export function DefenseTranscriptReview({
                     )}
                   >
                     {isUser ? (
-                      <span
-                        className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded border border-[#2563eb]/25 bg-[#2563eb]/10 text-[#2563eb] dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300"
-                      >
-                        <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded border border-[#2563eb]/25 bg-[#2563eb]/10 text-[#2563eb] dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300">
+                        <MessagesSquare className="h-3.5 w-3.5" strokeWidth={1.5} />
                       </span>
                     ) : judgeLabel ? (
                       <UserAvatar
@@ -147,15 +133,8 @@ export function DefenseTranscriptReview({
                         className="mt-0.5"
                       />
                     ) : (
-                      <span
-                        className={cn(
-                          "mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded border",
-                          accent
-                            ? cn(accent.border, accent.bg, accent.text)
-                            : "border-line/60 bg-elevated/45 text-slate-400",
-                        )}
-                      >
-                        <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded border border-line/60 bg-elevated/45 text-slate-400">
+                        <MessagesSquare className="h-3.5 w-3.5" strokeWidth={1.5} />
                       </span>
                     )}
 
@@ -166,7 +145,7 @@ export function DefenseTranscriptReview({
                       )}
                     >
                       <p className="flex flex-wrap items-center gap-2 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-500">
-                        <span className={cn(!isUser && accent?.text)}>
+                        <span className={cn(!isUser && "text-slate-400")}>
                           {author}
                         </span>
                         {styleLabel ? (

@@ -246,7 +246,6 @@ export async function POST(request: Request) {
     orchestration = orchestrateDefenseStream({
       project: payload.project,
       messages: payload.messages,
-      leadAgentId: payload.leadAgentId,
       judges: judgeRuntimes,
       language: payload.language,
       abortSignal: abortController.signal,
