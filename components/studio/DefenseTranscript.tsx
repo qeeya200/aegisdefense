@@ -371,14 +371,6 @@ function JudgeThinkingRow({ judge }: { judge: JudgeProfile }) {
             <span className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-500">
               {t(STYLE_KEYS[judge.style])}
             </span>
-            <span className="relative ml-auto h-px w-16 overflow-hidden bg-white/[0.05]">
-              <span
-                className="absolute inset-y-0 w-6 animate-pulse"
-                style={{
-                  background: `linear-gradient(90deg, transparent, ${accent.hex}, transparent)`,
-                }}
-              />
-            </span>
           </div>
         </div>
       </div>

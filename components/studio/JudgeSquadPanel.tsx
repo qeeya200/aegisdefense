@@ -29,7 +29,7 @@ export function JudgeSquadPanel({
 
   return (
     <div className="overflow-hidden rounded-xl border border-line/70 bg-panel">
-      <div className="flex items-center gap-2 border-b border-white/[0.055] bg-white/[0.012] px-4 py-3">
+      <div className="flex items-center gap-2 border-b border-white/[0.055] bg-white/[0.012] px-4 py-3.5">
         <Users className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#93c5fd]" />
         <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
           {t("judges.squad.title")}
@@ -61,7 +61,7 @@ export function JudgeSquadPanel({
               return (
                 <div
                   key={judge.id}
-                  className="group flex items-center gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-white/[0.018]"
+                  className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-white/[0.018]"
                 >
                   <span className="grid h-3.5 w-3.5 shrink-0 place-items-center">
                     {isNext ? (
@@ -75,12 +75,13 @@ export function JudgeSquadPanel({
                   <UserAvatar
                     user={{ id: judge.id, nickname: name, avatar: judge.avatar }}
                     size="sm"
+                    className="h-8 w-8"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[11.5px] font-medium text-slate-100">
+                    <p className="truncate text-[12px] font-medium text-slate-100">
                       {name}
                     </p>
-                    <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.1em] text-slate-600">
+                    <p className="mt-1 flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.1em] text-slate-500">
                       <Gauge className="h-2.5 w-2.5" />
                       {t(STYLE_KEYS[judge.style])} · {judge.aggressiveness}/5
                     </p>
@@ -90,7 +91,7 @@ export function JudgeSquadPanel({
                     onClick={() => onRemove(judge.id)}
                     aria-label={t("judges.squad.remove")}
                     title={t("judges.squad.remove")}
-                    className="grid h-6 w-6 shrink-0 place-items-center rounded text-slate-500 opacity-0 transition-all hover:bg-elevated hover:text-slate-200 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded text-slate-500 opacity-0 transition-all hover:bg-elevated hover:text-slate-200 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                   >
                     <X className="h-3 w-3" />
                   </button>
