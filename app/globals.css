@@ -355,6 +355,28 @@ html.lang-transition main {
   }
 }
 
+/* Route entry: subtle lift for the newly mounted page content. */
+.page-transition-enter {
+  animation: page-transition-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes page-transition-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition-enter {
+    animation: none;
+  }
+}
+
 .site-backdrop {
   position: fixed;
   inset: 0;

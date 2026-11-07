@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
 import { Navbar } from "@/components/Navbar";
+import { PageTransition } from "@/components/PageTransition";
 import { Sidebar } from "@/components/Sidebar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { OnboardingHint } from "@/components/OnboardingHint";
@@ -68,8 +69,8 @@ export default function RootLayout({
           <OnboardingHint />
           <div className="flex min-h-screen flex-col lg:pl-[248px]">
             <Navbar />
-            <main className="mx-auto w-full max-w-[1560px] flex-1 px-4 pb-8 md:px-6 lg:px-8 lg:pb-11">
-              {children}
+            <main className="relative mx-auto w-full max-w-[1560px] flex-1 px-4 pb-8 md:px-6 lg:px-8 lg:pb-11">
+              <PageTransition>{children}</PageTransition>
             </main>
             <SiteFooter />
           </div>
