@@ -83,7 +83,7 @@ const report = {
     empty: "本次评审未生成整改建议。",
   },
   footer: {
-    sessionLocal: "分析结果仅保存在本地浏览器",
+    sessionLocal: "云端安全存储",
     generated: "生成时间",
   },
   lens: {

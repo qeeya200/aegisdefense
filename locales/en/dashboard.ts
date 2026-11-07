@@ -9,7 +9,7 @@ const dashboard = {
     initialize: "Upload your project",
     enterRoom: "Start rehearsal",
     inputVector: "Input: PDF / MD / TXT",
-    localEncryption: "Browser local storage",
+    localEncryption: "Secure cloud storage",
     quickRun: "10-Minute Quick Run",
   },
   capabilities: {
@@ -26,13 +26,6 @@ const dashboard = {
     begin: "Start with a project brief",
   },
   council: {
-    title: "AI Judges",
-    subtitle: "Five question angles.",
-    badge: "5 angles",
-    autoCalibrates: "Matches its review bar once you upload",
-    status: {
-      calibrated: "Calibrated",
-    },
     methodology: {
       name: "Research Judge",
       short: "Rigor",
@@ -69,8 +62,11 @@ const dashboard = {
       specialty: "Market",
     },
   },
-  ledger: {
-    title: "Session ledger",
+  dimensions: {
+    title: "Scoring dimensions",
+    subtitle: "Four dimensions shape the final verdict.",
+    badge: "4 dimensions",
+    note: "Weights stay fixed, so every score stays traceable.",
   },
   steps: {
     ingest: {
@@ -117,7 +113,7 @@ const dashboard = {
     enterRoom: "Enter room",
     statusLabel: "Status",
     indexedAt: "indexed",
-    sessionLocal: "Browser local storage",
+    sessionLocal: "Secure cloud storage",
     status: {
       draft: "draft",
       indexed: "indexed",

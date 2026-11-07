@@ -49,19 +49,11 @@ const upload = {
       keepOpen: "Keep this tab open",
     },
     footer: {
-      encryption: "Session-local processing",
+      encryption: "Secure cloud storage",
       retention: "Privacy protected",
     },
   },
   workspace: {
-    routing: {
-      title: "Agent routing",
-      calibrated: "Calibrated",
-      standby: "Idle",
-      noteReady:
-        "Each agent draws on your indexed dossier. Start the room to begin questioning.",
-      noteIdle: "Agents calibrate automatically once a dossier is indexed.",
-    },
     notes: {
       title: "Extraction notes",
       scanned: "Scanned PDFs without a text layer can't be parsed.",
@@ -76,7 +68,7 @@ const upload = {
       opening: "Opening defense room",
       serializing: "Preparing dossier and agents",
       secureHandoff: "Handoff",
-      sessionLocal: "Browser local storage",
+      sessionLocal: "Secure cloud storage",
     },
   },
   dossier: {
@@ -165,7 +157,6 @@ const upload = {
     offline: "Offline",
     windows: "Evidence windows",
     noSignal: "None yet",
-    scope: "Session only · no external retention",
   },
 };
 

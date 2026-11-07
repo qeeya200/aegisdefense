@@ -4,16 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  Cpu,
   FileLock2,
   FileSearch,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { AgentCouncil } from "@/components/dashboard/AgentCouncil";
 import { CyberCard } from "@/components/CyberCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { Badge } from "@/components/ui/Badge";
+import { ActiveDossier } from "@/components/dashboard/ActiveDossier";
 import { ProjectDossier } from "@/components/ingestion/ProjectDossier";
 import { TelemetryRail } from "@/components/ingestion/TelemetryRail";
 import { UploadConsole, type IngestPhase, type InputMode } from "@/components/ingestion/UploadConsole";
@@ -184,33 +182,7 @@ export function IngestionWorkspace() {
         <aside className="space-y-6 xl:col-span-4">
           <TelemetryRail project={project} phase={phase} />
 
-          <CyberCard className="overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/[0.055] px-4 py-3.5">
-              <div className="flex items-center gap-2">
-                <Cpu className="h-3.5 w-3.5 text-cyan-300/80" strokeWidth={1.6} />
-                <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
-                  {t("upload.workspace.routing.title")}
-                </span>
-              </div>
-              <Badge
-                tone={project ? "cyan" : "amber"}
-                dot
-                pulse={Boolean(project)}
-              >
-                {project
-                  ? t("upload.workspace.routing.calibrated")
-                  : t("upload.workspace.routing.standby")}
-              </Badge>
-            </div>
-            <AgentCouncil dense calibrated={Boolean(project)} />
-            <div className="border-t border-white/[0.05] px-4 py-3">
-              <p className="text-[10px] leading-5 text-slate-600">
-                {project
-                  ? t("upload.workspace.routing.noteReady")
-                  : t("upload.workspace.routing.noteIdle")}
-              </p>
-            </div>
-          </CyberCard>
+          <ActiveDossier key={project?.id ?? "session"} compact />
 
           <CyberCard className="p-4">
             <div className="mb-3 flex items-center gap-2">

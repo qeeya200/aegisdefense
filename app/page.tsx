@@ -4,16 +4,15 @@ import {
   ArrowRight,
   Database,
   FileUp,
-  MessageSquare,
+  Gauge,
   ShieldCheck,
   Sparkles,
   Swords,
   Terminal,
   type LucideIcon,
 } from "lucide-react";
-import { AgentCouncil } from "@/components/dashboard/AgentCouncil";
-import { ActiveDossier } from "@/components/dashboard/ActiveDossier";
 import { DefenseRadar } from "@/components/dashboard/DefenseRadar";
+import { DimensionList } from "@/components/dashboard/DimensionList";
 import { CyberCard } from "@/components/CyberCard";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
@@ -267,27 +266,27 @@ export default function CommandCenterPage() {
           <div className="flex items-start justify-between gap-4 border-b border-white/[0.055] px-5 py-4">
             <div>
               <div className="flex items-center gap-2">
-                <MessageSquare className="h-3.5 w-3.5 text-violet-300/80" />
+                <Gauge className="h-3.5 w-3.5 text-violet-300/80" />
                 <h2 className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-300">
-                  <T k="dashboard.council.title" />
+                  <T k="dashboard.dimensions.title" />
                 </h2>
               </div>
               <p className="mt-1.5 text-xs text-slate-500">
-                <T k="dashboard.council.subtitle" />
+                <T k="dashboard.dimensions.subtitle" />
               </p>
             </div>
             <Badge tone="violet">
-              <T k="dashboard.council.badge" />
+              <T k="dashboard.dimensions.badge" />
             </Badge>
           </div>
 
           <div className="flex-1">
-            <AgentCouncil />
+            <DimensionList />
           </div>
 
           <div className="flex items-center justify-between border-t border-white/[0.055] px-5 py-3">
             <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
-              <T k="dashboard.council.autoCalibrates" />
+              <T k="dashboard.dimensions.note" />
             </span>
             <span className="relative flex h-1.5 w-1.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-300 opacity-50" />
@@ -296,17 +295,6 @@ export default function CommandCenterPage() {
           </div>
         </CyberCard>
       </div>
-
-      <div className="flex items-center justify-between px-1 pt-2">
-        <div className="flex items-center gap-2.5">
-          <span className="h-px w-7 bg-gradient-to-r from-violet-400/70 to-transparent" />
-          <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-slate-500">
-            <T k="dashboard.ledger.title" />
-          </span>
-        </div>
-      </div>
-
-      <ActiveDossier />
     </div>
   );
 }

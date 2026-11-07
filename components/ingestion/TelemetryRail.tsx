@@ -195,10 +195,6 @@ export function TelemetryRail({ project, phase }: TelemetryRailProps) {
           </div>
         </div>
       </div>
-
-      <div className="border-t border-white/[0.05] px-4 py-3 font-mono text-[7.5px] uppercase tracking-[0.15em] text-slate-700">
-        {t("upload.telemetry.scope")}
-      </div>
     </CyberCard>
   );
 }

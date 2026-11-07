@@ -49,19 +49,11 @@ const upload = {
       keepOpen: "请保持当前标签页不要关闭",
     },
     footer: {
-      encryption: "本地会话处理",
+      encryption: "云端安全存储",
       retention: "隐私保护",
     },
   },
   workspace: {
-    routing: {
-      title: "智能评委调度",
-      calibrated: "已校准",
-      standby: "空闲",
-      noteReady:
-        "每位智能评委都基于已索引档案工作，进入答辩室即可开始质询。",
-      noteIdle: "档案索引完成后，智能评委将自动完成校准。",
-    },
     notes: {
       title: "提取须知",
       scanned: "不含可复制文本的扫描版 PDF 无法解析。",
@@ -76,7 +68,7 @@ const upload = {
       opening: "正在开启答辩室",
       serializing: "正在加载档案与评委配置",
       secureHandoff: "安全移交",
-      sessionLocal: "浏览器本地存储",
+      sessionLocal: "云端安全存储",
     },
   },
   dossier: {
@@ -165,7 +157,6 @@ const upload = {
     offline: "离线模式",
     windows: "证据窗口",
     noSignal: "暂无数据",
-    scope: "仅限当前会话 · 不上传外部服务器",
   },
 };
 

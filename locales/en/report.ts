@@ -84,7 +84,7 @@ const report = {
     empty: "No corrective actions were requested.",
   },
   footer: {
-    sessionLocal: "Saved in this browser only",
+    sessionLocal: "Secure cloud storage",
     generated: "Generated",
   },
   lens: {

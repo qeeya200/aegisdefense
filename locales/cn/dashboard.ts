@@ -9,7 +9,7 @@ const dashboard = {
     initialize: "上传项目材料",
     enterRoom: "开始模拟答辩",
     inputVector: "支持格式：PDF / MD / TXT",
-    localEncryption: "浏览器本地存储",
+    localEncryption: "云端安全存储",
     quickRun: "10 分钟快速预演",
   },
   capabilities: {
@@ -26,13 +26,6 @@ const dashboard = {
     begin: "上传项目材料开始",
   },
   council: {
-    title: "AI 评审团",
-    subtitle: "五种提问视角",
-    badge: "5 类视角",
-    autoCalibrates: "上传材料后自动匹配评审标准",
-    status: {
-      calibrated: "已完成校准",
-    },
     methodology: {
       name: "研究方法评委",
       short: "研究",
@@ -69,8 +62,11 @@ const dashboard = {
       specialty: "市场与落地",
     },
   },
-  ledger: {
-    title: "会话记录",
+  dimensions: {
+    title: "评分维度",
+    subtitle: "四个维度构成最终评审结论。",
+    badge: "4 个维度",
+    note: "每个维度权重固定，评分有据可查。",
   },
   steps: {
     ingest: {
@@ -116,7 +112,7 @@ const dashboard = {
     enterRoom: "进入答辩室",
     statusLabel: "状态",
     indexedAt: "索引时间",
-    sessionLocal: "浏览器本地存储",
+    sessionLocal: "云端安全存储",
     status: {
       draft: "草稿",
       indexed: "已索引",
