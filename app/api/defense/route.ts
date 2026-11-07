@@ -12,7 +12,7 @@ import {
   setGuestTurnsUsed,
 } from "@/lib/auth";
 import { getOwnedJudge, incrementJudgeUsage } from "@/lib/judges-db";
-import { getSystemJudge, isSystemJudge } from "@/lib/judges";
+import { getSystemJudge, isSystemJudge, judgePersonaId } from "@/lib/judges";
 import {
   buildCustomJudgePrompt,
   getSystemJudgePrompt,
@@ -22,7 +22,6 @@ import type {
   ContentLanguage,
   DefenseProjectContext,
   JudgeProfile,
-  MentorPersonaId,
 } from "@/types";
 
 export const runtime = "nodejs";
@@ -53,14 +52,6 @@ function toPublicError(error: unknown): { code: string; message: string } {
     message:
       "The model uplink dropped the transmission. Check the provider configuration and retry.",
   };
-}
-
-function personaForJudge(judge: JudgeProfile): MentorPersonaId {
-  if (judge.tags.includes("business") || judge.tags.includes("pitch")) {
-    return "product";
-  }
-  if (judge.tags.includes("research")) return "academic";
-  return "tech-geek";
 }
 
 function buildRetrievalQuery(
@@ -111,7 +102,7 @@ function resolveJudges(
         profile,
         prompt,
         knowledgeBlock: null,
-        personaId: personaForJudge(profile),
+        personaId: judgePersonaId(profile),
       };
     }
 
@@ -145,7 +136,7 @@ function resolveJudges(
       profile,
       prompt: buildCustomJudgePrompt(profile),
       knowledgeBlock: knowledge?.text ?? null,
-      personaId: personaForJudge(profile),
+      personaId: judgePersonaId(profile),
     };
   });
 }

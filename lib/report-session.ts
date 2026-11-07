@@ -4,6 +4,7 @@ import type {
   DefenseProjectContext,
   DefenseReport,
   DefenseRoomMessage,
+  JudgeStyle,
   MentorPersonaId,
 } from "@/types";
 import { archiveDefenseReport } from "@/lib/history";
@@ -26,6 +27,11 @@ export interface StoredTranscriptMessage {
   role: DefenseChatRole;
   content: string;
   agentId?: MentorPersonaId;
+  judgeId?: string;
+  judgeName?: string;
+  judgeNameZh?: string | null;
+  judgeAvatar?: string | null;
+  judgeStyle?: JudgeStyle;
   at?: string;
   attachments?: ChatImageAttachment[];
 }
@@ -90,6 +96,17 @@ function toTranscript(
       agentId: message.agentId,
       at: message.at,
     };
+    const judge = message.judge;
+    if (judge) {
+      entry.judgeId = judge.id;
+      entry.judgeName = judge.name;
+      entry.judgeNameZh = judge.nameZh ?? null;
+      entry.judgeAvatar =
+        judge.avatar && judge.avatar.startsWith("preset:")
+          ? judge.avatar
+          : null;
+      entry.judgeStyle = judge.style;
+    }
     const attachments = attachmentsByIndex.get(index);
     if (attachments?.length) entry.attachments = attachments;
     return entry;
@@ -147,6 +164,30 @@ function parseTranscript(value: unknown): StoredTranscriptMessage[] {
     if (content.length === 0 && attachments.length === 0) return [];
 
     const agentId = entry.agentId;
+    const judgeName =
+      typeof entry.judgeName === "string" && entry.judgeName.trim()
+        ? entry.judgeName.trim().slice(0, 80)
+        : undefined;
+    const judgeNameZh =
+      typeof entry.judgeNameZh === "string" && entry.judgeNameZh.trim()
+        ? entry.judgeNameZh.trim().slice(0, 80)
+        : null;
+    const judgeId =
+      typeof entry.judgeId === "string" && entry.judgeId.trim()
+        ? entry.judgeId.trim().slice(0, 120)
+        : undefined;
+    const judgeAvatar =
+      typeof entry.judgeAvatar === "string" &&
+      entry.judgeAvatar.startsWith("preset:")
+        ? entry.judgeAvatar
+        : null;
+    const judgeStyle =
+      entry.judgeStyle === "sharp" ||
+      entry.judgeStyle === "encouraging" ||
+      entry.judgeStyle === "technical"
+        ? entry.judgeStyle
+        : undefined;
+
     return [
       {
         role,
@@ -157,6 +198,11 @@ function parseTranscript(value: unknown): StoredTranscriptMessage[] {
           agentId === "product"
             ? agentId
             : undefined,
+        judgeId,
+        judgeName,
+        judgeNameZh,
+        judgeAvatar,
+        judgeStyle,
         at: typeof entry.at === "string" ? entry.at : undefined,
         attachments: attachments.length > 0 ? attachments : undefined,
       },

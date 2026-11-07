@@ -1,4 +1,10 @@
-import type { AgentAccent, JudgeProfile, JudgeStyle, JudgeTag } from "@/types";
+import type {
+  AgentAccent,
+  JudgeProfile,
+  JudgeStyle,
+  JudgeTag,
+  MentorPersonaId,
+} from "@/types";
 
 /**
  * Official, code-defined judges. They are available to every account, including
@@ -153,6 +159,15 @@ export const SYSTEM_JUDGES: readonly JudgeProfile[] = [
 
 export function isSystemJudge(id: string): boolean {
   return SYSTEM_JUDGES.some((judge) => judge.id === id);
+}
+
+/** Transport persona slot used for dimensions and legacy attribution. */
+export function judgePersonaId(judge: JudgeProfile): MentorPersonaId {
+  if (judge.tags.includes("business") || judge.tags.includes("pitch")) {
+    return "product";
+  }
+  if (judge.tags.includes("research")) return "academic";
+  return "tech-geek";
 }
 
 export function getSystemJudge(id: string): JudgeProfile | null {

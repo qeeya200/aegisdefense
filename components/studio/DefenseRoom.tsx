@@ -491,6 +491,7 @@ export function DefenseRoom() {
           project: toProjectContext(project),
           messages: history,
           leadAgentId: "auto",
+          judgeIds: selectedJudges.map((judge) => judge.id),
           language,
         }),
         signal: controller.signal,
@@ -537,7 +538,7 @@ export function DefenseRoom() {
         reportAbortRef.current = null;
       }
     }
-  }, [project, t, language]);
+  }, [project, t, language, selectedJudges]);
 
   const handleOpenReport = () => {
     if (reportStatus === "ready" && report) {

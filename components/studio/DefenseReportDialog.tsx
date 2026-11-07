@@ -18,6 +18,7 @@ import { ScoreDial } from "@/components/report/ScoreDial";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ACCENT_STYLES } from "@/lib/agents";
 import type { TranslationKey } from "@/lib/i18n";
 import {
@@ -236,6 +237,34 @@ function ReportBody({ report }: { report: DefenseReport }) {
   const { language, t, dictionary } = useLanguage();
   const verdict = VERDICT_META[report.verdict];
 
+  const judgeCards =
+    report.judges && report.judges.length > 0
+      ? report.judges.map((judge) => ({
+          key: judge.id,
+          agentId: judge.personaId,
+          name: language === "en" ? judge.name : judge.nameZh || judge.name,
+          examiner:
+            report.examiners.find((item) => item.judgeId === judge.id) ??
+            report.examiners.find(
+              (item) => item.agentId === judge.personaId,
+            ),
+          avatar: judge.avatar ?? null,
+          isJudge: true,
+        }))
+      : PERSONA_ORDER.map((agentId) => ({
+          key: agentId,
+          agentId,
+          name:
+            language === "en"
+              ? PERSONA_PROFILES[agentId].callsign
+              : dictionary.personas[agentId].label,
+          examiner: report.examiners.find(
+            (item) => item.agentId === agentId,
+          ),
+          avatar: null,
+          isJudge: false,
+        }));
+
   return (
     <div className="space-y-5">
       <section className="flex flex-col gap-5 overflow-hidden rounded-lg border border-white/[0.07] bg-elevated/50 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
@@ -256,10 +285,7 @@ function ReportBody({ report }: { report: DefenseReport }) {
       <section>
         <SectionLabel icon={Target} label={t("studio.report.examinerScores")} />
         <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
-          {PERSONA_ORDER.map((agentId) => {
-            const examiner = report.examiners.find(
-              (item) => item.agentId === agentId,
-            );
+          {judgeCards.map(({ key, agentId, name, examiner, avatar, isJudge }) => {
             const persona = PERSONA_PROFILES[agentId];
             const accent = ACCENT_STYLES[persona.accent];
             const Icon = PERSONA_ICONS[agentId];
@@ -268,32 +294,37 @@ function ReportBody({ report }: { report: DefenseReport }) {
 
             return (
               <div
-                key={agentId}
+                key={key}
                 className="overflow-hidden rounded-lg border border-white/[0.06] bg-elevated/50 p-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "grid h-7 w-7 place-items-center rounded border",
-                        accent.border,
-                        accent.bg,
-                      )}
-                    >
-                      <Icon
-                        className={cn("h-3.5 w-3.5", accent.text)}
-                        strokeWidth={1.5}
+                  <div className="flex min-w-0 items-center gap-2">
+                    {isJudge ? (
+                      <UserAvatar
+                        user={{ id: key, nickname: name, avatar }}
+                        size="sm"
                       />
-                    </span>
+                    ) : (
+                      <span
+                        className={cn(
+                          "grid h-7 w-7 place-items-center rounded border",
+                          accent.border,
+                          accent.bg,
+                        )}
+                      >
+                        <Icon
+                          className={cn("h-3.5 w-3.5", accent.text)}
+                          strokeWidth={1.5}
+                        />
+                      </span>
+                    )}
                     <span
                       className={cn(
-                        "font-mono text-[8px] font-semibold uppercase tracking-[0.18em]",
+                        "truncate font-mono text-[8px] font-semibold uppercase tracking-[0.18em]",
                         accent.text,
                       )}
                     >
-                      {language === "en"
-                        ? persona.callsign
-                        : dictionary.personas[agentId].label}
+                      {name}
                     </span>
                   </div>
                   <span

@@ -57,6 +57,9 @@ interface LogMessage {
   role: "user" | "assistant";
   content: string;
   agentId?: string;
+  judgeName?: string;
+  judgeNameZh?: string | null;
+  judgeStyle?: "sharp" | "encouraging" | "technical";
   at?: string;
 }
 
@@ -597,7 +600,11 @@ export function LibraryWorkspace() {
                   <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-500">
                     {message.role === "user"
                       ? t("studio.transcript.candidate")
-                      : (message.agentId ?? "examiner")}
+                      : message.judgeName
+                        ? language === "cn"
+                          ? message.judgeNameZh || message.judgeName
+                          : message.judgeName
+                        : (message.agentId ?? "examiner")}
                   </p>
                   <p className="whitespace-pre-wrap break-words">
                     {message.content}

@@ -3,12 +3,49 @@ import {
   parseDefenseRequest,
 } from "@/lib/ai-agent";
 import { getEffectiveProviderConfig } from "@/lib/ai-config";
+import { getSessionUser } from "@/lib/auth";
 import { generateDefenseReport } from "@/lib/defense-report";
+import { getOwnedJudge } from "@/lib/judges-db";
+import { getSystemJudge, isSystemJudge, judgePersonaId } from "@/lib/judges";
+import type { DefenseReportJudge } from "@/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 4_000_000;
+
+/** Same ownership rules as the defense stream: system presets or owned judges. */
+function resolveReportJudges(judgeIds: string[]): DefenseReportJudge[] {
+  const user = getSessionUser();
+  const judges: DefenseReportJudge[] = [];
+
+  for (const id of judgeIds.slice(0, 5)) {
+    const profile = isSystemJudge(id)
+      ? getSystemJudge(id)
+      : user
+        ? getOwnedJudge(user.id, id)
+        : null;
+    if (!profile || judges.some((judge) => judge.id === profile.id)) continue;
+
+    judges.push({
+      id: profile.id,
+      name: profile.name,
+      nameZh: profile.nameZh ?? null,
+      avatar:
+        profile.avatar && profile.avatar.startsWith("preset:")
+          ? profile.avatar
+          : null,
+      style: profile.style,
+      personaId: judgePersonaId(profile),
+      brief: [profile.bio, profile.criteria, profile.focusMetrics]
+        .filter(Boolean)
+        .join(" | ")
+        .slice(0, 400),
+    });
+  }
+
+  return judges;
+}
 
 function jsonError(status: number, code: string, message: string) {
   return Response.json(
@@ -69,6 +106,7 @@ export async function POST(request: Request) {
       project: payload.project,
       messages: payload.messages,
       language: payload.language,
+      judges: resolveReportJudges(payload.judgeIds ?? []),
       abortSignal: request.signal,
       provider: getEffectiveProviderConfig() ?? undefined,
     });

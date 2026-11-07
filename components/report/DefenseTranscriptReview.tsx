@@ -11,10 +11,19 @@ import {
   type PreviewImage,
 } from "@/components/ui/ImagePreview";
 import { PERSONA_ICONS } from "@/components/studio/persona-visuals";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ACCENT_STYLES } from "@/lib/agents";
 import { PERSONA_PROFILES } from "@/lib/personas";
 import type { StoredTranscriptMessage } from "@/lib/report-session";
+import type { TranslationKey } from "@/lib/i18n";
+import type { JudgeStyle } from "@/types";
 import { cn } from "@/lib/utils";
+
+const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
+  sharp: "judges.styles.sharp",
+  encouraging: "judges.styles.encouraging",
+  technical: "judges.styles.technical",
+};
 
 function formatTime(value: string | undefined, locale: string): string | null {
   if (!value) return null;
@@ -95,11 +104,23 @@ export function DefenseTranscriptReview({
                 const accent = profile ? ACCENT_STYLES[profile.accent] : null;
                 const Icon = personaId ? PERSONA_ICONS[personaId] : MessagesSquare;
                 const time = formatTime(message.at, locale);
+                const judgeLabel =
+                  !isUser && message.judgeName
+                    ? language === "cn"
+                      ? message.judgeNameZh || message.judgeName
+                      : message.judgeName
+                    : null;
+                const styleLabel =
+                  !isUser && message.judgeStyle
+                    ? t(STYLE_KEYS[message.judgeStyle])
+                    : null;
                 const author = isUser
                   ? t("report.transcript.defender")
-                  : language === "en"
-                    ? profile?.callsign ?? t("report.transcript.judge")
-                    : copy?.label ?? t("report.transcript.judge");
+                  : judgeLabel ??
+                    (language === "en"
+                      ? profile?.callsign
+                      : copy?.label) ??
+                    t("report.transcript.judge");
 
                 return (
                   <div
@@ -109,18 +130,34 @@ export function DefenseTranscriptReview({
                       isUser && "flex-row-reverse",
                     )}
                   >
-                    <span
-                      className={cn(
-                        "mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded border",
-                        isUser
-                          ? "border-[#2563eb]/25 bg-[#2563eb]/10 text-[#2563eb] dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300"
-                          : accent
+                    {isUser ? (
+                      <span
+                        className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded border border-[#2563eb]/25 bg-[#2563eb]/10 text-[#2563eb] dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300"
+                      >
+                        <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      </span>
+                    ) : judgeLabel ? (
+                      <UserAvatar
+                        user={{
+                          id: message.judgeId,
+                          nickname: judgeLabel,
+                          avatar: message.judgeAvatar ?? null,
+                        }}
+                        size="sm"
+                        className="mt-0.5"
+                      />
+                    ) : (
+                      <span
+                        className={cn(
+                          "mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded border",
+                          accent
                             ? cn(accent.border, accent.bg, accent.text)
                             : "border-line/60 bg-elevated/45 text-slate-400",
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    </span>
+                        )}
+                      >
+                        <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      </span>
+                    )}
 
                     <div
                       className={cn(
@@ -132,6 +169,11 @@ export function DefenseTranscriptReview({
                         <span className={cn(!isUser && accent?.text)}>
                           {author}
                         </span>
+                        {styleLabel ? (
+                          <span className="text-slate-600">
+                            {styleLabel}
+                          </span>
+                        ) : null}
                         {time ? (
                           <span className="text-slate-600">{time}</span>
                         ) : null}

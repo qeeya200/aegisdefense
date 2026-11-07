@@ -146,7 +146,14 @@ export function buildReportMarkdown(
           .map((item, index) => {
             const dimensionLabel = dictionary.dimensions[item.dimensionId].label;
             const severityLabel = dictionary.severity[item.severity].label;
-            const examinerLabel = dictionary.personas[item.agentId].label;
+            const judge = item.judgeId
+              ? report.judges?.find((entry) => entry.id === item.judgeId)
+              : undefined;
+            const examinerLabel = judge
+              ? language === "cn"
+                ? judge.nameZh || judge.name
+                : judge.name
+              : dictionary.personas[item.agentId].label;
 
             return [
               `### ${index + 1}. ${item.title}`,
@@ -177,10 +184,18 @@ export function buildReportMarkdown(
           `## ${copy.examiners}`,
           "",
           report.examiners
-            .map(
-              (examiner) =>
-                `### ${dictionary.personas[examiner.agentId].label} · ${examiner.score} / 100 · ${dictionary.verdict[examiner.verdict].label}\n\n${examiner.comment}`,
-            )
+            .map((examiner) => {
+              const judge = examiner.judgeId
+                ? report.judges?.find((entry) => entry.id === examiner.judgeId)
+                : undefined;
+              const examinerName = judge
+                ? language === "cn"
+                  ? judge.nameZh || judge.name
+                  : judge.name
+                : dictionary.personas[examiner.agentId].label;
+
+              return `### ${examinerName} · ${examiner.score} / 100 · ${dictionary.verdict[examiner.verdict].label}\n\n${examiner.comment}`;
+            })
             .join("\n\n"),
         ].join("\n");
 

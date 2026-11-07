@@ -71,11 +71,28 @@ export async function POST(request: Request) {
           ? entry.content.slice(0, MAX_MESSAGE_CHARS)
           : "";
       if (!content.trim()) return [];
+      const judgeName =
+        typeof entry.judgeName === "string" && entry.judgeName.trim()
+          ? entry.judgeName.trim().slice(0, 80)
+          : undefined;
+      const judgeNameZh =
+        typeof entry.judgeNameZh === "string" && entry.judgeNameZh.trim()
+          ? entry.judgeNameZh.trim().slice(0, 80)
+          : null;
+      const judgeStyle =
+        entry.judgeStyle === "sharp" ||
+        entry.judgeStyle === "encouraging" ||
+        entry.judgeStyle === "technical"
+          ? entry.judgeStyle
+          : undefined;
       return [
         {
           role,
           content,
           agentId: typeof entry.agentId === "string" ? entry.agentId : undefined,
+          judgeName,
+          judgeNameZh,
+          judgeStyle,
           at: typeof entry.at === "string" ? entry.at : undefined,
         },
       ];

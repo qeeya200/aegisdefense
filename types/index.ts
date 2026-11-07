@@ -285,8 +285,19 @@ export type DefenseRoomPhase =
   | "awaiting"
   | "error";
 
+export interface DefenseReportJudge {
+  id: string;
+  name: string;
+  nameZh?: string | null;
+  avatar?: string | null;
+  style: JudgeStyle;
+  personaId: MentorPersonaId;
+  brief?: string;
+}
+
 export interface DefenseReportExaminer {
   agentId: MentorPersonaId;
+  judgeId?: string;
   score: number;
   verdict: EvaluationVerdict;
   comment: string;
@@ -312,6 +323,7 @@ export interface DefenseReportVulnerability {
   title: string;
   challenge: string;
   agentId: MentorPersonaId;
+  judgeId?: string;
   severity: VulnerabilitySeverity;
   dimensionId: EvaluationDimensionId;
   fix: string[];
@@ -323,6 +335,7 @@ export interface DefenseReport {
   summary: string;
   overallScore: number;
   verdict: EvaluationVerdict;
+  judges?: DefenseReportJudge[];
   examiners: DefenseReportExaminer[];
   dimensions: DefenseReportDimension[];
   strengths: string[];

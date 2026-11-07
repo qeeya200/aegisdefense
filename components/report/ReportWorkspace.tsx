@@ -21,8 +21,10 @@ import { PERSONA_ICONS } from "@/components/studio/persona-visuals";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ACCENT_STYLES } from "@/lib/agents";
 import { HISTORY_REPORT_LOADED_EVENT } from "@/lib/history";
+import type { TranslationKey } from "@/lib/i18n";
 import { PERSONA_ORDER, PERSONA_PROFILES } from "@/lib/personas";
 import {
   REPORT_DIMENSIONS,
@@ -36,8 +38,10 @@ import {
 } from "@/lib/report-session";
 import { cn } from "@/lib/utils";
 import type {
+  DefenseReportJudge,
   DefenseReportVulnerability,
   EvaluationDimensionId,
+  JudgeStyle,
   MentorPersonaId,
   VulnerabilitySeverity,
 } from "@/types";
@@ -46,6 +50,12 @@ import { DefenseTranscriptReview } from "./DefenseTranscriptReview";
 import { FixPromptButton } from "./FixPromptButton";
 import { ReportAnalytics } from "./ReportAnalytics";
 import { ScoreDial } from "./ScoreDial";
+
+const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
+  sharp: "judges.styles.sharp",
+  encouraging: "judges.styles.encouraging",
+  technical: "judges.styles.technical",
+};
 
 const SEVERITY_TONE: Record<VulnerabilitySeverity, BadgeTone> = {
   critical: "amber",
@@ -435,17 +445,29 @@ export function ReportWorkspace() {
         </div>
 
         <div className="grid gap-5 lg:grid-cols-3">
-          {PERSONA_ORDER.map((agentId) => (
-            <AgentColumn
-              key={agentId}
-              agentId={agentId}
-              vulnerabilities={report.vulnerabilities.filter(
-                (item) => item.agentId === agentId,
-              )}
-              report={report}
-              project={project}
-            />
-          ))}
+          {report.judges && report.judges.length > 0
+            ? report.judges.map((judge) => (
+                <JudgeColumn
+                  key={judge.id}
+                  judge={judge}
+                  vulnerabilities={report.vulnerabilities.filter(
+                    (item) => item.judgeId === judge.id,
+                  )}
+                  report={report}
+                  project={project}
+                />
+              ))
+            : PERSONA_ORDER.map((agentId) => (
+                <AgentColumn
+                  key={agentId}
+                  agentId={agentId}
+                  vulnerabilities={report.vulnerabilities.filter(
+                    (item) => item.agentId === agentId,
+                  )}
+                  report={report}
+                  project={project}
+                />
+              ))}
         </div>
       </section>
 
@@ -526,6 +548,85 @@ export function ReportWorkspace() {
         </span>
       </footer>
     </div>
+  );
+}
+
+function JudgeColumn({
+  judge,
+  vulnerabilities,
+  report,
+  project,
+}: {
+  judge: DefenseReportJudge;
+  vulnerabilities: DefenseReportVulnerability[];
+  report: StoredDefenseReport["report"];
+  project: StoredDefenseReport["project"];
+}) {
+  const { t, language } = useLanguage();
+  const persona = PERSONA_PROFILES[judge.personaId];
+  const accent = ACCENT_STYLES[persona.accent];
+  const displayName =
+    language === "cn" ? judge.nameZh || judge.name : judge.name;
+
+  return (
+    <Panel className="flex flex-col animate-fade-up animate-delay-200">
+      <span
+        className="pointer-events-none absolute inset-x-0 top-0 h-px"
+        style={{
+          background: `linear-gradient(90deg, transparent, color-mix(in srgb, ${accent.hex} 60%, transparent), transparent)`,
+        }}
+      />
+      <header className="flex items-center gap-2.5 border-b border-line/60 px-4 py-3">
+        <UserAvatar
+          user={{
+            id: judge.id,
+            nickname: displayName,
+            avatar: judge.avatar ?? null,
+          }}
+          size="sm"
+          className="h-8 w-8"
+        />
+        <div className="min-w-0">
+          <p
+            className={cn(
+              "truncate font-mono text-[9px] font-semibold uppercase tracking-[0.18em]",
+              accent.text,
+            )}
+          >
+            {displayName}
+          </p>
+          <p className="truncate font-mono text-[7.5px] uppercase tracking-[0.11em] text-slate-600">
+            {t(STYLE_KEYS[judge.style])}
+          </p>
+        </div>
+        <Badge size="xs" tone="neutral" className="ml-auto tabular-nums">
+          {vulnerabilities.length}
+        </Badge>
+      </header>
+
+      <div className="flex flex-1 flex-col gap-3 p-3">
+        {vulnerabilities.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line/70 px-4 py-10 text-center">
+            <ShieldCheck className="h-5 w-5 text-emerald-300/40" strokeWidth={1.4} />
+            <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+              {t("report.vulnerabilities.emptyTitle")}
+            </p>
+            <p className="max-w-[180px] text-[10px] leading-5 text-slate-700">
+              {t("report.vulnerabilities.emptyDescription")}
+            </p>
+          </div>
+        ) : (
+          vulnerabilities.map((vulnerability) => (
+            <VulnerabilityCard
+              key={vulnerability.id}
+              vulnerability={vulnerability}
+              report={report}
+              project={project}
+            />
+          ))
+        )}
+      </div>
+    </Panel>
   );
 }
 
