@@ -13,19 +13,41 @@ import {
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
+import { fetchAuthState } from "@/lib/auth-client";
 import {
+  activateStoredReport,
   deleteHistoryRecord,
   HISTORY_CHANGED_EVENT,
   loadHistory,
   openHistoryRecord,
-  type HistoryRecord,
 } from "@/lib/history";
+import type { StoredDefenseReport } from "@/lib/report-session";
 
-const VERDICT_TONE: Record<HistoryRecord["verdict"], "emerald" | "amber"> = {
+type HistoryVerdict = "pass" | "conditional" | "revise";
+
+interface HistoryEntry {
+  id: string;
+  title: string;
+  score: number;
+  verdict: HistoryVerdict;
+  createdAt: string;
+}
+
+const VERDICT_TONE: Record<HistoryVerdict, "emerald" | "amber"> = {
   pass: "emerald",
   conditional: "emerald",
   revise: "amber",
 };
+
+function localEntries(): HistoryEntry[] {
+  return loadHistory().map((record) => ({
+    id: record.id,
+    title: record.title,
+    score: record.score,
+    verdict: record.verdict,
+    createdAt: record.createdAt,
+  }));
+}
 
 const TRIGGER_CLASS =
   "flex h-7 items-center gap-1.5 rounded px-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400 transition-colors hover:bg-white/[0.05] hover:text-cyan-200";
@@ -53,7 +75,9 @@ export function HistoryLauncher() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
-  const [records, setRecords] = useState<HistoryRecord[]>([]);
+  const [records, setRecords] = useState<HistoryEntry[]>([]);
+  const [cloudMode, setCloudMode] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -62,11 +86,41 @@ export function HistoryLauncher() {
   useEffect(() => {
     if (!open) return;
 
-    setRecords(loadHistory());
+    let active = true;
+    const load = async () => {
+      const auth = await fetchAuthState();
+      if (!active) return;
 
-    const refresh = () => setRecords(loadHistory());
-    window.addEventListener(HISTORY_CHANGED_EVENT, refresh);
-    window.addEventListener("storage", refresh);
+      if (!auth?.authenticated) {
+        setCloudMode(false);
+        setRecords(localEntries());
+        return;
+      }
+
+      setCloudMode(true);
+      try {
+        const response = await fetch("/api/reports", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (!response.ok) {
+          if (active) setRecords([]);
+          return;
+        }
+        const payload: unknown = await response.json();
+        const reports =
+          typeof payload === "object" &&
+          payload !== null &&
+          Array.isArray((payload as { reports?: unknown }).reports)
+            ? (payload as { reports: HistoryEntry[] }).reports
+            : [];
+        if (active) setRecords(reports);
+      } catch {
+        if (active) setRecords([]);
+      }
+    };
+
+    void load();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -77,28 +131,81 @@ export function HistoryLauncher() {
     document.body.style.overflow = "hidden";
 
     return () => {
-      window.removeEventListener(HISTORY_CHANGED_EVENT, refresh);
-      window.removeEventListener("storage", refresh);
+      active = false;
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
     };
   }, [open]);
 
-  const handleOpenRecord = (id: string) => {
-    const record = openHistoryRecord(id);
-    if (!record) return;
+  useEffect(() => {
+    if (!open || cloudMode) return;
+
+    const refresh = () => setRecords(localEntries());
+    window.addEventListener(HISTORY_CHANGED_EVENT, refresh);
+    window.addEventListener("storage", refresh);
+    setRecords(localEntries());
+
+    return () => {
+      window.removeEventListener(HISTORY_CHANGED_EVENT, refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, [open, cloudMode]);
+
+  const handleOpenRecord = async (id: string) => {
+    if (cloudMode) {
+      setBusyId(id);
+      try {
+        const response = await fetch(`/api/reports/${id}`, {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (!response.ok) return;
+        const payload: unknown = await response.json();
+        const stored =
+          typeof payload === "object" && payload !== null
+            ? (payload as { payload?: StoredDefenseReport }).payload
+            : null;
+        if (!stored || !activateStoredReport(stored)) return;
+      } catch {
+        return;
+      } finally {
+        setBusyId(null);
+      }
+    } else {
+      const record = openHistoryRecord(id);
+      if (!record) return;
+    }
 
     setOpen(false);
     router.push("/report");
   };
 
-  const handleDelete = (
+  const handleDelete = async (
     event: MouseEvent<HTMLButtonElement>,
     id: string,
   ) => {
     event.stopPropagation();
+
+    if (cloudMode) {
+      setBusyId(id);
+      try {
+        const response = await fetch(`/api/reports/${id}`, {
+          method: "DELETE",
+          credentials: "same-origin",
+        });
+        if (response.ok) {
+          setRecords((current) => current.filter((entry) => entry.id !== id));
+        }
+      } catch {
+        // Leave the row in place; another attempt can retry.
+      } finally {
+        setBusyId(null);
+      }
+      return;
+    }
+
     deleteHistoryRecord(id);
-    setRecords(loadHistory());
+    setRecords(localEntries());
   };
 
   const latestDelta =
@@ -148,7 +255,9 @@ export function HistoryLauncher() {
                       </span>
                     </div>
                     <p className="mt-1 text-[11px] text-slate-500">
-                      {t("history.description")}
+                      {cloudMode
+                        ? t("history.cloudDescription")
+                        : t("history.description")}
                     </p>
                   </div>
                   <button
@@ -187,10 +296,14 @@ export function HistoryLauncher() {
                     <div className="flex h-full flex-col items-center justify-center px-6 text-center">
                       <History className="h-6 w-6 text-slate-600" />
                       <p className="mt-3 text-[12.5px] text-slate-400">
-                        {t("history.empty")}
+                        {cloudMode
+                          ? t("history.cloudEmpty")
+                          : t("history.empty")}
                       </p>
                       <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                        {t("history.emptyHint")}
+                        {cloudMode
+                          ? t("history.cloudEmptyHint")
+                          : t("history.emptyHint")}
                       </p>
                     </div>
                   ) : (
@@ -255,9 +368,10 @@ export function HistoryLauncher() {
 
                             <button
                               type="button"
-                              onClick={(event) => handleDelete(event, record.id)}
+                              onClick={(event) => void handleDelete(event, record.id)}
+                              disabled={busyId === record.id}
                               aria-label={`${t("history.delete")}: ${record.title}`}
-                              className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded text-slate-500 transition-colors hover:bg-[#b45309]/10 hover:text-[#b45309] dark:hover:text-[#fcd34d]"
+                              className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded text-slate-500 transition-colors hover:bg-[#b45309]/10 hover:text-[#b45309] dark:hover:text-[#fcd34d] disabled:opacity-40"
                             >
                               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.7} />
                             </button>
@@ -270,7 +384,9 @@ export function HistoryLauncher() {
 
                 <footer className="border-t border-line/60 px-5 py-3">
                   <p className="text-[10px] leading-relaxed text-slate-600">
-                    {t("history.footer")}
+                    {cloudMode
+                      ? t("history.cloudFooter")
+                      : t("history.footer")}
                   </p>
                 </footer>
               </aside>

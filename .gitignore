@@ -25,6 +25,9 @@ yarn-error.log*
 # local env files
 .env*.local
 
+# local sqlite store
+/data/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

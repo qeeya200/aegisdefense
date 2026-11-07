@@ -13,6 +13,7 @@ const shared = {
     switchToEnglish: "切换为英文",
     switchToLight: "切换浅色模式",
     switchToDark: "切换深色模式",
+    dismissNotice: "关闭提示",
   },
   nav: {
     commandCenter: {
@@ -30,6 +31,10 @@ const shared = {
     analysisReport: {
       label: "分析报告",
       short: "报告",
+    },
+    library: {
+      label: "档案库",
+      short: "档案库",
     },
   },
   pages: {

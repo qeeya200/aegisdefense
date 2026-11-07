@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Languages, Moon, Sun } from "lucide-react";
+import { AccountMenu } from "@/components/auth/AccountMenu";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { HistoryLauncher } from "@/components/history/HistoryLauncher";
@@ -99,6 +100,10 @@ export function Navbar() {
               <Sun className="h-3.5 w-3.5" strokeWidth={1.7} />
             )}
           </button>
+
+          <span className="h-4 w-px bg-white/[0.08]" />
+
+          <AccountMenu />
         </div>
       </div>
     </header>

@@ -2,17 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import type { ClipboardEvent } from "react";
-import {
-  AlertTriangle,
-  ImagePlus,
-  Loader2,
-  Send,
-  Square,
-  Terminal,
-  X,
-} from "lucide-react";
+import { ImagePlus, Loader2, Send, Square, Terminal, X } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/Button";
+import { Toast } from "@/components/ui/Toast";
 import { VoiceInputButton } from "@/components/ui/VoiceInputButton";
 import { MAX_CHAT_IMAGES } from "@/lib/chat-images";
 import { cn } from "@/lib/utils";
@@ -96,9 +89,9 @@ export function DefenseComposer({
     <div className="relative border-t border-white/[0.06] bg-surface/80 p-3.5 backdrop-blur-xl md:p-4">
       {imageNotice ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-full z-30 flex justify-center px-4 pb-3">
-          <ImageNoticeToast
+          <Toast
             notice={imageNotice}
-            closeLabel={t("studio.composer.dismissNotice")}
+            closeLabel={t("common.dismissNotice")}
             onClose={onDismissImageNotice}
           />
         </div>
@@ -274,43 +267,5 @@ function Kbd({ children }: { children: string }) {
     <kbd className="rounded border border-line/50 bg-elevated px-1.5 py-0.5 font-mono text-[7.5px] leading-none tracking-normal text-white">
       {children}
     </kbd>
-  );
-}
-
-function ImageNoticeToast({
-  notice,
-  closeLabel,
-  onClose,
-}: {
-  notice: { id: number; message: string };
-  closeLabel: string;
-  onClose: () => void;
-}) {
-  useEffect(() => {
-    const timer = window.setTimeout(onClose, 3_800);
-    return () => window.clearTimeout(timer);
-  }, [notice.id, onClose]);
-
-  return (
-    <div
-      key={notice.id}
-      role="alert"
-      aria-live="assertive"
-      aria-atomic="true"
-      className="pointer-events-auto flex w-full max-w-[22rem] animate-fade-up items-start gap-2.5 rounded-xl border border-[#e2e8f0] bg-[#ffffff] px-3 py-2.5 text-[12px] leading-5 text-[#0f172a] shadow-lg dark:border-[#1e293b] dark:bg-[#0f172a]/90 dark:text-[#f1f5f9] dark:shadow-2xl dark:backdrop-blur-xl"
-    >
-      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-lg border border-[#bfdbfe] bg-[#eff6ff] text-[#2563eb] dark:border-[#2563eb]/35 dark:bg-[#2563eb]/15 dark:text-[#93c5fd]">
-        <AlertTriangle className="h-3 w-3" strokeWidth={2} />
-      </span>
-      <p className="min-w-0 flex-1">{notice.message}</p>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label={closeLabel}
-        className="-mr-1 -mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[#64748b] transition-colors hover:bg-[#f1f5f9] hover:text-[#0f172a] dark:text-[#94a3b8] dark:hover:bg-white/[0.06] dark:hover:text-[#f1f5f9]"
-      >
-        <X className="h-3 w-3" />
-      </button>
-    </div>
   );
 }

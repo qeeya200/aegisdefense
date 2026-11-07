@@ -1,6 +1,7 @@
 import type { DefenseProject } from "@/types";
 
 const PROJECT_KEY = "aegis:active-project";
+const CLOUD_FILE_KEY = "aegis:cloud-file-id";
 
 /**
  * Session handoff between ingestion and the defense room. The document body is
@@ -55,4 +56,16 @@ export function loadProject(): DefenseProject | null {
 export function clearProject(): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(PROJECT_KEY);
+}
+
+/** Associates the locally loaded dossier with its cloud file row. */
+export function setActiveCloudFileId(id: string | null): void {
+  if (typeof window === "undefined") return;
+  if (id) window.localStorage.setItem(CLOUD_FILE_KEY, id);
+  else window.localStorage.removeItem(CLOUD_FILE_KEY);
+}
+
+export function getActiveCloudFileId(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(CLOUD_FILE_KEY);
 }

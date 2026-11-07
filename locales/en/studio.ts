@@ -12,6 +12,8 @@ const studio = {
     uplink: "Stream active",
     sse: "Stream",
     sessionNote: "Session transcript · 3 agent judges",
+    guestBanner:
+      "Visitor mode · {remaining}/{limit} turns left. Sign in for cloud history, file management, and report export.",
     leaveGuard: {
       title: "Defense in progress",
       body: "Leaving now stops the current examination; answers already generated stay saved locally. Leave anyway?",
@@ -68,7 +70,6 @@ const studio = {
     removeImage: "Remove image",
     previewLabel: "Attached images",
     imageLimit: "Maximum 4 images allowed.",
-    dismissNotice: "Dismiss",
     imageErrors: {
       unsupported: "Only PNG, JPEG, WebP, GIF or BMP images are supported.",
       tooLarge: "That image is too large. Attach a smaller screenshot.",

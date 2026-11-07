@@ -13,6 +13,7 @@ const shared = {
     switchToEnglish: "Switch to English",
     switchToLight: "Switch to light mode",
     switchToDark: "Switch to dark mode",
+    dismissNotice: "Dismiss",
   },
   nav: {
     commandCenter: {
@@ -30,6 +31,10 @@ const shared = {
     analysisReport: {
       label: "Analysis Report",
       short: "Report",
+    },
+    library: {
+      label: "Library",
+      short: "Library",
     },
   },
   pages: {

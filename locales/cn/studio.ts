@@ -12,6 +12,8 @@ const studio = {
     uplink: "实时链路",
     sse: "流式输出",
     sessionNote: "本次答辩记录 · 3 位智能评委",
+    guestBanner:
+      "访客模式 · 剩余 {remaining}/{limit} 轮 · 登录后解锁云端历史、文件管理与报告导出",
     leaveGuard: {
       title: "答辩正在进行",
       body: "离开页面会中断当前质询；已生成的回答会保留在本地。确定要离开吗？",
@@ -66,7 +68,6 @@ const studio = {
     removeImage: "移除图片",
     previewLabel: "已附加图片",
     imageLimit: "最多只能上传 4 张图片。",
-    dismissNotice: "关闭提示",
     imageErrors: {
       unsupported: "仅支持 PNG、JPEG、WebP、GIF 或 BMP 格式的图片。",
       tooLarge: "图片体积过大，请附上更小的截图。",

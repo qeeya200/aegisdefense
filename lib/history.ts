@@ -174,3 +174,22 @@ export function openHistoryRecord(id: string): HistoryRecord | null {
 
   return record;
 }
+
+/** Loads a cloud-archived report into the local report view. */
+export function activateStoredReport(
+  payload: StoredDefenseReport,
+): boolean {
+  if (typeof window === "undefined") return false;
+
+  try {
+    window.localStorage.setItem(ACTIVE_REPORT_KEY, JSON.stringify(payload));
+  } catch {
+    return false;
+  }
+
+  window.dispatchEvent(
+    new CustomEvent(HISTORY_REPORT_LOADED_EVENT, { detail: "cloud" }),
+  );
+
+  return true;
+}

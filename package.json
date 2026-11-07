@@ -9,6 +9,9 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@alicloud/dypnsapi20170525": "^2.0.0",
+    "@alicloud/openapi-client": "^0.4.15",
+    "better-sqlite3": "^12.2.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
     "next": "14.2.35",
@@ -21,6 +24,7 @@
     "unpdf": "^0.12.1"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.10.2",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",

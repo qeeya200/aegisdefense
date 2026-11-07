@@ -1,3 +1,4 @@
+import account from "./cn/account";
 import dashboard from "./cn/dashboard";
 import history from "./cn/history";
 import onboarding from "./cn/onboarding";
@@ -10,6 +11,7 @@ import type { Dictionary } from "./types";
 
 const cn: Dictionary = {
   ...shared,
+  ...account,
   dashboard,
   upload,
   studio,

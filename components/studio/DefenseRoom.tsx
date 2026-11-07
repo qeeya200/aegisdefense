@@ -20,6 +20,8 @@ import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { TranslationKey } from "@/lib/i18n";
+import { AUTH_CHANGED_EVENT, fetchAuthState } from "@/lib/auth-client";
+import { syncReportToCloud } from "@/lib/cloud-client";
 import {
   ChatImageError,
   MAX_CHAT_IMAGES,
@@ -35,6 +37,7 @@ import { loadProject } from "@/lib/session";
 import { persistDefenseReport } from "@/lib/report-session";
 import { createId } from "@/lib/utils";
 import type {
+  AuthState,
   ChatImageAttachment,
   DefenseChatMessage,
   DefenseProject,
@@ -154,6 +157,7 @@ export function DefenseRoom() {
     id: number;
     message: string;
   } | null>(null);
+  const [authState, setAuthState] = useState<AuthState | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportStatus, setReportStatus] = useState<ReportStatus>("idle");
   const [report, setReport] = useState<DefenseReport | null>(null);
@@ -173,6 +177,22 @@ export function DefenseRoom() {
       runIdRef.current += 1;
       abortRef.current?.abort();
       reportAbortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const loadAuth = () => {
+      void fetchAuthState().then((next) => {
+        if (active) setAuthState(next);
+      });
+    };
+
+    loadAuth();
+    window.addEventListener(AUTH_CHANGED_EVENT, loadAuth);
+    return () => {
+      active = false;
+      window.removeEventListener(AUTH_CHANGED_EVENT, loadAuth);
     };
   }, []);
 
@@ -383,6 +403,11 @@ export function DefenseRoom() {
         if (abortRef.current === controller) {
           abortRef.current = null;
         }
+        if (isCurrent()) {
+          void fetchAuthState().then((next) => {
+            if (next && isCurrent()) setAuthState(next);
+          });
+        }
       }
     },
     [project, leadSelection, commitMessages, t],
@@ -444,11 +469,12 @@ export function DefenseRoom() {
       const generated = nextReport as DefenseReport;
       setReport(generated);
       setReportStatus("ready");
-      persistDefenseReport(
+      const stored = persistDefenseReport(
         generated,
         toProjectContext(project),
         messagesRef.current,
       );
+      if (stored) void syncReportToCloud(stored);
     } catch (caught) {
       if (controller.signal.aborted) return;
 
@@ -707,6 +733,31 @@ export function DefenseRoom() {
               </Badge>
             </div>
           </div>
+
+          {authState && !authState.authenticated ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.055] bg-amber-400/[0.04] px-4 py-2 md:px-5">
+              <p className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-400">
+                <LockKeyhole className="h-3 w-3 shrink-0 text-amber-300/70" />
+                {t("studio.room.guestBanner")
+                  .replace(
+                    "{remaining}",
+                    String(
+                      Math.max(
+                        0,
+                        authState.guest.limit - authState.guest.turnsUsed,
+                      ),
+                    ),
+                  )
+                  .replace("{limit}", String(authState.guest.limit))}
+              </p>
+              <Link
+                href="/login?next=/studio"
+                className="shrink-0 font-mono text-[8px] uppercase tracking-[0.14em] text-[#2563eb] transition-opacity hover:opacity-80 dark:text-[#93c5fd]"
+              >
+                {t("account.signIn")} →
+              </Link>
+            </div>
+          ) : null}
 
           <DefenseTranscript
             projectTitle={project.profile.title}

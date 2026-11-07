@@ -1,3 +1,4 @@
+import account from "./en/account";
 import dashboard from "./en/dashboard";
 import history from "./en/history";
 import onboarding from "./en/onboarding";
@@ -9,6 +10,7 @@ import voice from "./en/voice";
 
 const en = {
   ...shared,
+  ...account,
   dashboard,
   upload,
   studio,

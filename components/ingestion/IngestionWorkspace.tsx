@@ -23,7 +23,7 @@ import {
   parsePastedText,
   parseUploadedFile,
 } from "@/lib/pdf-parser";
-import { persistProject } from "@/lib/session";
+import { persistProject, setActiveCloudFileId } from "@/lib/session";
 import type { DefenseProject, ProjectProfile } from "@/types";
 
 export function IngestionWorkspace() {
@@ -101,6 +101,34 @@ export function IngestionWorkspace() {
 
     persistProject(project);
     setPhase("starting");
+
+    // Signed-in users also archive the dossier in the cloud. Guests get a 401
+    // and simply keep the browser-local handoff.
+    void (async () => {
+      try {
+        const response = await fetch("/api/files", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ project }),
+        });
+        if (!response.ok) {
+          setActiveCloudFileId(null);
+          return;
+        }
+        const payload: unknown = await response.json();
+        const id =
+          typeof payload === "object" &&
+          payload !== null &&
+          typeof (payload as { file?: { id?: unknown } }).file?.id === "string"
+            ? (payload as { file: { id: string } }).file.id
+            : null;
+        setActiveCloudFileId(id);
+      } catch {
+        setActiveCloudFileId(null);
+      }
+    })();
+
     navigationTimer.current = window.setTimeout(() => {
       router.push("/studio");
     }, 820);

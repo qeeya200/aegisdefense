@@ -3,6 +3,13 @@ import {
   orchestrateDefenseStream,
   parseDefenseRequest,
 } from "@/lib/ai-agent";
+import { getEffectiveProviderConfig } from "@/lib/ai-config";
+import {
+  GUEST_TURN_LIMIT,
+  getGuestTurnsUsed,
+  getSessionUser,
+  setGuestTurnsUsed,
+} from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -87,6 +94,24 @@ export async function POST(request: Request) {
     request.signal.addEventListener("abort", abortUpstream, { once: true });
   }
 
+  // Visitors may try the room, but only for a fixed number of turns. The count
+  // lives in an HttpOnly cookie and is enforced here rather than in the client.
+  const user = getSessionUser();
+  if (!user) {
+    const used = getGuestTurnsUsed();
+    if (used >= GUEST_TURN_LIMIT) {
+      request.signal.removeEventListener("abort", abortUpstream);
+      return jsonError(
+        403,
+        "GUEST_LIMIT",
+        payload.language === "cn"
+          ? "访客模式最多支持 5 轮对话，登录后即可继续答辩。"
+          : "Visitor mode allows 5 turns. Sign in to continue the defense.",
+      );
+    }
+    setGuestTurnsUsed(used + 1);
+  }
+
   let orchestration: ReturnType<typeof orchestrateDefenseStream>;
   try {
     orchestration = orchestrateDefenseStream({
@@ -95,6 +120,7 @@ export async function POST(request: Request) {
       leadAgentId: payload.leadAgentId,
       language: payload.language,
       abortSignal: abortController.signal,
+      provider: getEffectiveProviderConfig() ?? undefined,
     });
   } catch (error) {
     request.signal.removeEventListener("abort", abortUpstream);

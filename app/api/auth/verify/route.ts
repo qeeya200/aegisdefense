@@ -1,0 +1,68 @@
+import { createSession, ensureUser, normalizePhone } from "@/lib/auth";
+import { SmsError, verifyCode } from "@/lib/sms";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function errorResponse(code: string, message: string, status: number) {
+  return Response.json(
+    { error: { code, message } },
+    { status, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+/**
+ * POST /api/auth/verify
+ * Exchanges a verified SMS code for an HttpOnly session cookie.
+ */
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return errorResponse("INVALID_JSON", "Request body must be valid JSON.", 400);
+  }
+
+  if (typeof body !== "object" || body === null) {
+    return errorResponse("INVALID_BODY", "Request body must be an object.", 400);
+  }
+
+  const phone = normalizePhone(
+    String((body as { phone?: unknown }).phone ?? ""),
+  );
+  const code = String((body as { code?: unknown }).code ?? "").trim();
+
+  if (!phone) {
+    return errorResponse(
+      "INVALID_PHONE",
+      "Enter a valid mainland-China mobile number (+86).",
+      400,
+    );
+  }
+
+  if (!/^\d{6}$/.test(code)) {
+    return errorResponse("INVALID_CODE", "Enter the 6-digit verification code.", 400);
+  }
+
+  try {
+    verifyCode(phone, code);
+    const user = ensureUser(phone);
+    createSession(user.id);
+
+    return Response.json(
+      { ok: true, authenticated: true, user },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (caught) {
+    if (caught instanceof SmsError) {
+      return errorResponse(caught.code, caught.message, caught.status);
+    }
+
+    console.error("[auth] verification failed", caught);
+    return errorResponse(
+      "AUTH_FAILED",
+      "Sign-in failed. Try again.",
+      500,
+    );
+  }
+}

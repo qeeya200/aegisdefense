@@ -2,6 +2,7 @@ import {
   DefenseError,
   parseDefenseRequest,
 } from "@/lib/ai-agent";
+import { getEffectiveProviderConfig } from "@/lib/ai-config";
 import { generateDefenseReport } from "@/lib/defense-report";
 
 export const runtime = "nodejs";
@@ -69,6 +70,7 @@ export async function POST(request: Request) {
       messages: payload.messages,
       language: payload.language,
       abortSignal: request.signal,
+      provider: getEffectiveProviderConfig() ?? undefined,
     });
 
     return Response.json(

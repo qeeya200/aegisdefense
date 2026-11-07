@@ -18,6 +18,28 @@ export interface ChatImageAttachment {
   height?: number;
 }
 
+export type AccountRole = "user" | "admin";
+
+export interface AccountUser {
+  id: string;
+  phone: string;
+  nickname: string | null;
+  role: AccountRole;
+  createdAt: string;
+  lastLoginAt: string | null;
+}
+
+export interface GuestQuota {
+  turnsUsed: number;
+  limit: number;
+}
+
+export interface AuthState {
+  authenticated: boolean;
+  user: AccountUser | null;
+  guest: GuestQuota;
+}
+
 /** A figure extracted from the ingested PDF, with its page text context. */
 export interface DocumentFigure extends ChatImageAttachment {
   page?: number;

@@ -1,0 +1,271 @@
+import "server-only";
+
+import fs from "node:fs";
+import path from "node:path";
+import Database from "better-sqlite3";
+
+/**
+ * Server-only SQLite store.
+ *
+ * The database is an embedded file so the project stays self-contained on
+ * Windows. Every query is scoped by `user_id` at the call site, which gives the
+ * data-isolation guarantee requested by the account system.
+ */
+
+const DEFAULT_AI_SETTINGS = {
+  apiKey: "",
+  model: "deepseek-flash",
+  baseUrl: "https://api.deepseek.com",
+  temperature: 0.65,
+  maxTokens: 700,
+};
+
+const DEFAULT_SMS_SETTINGS = {
+  accessKeyId: "",
+  accessKeySecret: "",
+  signName: "",
+  templateCode: "100001",
+  templateParam: '{"code":"##code##","min":"5"}',
+};
+
+export interface AiSettings {
+  apiKey: string;
+  model: string;
+  baseUrl: string;
+  temperature: number;
+  maxTokens: number;
+}
+
+export interface SmsSettings {
+  accessKeyId: string;
+  accessKeySecret: string;
+  signName: string;
+  templateCode: string;
+  templateParam: string;
+}
+
+export interface GlobalSettings {
+  ai: AiSettings;
+  sms: SmsSettings;
+}
+
+const globalForDb = globalThis as unknown as {
+  __aegisDb?: Database.Database;
+};
+
+function databasePath(): string {
+  const configured = process.env.AEGIS_DB_PATH?.trim();
+  if (configured) return configured;
+  return path.join(process.cwd(), "data", "aegis.db");
+}
+
+function migrate(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      phone TEXT NOT NULL UNIQUE,
+      nickname TEXT,
+      role TEXT NOT NULL DEFAULT 'user',
+      created_at TEXT NOT NULL,
+      last_login_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
+    CREATE TABLE IF NOT EXISTS sms_codes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      phone TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      consumed INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS idx_sms_phone ON sms_codes(phone, id);
+
+    CREATE TABLE IF NOT EXISTS files (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      domain TEXT NOT NULL DEFAULT '',
+      project_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_files_user ON files(user_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS reports (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      file_id TEXT,
+      title TEXT NOT NULL,
+      score INTEGER NOT NULL,
+      verdict TEXT NOT NULL,
+      payload_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_reports_user ON reports(user_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS defense_logs (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      file_id TEXT,
+      title TEXT NOT NULL,
+      messages_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_logs_user ON defense_logs(user_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+  `);
+}
+
+export function getDb(): Database.Database {
+  if (globalForDb.__aegisDb) return globalForDb.__aegisDb;
+
+  const file = databasePath();
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+
+  const db = new Database(file);
+  db.pragma("journal_mode = WAL");
+  db.pragma("foreign_keys = ON");
+  migrate(db);
+
+  globalForDb.__aegisDb = db;
+  return db;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function readString(value: unknown, fallback: string): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function mergeSettings(value: unknown): GlobalSettings {
+  const source = isRecord(value) ? value : {};
+  const ai = isRecord(source.ai) ? source.ai : {};
+  const sms = isRecord(source.sms) ? source.sms : {};
+
+  return {
+    ai: {
+      apiKey: readString(ai.apiKey, DEFAULT_AI_SETTINGS.apiKey).trim(),
+      model: readString(ai.model, DEFAULT_AI_SETTINGS.model).trim(),
+      baseUrl: readString(ai.baseUrl, DEFAULT_AI_SETTINGS.baseUrl).trim(),
+      temperature: clamp(
+        typeof ai.temperature === "number"
+          ? ai.temperature
+          : DEFAULT_AI_SETTINGS.temperature,
+        0,
+        2,
+      ),
+      maxTokens: Math.round(
+        clamp(
+          typeof ai.maxTokens === "number"
+            ? ai.maxTokens
+            : DEFAULT_AI_SETTINGS.maxTokens,
+          128,
+          8_000,
+        ),
+      ),
+    },
+    sms: {
+      accessKeyId: readString(sms.accessKeyId, "").trim(),
+      accessKeySecret: readString(sms.accessKeySecret, "").trim(),
+      signName: readString(sms.signName, "").trim(),
+      templateCode:
+        readString(sms.templateCode, DEFAULT_SMS_SETTINGS.templateCode).trim() ||
+        DEFAULT_SMS_SETTINGS.templateCode,
+      templateParam: readString(
+        sms.templateParam,
+        DEFAULT_SMS_SETTINGS.templateParam,
+      ).trim(),
+    },
+  };
+}
+
+const SETTINGS_KEY = "global";
+
+export function getGlobalSettings(): GlobalSettings {
+  const row = getDb()
+    .prepare("SELECT value FROM settings WHERE key = ?")
+    .get(SETTINGS_KEY) as { value: string } | undefined;
+
+  if (!row) return mergeSettings({});
+
+  try {
+    return mergeSettings(JSON.parse(row.value));
+  } catch {
+    return mergeSettings({});
+  }
+}
+
+export interface SettingsPatch {
+  ai?: Partial<AiSettings>;
+  sms?: Partial<SmsSettings>;
+}
+
+export function saveGlobalSettings(patch: SettingsPatch): GlobalSettings {
+  const current = getGlobalSettings();
+  const next: GlobalSettings = {
+    ai: { ...current.ai, ...(patch.ai ?? {}) },
+    sms: { ...current.sms, ...(patch.sms ?? {}) },
+  };
+  const sanitized = mergeSettings(next);
+
+  getDb()
+    .prepare(
+      "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    )
+    .run(SETTINGS_KEY, JSON.stringify(sanitized));
+
+  return sanitized;
+}
+
+/** Settings payload safe to return to the admin UI (secrets are masked). */
+export function getAdminSettingsView(): {
+  ai: AiSettings & { apiKeySet: boolean };
+  sms: SmsSettings & {
+    accessKeySecretSet: boolean;
+    configured: boolean;
+  };
+} {
+  const settings = getGlobalSettings();
+  const secretSet = settings.sms.accessKeySecret.length > 0;
+  const aiKeySet = settings.ai.apiKey.length > 0;
+
+  return {
+    ai: {
+      ...settings.ai,
+      apiKey: aiKeySet ? "••••••••" : "",
+      apiKeySet: aiKeySet,
+    },
+    sms: {
+      ...settings.sms,
+      accessKeySecret: secretSet ? "••••••••" : "",
+      accessKeySecretSet: secretSet,
+      configured: Boolean(
+        settings.sms.accessKeyId &&
+          settings.sms.accessKeySecret &&
+          settings.sms.signName &&
+          settings.sms.templateCode,
+      ),
+    },
+  };
+}

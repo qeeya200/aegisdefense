@@ -12,6 +12,10 @@ const history = {
   delete: "删除这条记录",
   close: "关闭历史存档",
   footer: "记录仅保存在浏览器本地存储。",
+  cloudDescription: "答辩报告保存在你的账号中",
+  cloudFooter: "云端记录仅对当前账号可见。",
+  cloudEmpty: "暂无云端报告",
+  cloudEmptyHint: "登录状态下生成报告后，会自动出现在这里。",
 };
 
 export default history;

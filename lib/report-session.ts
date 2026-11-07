@@ -168,8 +168,8 @@ export function persistDefenseReport(
   report: DefenseReport,
   project: DefenseProjectContext,
   messages?: DefenseRoomMessage[],
-): void {
-  if (typeof window === "undefined") return;
+): StoredDefenseReport | null {
+  if (typeof window === "undefined") return null;
 
   const payload: StoredDefenseReport = {
     report,
@@ -191,6 +191,8 @@ export function persistDefenseReport(
   }
 
   archiveDefenseReport(payload);
+
+  return payload;
 }
 
 export function loadDefenseReport(): StoredDefenseReport | null {

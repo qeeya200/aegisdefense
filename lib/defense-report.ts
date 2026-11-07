@@ -5,7 +5,6 @@ import {
   buildDossierBlock,
   buildFigureContentParts,
   DefenseError,
-  getProviderConfig,
 } from "@/lib/ai-agent";
 import type { ChatContentPart } from "@/lib/ai-agent";
 import {
@@ -178,6 +177,7 @@ export interface GenerateDefenseReportInput {
   messages: DefenseChatMessage[];
   language?: ContentLanguage;
   abortSignal?: AbortSignal;
+  provider?: import("@/lib/ai-agent").DefenseProviderConfig;
 }
 
 export interface GeneratedDefenseReport {
@@ -591,11 +591,11 @@ function normalizeReport(
 export async function generateDefenseReport(
   input: GenerateDefenseReportInput,
 ): Promise<GeneratedDefenseReport> {
-  const config = getProviderConfig();
+  const config = input.provider;
   if (!config) {
     throw new DefenseError(
       "PROVIDER_NOT_CONFIGURED",
-      "The report compiler is offline: OPENAI_API_KEY is not configured on the server.",
+      "The report compiler is offline: configure the AI API key in the admin console.",
       503,
     );
   }

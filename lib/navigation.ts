@@ -1,6 +1,7 @@
 import {
   FileBarChart2,
   FileText,
+  FolderOpen,
   LayoutDashboard,
   ShieldCheck,
   type LucideIcon,
@@ -10,7 +11,8 @@ export type NavKey =
   | "commandCenter"
   | "ingestIntel"
   | "defenseStudio"
-  | "analysisReport";
+  | "analysisReport"
+  | "library";
 
 export interface NavItem {
   href: string;
@@ -38,6 +40,11 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/report",
     key: "analysisReport",
     icon: FileBarChart2,
+  },
+  {
+    href: "/library",
+    key: "library",
+    icon: FolderOpen,
   },
 ];
 

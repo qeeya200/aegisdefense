@@ -36,24 +36,8 @@ export interface DefenseProviderConfig {
   apiKey: string;
   baseUrl: string | null;
   model: string;
-}
-
-const DEFAULT_MODEL = "gpt-4o-mini";
-const DEFAULT_BASE_URL = "https://api.openai.com/v1";
-
-export function getProviderConfig(): DefenseProviderConfig | null {
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
-  if (!apiKey) return null;
-
-  return {
-    apiKey,
-    baseUrl: process.env.OPENAI_BASE_URL?.trim() || DEFAULT_BASE_URL,
-    model: process.env.OPENAI_MODEL?.trim() || DEFAULT_MODEL,
-  };
-}
-
-export function isProviderConfigured(): boolean {
-  return getProviderConfig() !== null;
+  temperature?: number;
+  maxTokens?: number;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -406,6 +390,7 @@ export interface DefenseOrchestrationInput {
   leadAgentId?: LeadAgentSelection;
   language?: ContentLanguage;
   abortSignal?: AbortSignal;
+  provider?: DefenseProviderConfig;
 }
 
 export interface DefenseOrchestration {
@@ -628,8 +613,8 @@ async function* streamCompletion(
   const completion = await client.chat.completions.create(
     {
       model: config.model,
-      temperature: 0.65,
-      max_tokens: 700,
+      temperature: config.temperature ?? 0.65,
+      max_tokens: config.maxTokens ?? 700,
       stream: true,
       messages: [
         { role: "system", content: systemPrompt },
@@ -656,11 +641,11 @@ async function* streamCompletion(
 export function orchestrateDefenseStream(
   input: DefenseOrchestrationInput,
 ): DefenseOrchestration {
-  const config = getProviderConfig();
+  const config = input.provider;
   if (!config) {
     throw new DefenseError(
       "PROVIDER_NOT_CONFIGURED",
-      "The defense uplink is offline: OPENAI_API_KEY is not configured on the server.",
+      "The defense uplink is offline: configure the AI API key in the admin console.",
       503,
     );
   }
