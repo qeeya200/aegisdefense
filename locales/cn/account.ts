@@ -71,9 +71,9 @@ const account = {
       logs: "答辩记录",
     },
     empty: {
-      files: "暂无已上传的项目材料。",
-      reports: "暂无评审报告。",
-      logs: "暂无答辩记录。",
+      files: "暂无已上传的项目材料",
+      reports: "暂无评审报告",
+      logs: "暂无答辩记录",
     },
     open: "打开",
     view: "查看",

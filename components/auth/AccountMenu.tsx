@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { Badge } from "@/components/ui/Badge";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import {
   AUTH_CHANGED_EVENT,
@@ -295,7 +296,7 @@ export function AccountMenu() {
             open && "bg-white/[0.05] text-cyan-200",
           )}
         >
-          <UserAvatar user={user} size="sm" showStatus />
+          <UserAvatar user={user} size="xs" showStatus />
           <span className="hidden max-w-[96px] truncate normal-case sm:inline">
             {displayName}
           </span>
@@ -320,11 +321,17 @@ export function AccountMenu() {
                     {displayName}
                   </p>
                   <p className="mt-0.5 font-mono text-[10px] tracking-[0.04em] text-slate-500">
-                    +86 {maskPhone(user.phone)} ·{" "}
+                    +86 {maskPhone(user.phone)}
+                  </p>
+                  <Badge
+                    tone={user.role === "admin" ? "cyan" : "neutral"}
+                    size="xs"
+                    className="mt-1"
+                  >
                     {user.role === "admin"
                       ? t("admin.users.roleAdmin")
                       : t("admin.users.roleUser")}
-                  </p>
+                  </Badge>
                 </div>
                 <button
                   type="button"

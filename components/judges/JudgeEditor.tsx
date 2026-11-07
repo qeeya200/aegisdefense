@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import {
   AlertTriangle,
   Check,
+  ChevronDown,
   FileText,
   ImagePlus,
   Loader2,
@@ -12,6 +13,7 @@ import {
   Share2,
   Trash2,
   UploadCloud,
+  UserRound,
   X,
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
@@ -105,6 +107,12 @@ export function JudgeEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [styleOpen, setStyleOpen] = useState(false);
+  const [styleMenu, setStyleMenu] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
 
   const [files, setFiles] = useState<JudgeFileSummary[]>([]);
   const [filesLoading, setFilesLoading] = useState(false);
@@ -117,17 +125,51 @@ export function JudgeEditor({
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const styleTriggerRef = useRef<HTMLButtonElement>(null);
 
   const isCreator = Boolean(
     workingJudge &&
       currentUser &&
       workingJudge.creatorId === currentUser.id,
   );
+  const intensityPercent = ((aggressiveness - 1) / 4) * 100;
 
   const notify = (message: string, tone: ToastTone) => {
     noticeIdRef.current += 1;
     setNotice({ id: noticeIdRef.current, message, tone });
   };
+
+  const toggleStyleMenu = () => {
+    if (styleOpen) {
+      setStyleOpen(false);
+      return;
+    }
+    const rect = styleTriggerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const menuHeight = JUDGE_STYLES.length * 36 + 8;
+    const top =
+      window.innerHeight - rect.bottom < menuHeight
+        ? rect.top - menuHeight - 4
+        : rect.bottom + 4;
+    setStyleMenu({ top, left: rect.left, width: rect.width });
+    setStyleOpen(true);
+  };
+
+  useEffect(() => {
+    if (!styleOpen) return;
+    const close = () => setStyleOpen(false);
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setStyleOpen(false);
+    };
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [styleOpen]);
 
   useEffect(() => {
     setMounted(true);
@@ -442,7 +484,7 @@ export function JudgeEditor({
               )}
             >
               {entry === "profile" ? (
-                <Check className="h-3 w-3" />
+                <UserRound className="h-3 w-3" />
               ) : (
                 <FileText className="h-3 w-3" />
               )}
@@ -586,10 +628,14 @@ export function JudgeEditor({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <span className={LABEL_CLASS}>
-                    {t("judges.editor.aggressiveness")} · {aggressiveness}/5
-                  </span>
+                  <label
+                    className={LABEL_CLASS}
+                    htmlFor="judge-aggressiveness"
+                  >
+                    {t("judges.editor.aggressiveness")}
+                  </label>
                   <input
+                    id="judge-aggressiveness"
                     type="range"
                     min={1}
                     max={5}
@@ -598,35 +644,41 @@ export function JudgeEditor({
                     onChange={(event) =>
                       setAggressiveness(Number(event.target.value))
                     }
-                    className="mt-2 w-full accent-[#2563eb]"
+                    style={{
+                      background: `linear-gradient(to right, #2563eb 0%, #2563eb ${intensityPercent}%, rgba(148, 163, 184, 0.3) ${intensityPercent}%, rgba(148, 163, 184, 0.3) 100%)`,
+                    }}
+                    className="mt-3 h-[3px] w-full cursor-pointer appearance-none rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/30 [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[#2563eb] [&::-moz-range-track]:h-[3px] [&::-moz-range-track]:bg-transparent [&::-webkit-slider-runnable-track]:h-[3px] [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:-mt-[4.5px] [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#2563eb] [&::-webkit-slider-thumb]:shadow-[0_0_0_3px_rgba(37,99,235,0.15)]"
                   />
-                  <p className="mt-1 text-[10px] text-slate-600">
-                    {t("judges.editor.aggressivenessHint")}
-                  </p>
+                  <div className="mt-1 flex items-center justify-between text-[10px] text-slate-600">
+                    <span>{t("judges.editor.aggressivenessLow")}</span>
+                    <span>{t("judges.editor.aggressivenessHigh")}</span>
+                  </div>
                 </div>
 
                 <div>
-                  <span className={LABEL_CLASS}>
+                  <label className={LABEL_CLASS} htmlFor="judge-style">
                     {t("judges.editor.style")}
-                  </span>
-                  <div className="mt-1 grid gap-1.5">
-                    {JUDGE_STYLES.map((entry) => (
-                      <button
-                        key={entry}
-                        type="button"
-                        onClick={() => setStyle(entry)}
-                        aria-pressed={style === entry}
-                        className={cn(
-                          "h-8 rounded-md border px-2.5 text-left text-[11px] transition-colors",
-                          style === entry
-                            ? "border-[#2563eb]/45 bg-[#2563eb]/[0.08] text-slate-200"
-                            : "border-line/60 text-slate-500 hover:text-slate-200",
-                        )}
-                      >
-                        {t(STYLE_KEYS[entry])}
-                      </button>
-                    ))}
-                  </div>
+                  </label>
+                  <button
+                    ref={styleTriggerRef}
+                    id="judge-style"
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded={styleOpen}
+                    onClick={toggleStyleMenu}
+                    className={cn(
+                      "mt-1 flex h-9 w-full items-center justify-between rounded-md bg-elevated/60 pl-3 pr-2.5 text-left text-[12px] text-slate-200 transition-colors hover:bg-elevated focus:outline-none",
+                      styleOpen && "bg-elevated",
+                    )}
+                  >
+                    {t(STYLE_KEYS[style])}
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 text-slate-500 transition-transform duration-200",
+                        styleOpen && "rotate-180",
+                      )}
+                    />
+                  </button>
                 </div>
               </div>
 
@@ -887,6 +939,53 @@ export function JudgeEditor({
           />
         </div>
       ) : null}
+
+      {styleOpen && styleMenu
+        ? createPortal(
+            <>
+              <div
+                className="fixed inset-0 z-[80]"
+                onClick={() => setStyleOpen(false)}
+              />
+              <div
+                role="listbox"
+                aria-label={t("judges.editor.style")}
+                className="fixed z-[85] overflow-hidden rounded-lg border border-line/70 bg-panel p-1 shadow-[0_16px_40px_-20px_rgba(15,23,42,0.35)]"
+                style={{
+                  top: styleMenu.top,
+                  left: styleMenu.left,
+                  width: styleMenu.width,
+                }}
+              >
+                {JUDGE_STYLES.map((entry) => {
+                  const active = style === entry;
+                  return (
+                    <button
+                      key={entry}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onClick={() => {
+                        setStyle(entry);
+                        setStyleOpen(false);
+                      }}
+                      className={cn(
+                        "flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-[12px] transition-colors",
+                        active
+                          ? "bg-[#2563eb]/[0.1] text-[#2563eb] dark:text-[#93c5fd]"
+                          : "text-slate-400 hover:bg-elevated hover:text-slate-100",
+                      )}
+                    >
+                      {t(STYLE_KEYS[entry])}
+                      {active ? <Check className="h-3 w-3" /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </>,
+            document.body,
+          )
+        : null}
     </div>,
     document.body,
   );

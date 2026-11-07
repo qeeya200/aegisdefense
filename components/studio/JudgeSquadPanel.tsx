@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Gauge, Plus, Users, X } from "lucide-react";
+import { ChevronRight, Gauge, Users, X } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { buttonVariants } from "@/components/ui/Button";
 import { judgeName } from "@/lib/judges";
 import type { TranslationKey } from "@/lib/i18n";
 import type { JudgeProfile, JudgeStyle } from "@/types";
@@ -46,14 +45,9 @@ export function JudgeSquadPanel({
             </p>
             <Link
               href="/judges"
-              className={buttonVariants({
-                variant: "outline",
-                size: "sm",
-                className: "mt-3",
-              })}
+              className="mt-3 inline-flex items-center gap-1 text-[11px] text-[#2563eb] transition-opacity hover:opacity-80 dark:text-[#93c5fd]"
             >
-              <Plus className="h-3.5 w-3.5" />
-              {t("judges.squad.pick")}
+              {t("judges.squad.pick")} →
             </Link>
           </div>
         </div>

@@ -76,9 +76,9 @@ const account = {
       logs: "Defense records",
     },
     empty: {
-      files: "No uploaded dossiers yet.",
-      reports: "No reports yet.",
-      logs: "No defense records yet.",
+      files: "No uploaded dossiers yet",
+      reports: "No reports yet",
+      logs: "No defense records yet",
     },
     open: "Open",
     view: "View",

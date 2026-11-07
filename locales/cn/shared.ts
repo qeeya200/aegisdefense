@@ -43,24 +43,24 @@ const shared = {
   },
   pages: {
     upload: {
-      title: "上传材料，马上开始。",
+      title: "上传材料，马上开始",
       description:
         "上传 PDF、Markdown 或文本材料，神盾会自动整理重点，AI 评委据此开始提问。",
       parser: "文件解析完成",
     },
     studio: {
-      title: "AI 评委团，帮你看清问题。",
+      title: "AI 评委团，帮你看清问题",
       description:
         "每位评委会抓住材料里最薄弱的地方连续追问，直到你的回答经得起推敲。",
       ingest: "上传材料",
     },
     judges: {
-      title: "评委中心，按你的标准提问。",
+      title: "评委中心，按你的标准提问",
       description:
         "使用系统评委，或创建带专属知识库的自定义评委，让每一次答辩都更贴近真实评审。",
     },
     report: {
-      title: "评审结论，一目了然。",
+      title: "评审结论，一目了然",
       description:
         "看总分、主要短板和下一步怎么改，还能一键生成可直接使用的优化提示词。",
       defenseRoom: "回到答辩室",

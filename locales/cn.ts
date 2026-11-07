@@ -1,6 +1,5 @@
 import account from "./cn/account";
 import dashboard from "./cn/dashboard";
-import history from "./cn/history";
 import judges from "./cn/judges";
 import onboarding from "./cn/onboarding";
 import report from "./cn/report";
@@ -18,7 +17,6 @@ const cn: Dictionary = {
   upload,
   studio,
   report,
-  history,
   voice,
   onboarding,
 };

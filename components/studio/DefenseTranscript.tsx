@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  FileText,
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
@@ -58,7 +59,7 @@ export function DefenseTranscript({
   onOpen,
   onRetry,
 }: DefenseTranscriptProps) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<PreviewImage | null>(null);
   const openingJudge = activeJudge ?? judges[0] ?? null;
@@ -93,35 +94,30 @@ export function DefenseTranscript({
           {openingJudge ? <JudgeThinkingRow judge={openingJudge} /> : null}
         </div>
       ) : isEmpty ? (
-        <div className="flex min-h-[430px] flex-col items-center justify-center px-2 text-center">
-          <div className="relative mb-6 grid h-20 w-20 place-items-center">
-            <span className="absolute inset-0 rounded-full border border-cyan-300/15" />
-            <span className="absolute inset-0 animate-[spin_24s_linear_infinite] rounded-full border border-dashed border-cyan-300/20" />
-            <span className="absolute inset-3 animate-pulse-ring rounded-full border border-cyan-300/25" />
-            <span className="absolute inset-4 rotate-45 rounded-xl border border-cyan-300/25 bg-surface/90 shadow-[0_0_34px_-10px_rgba(34,211,238,0.65)]" />
-            <ShieldCheck
-              className="relative h-6 w-6 text-cyan-200"
-              strokeWidth={1.4}
-            />
-          </div>
+        <div className="relative isolate flex min-h-[430px] flex-col items-center justify-center overflow-hidden px-2 text-center">
+          <div className="pointer-events-none absolute inset-0 -z-10 bg-grid-pattern mask-fade" />
 
-          <h3 className="mt-4 max-w-sm text-balance text-xl font-semibold leading-tight tracking-[-0.02em] text-slate-100">
+          <span className="grid h-12 w-12 place-items-center rounded-full border border-line/60">
+            <ShieldCheck
+              className="h-5 w-5 text-slate-500"
+              strokeWidth={1.5}
+            />
+          </span>
+
+          <h3 className="mt-5 max-w-sm text-balance text-lg font-semibold leading-tight tracking-[-0.02em] text-slate-100">
             {t("studio.transcript.emptyTitle")}
           </h3>
-          <p className="mt-2.5 max-w-sm text-xs leading-5 text-slate-500">
-            {t("studio.transcript.emptyBody")
-              .replace("{project}", projectTitle)
-              .replace(
-                "{callsign}",
-                openingJudge
-                  ? judgeName(openingJudge, language)
-                  : t("judges.squad.title"),
-              )}
+          <p className="mt-2 flex max-w-sm items-center justify-center gap-1.5 text-xs leading-5 text-slate-400">
+            <FileText className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+            <span>
+              <span className="font-medium text-slate-300">{projectTitle}</span>{" "}
+              {t("studio.transcript.emptyBody")}
+            </span>
           </p>
 
           <Button
             onClick={onOpen}
-            size="lg"
+            size="md"
             className="mt-6"
             disabled={judges.length === 0}
             title={
@@ -129,14 +125,8 @@ export function DefenseTranscript({
             }
           >
             {t("studio.transcript.open")}
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-3.5 w-3.5" />
           </Button>
-
-          <p className="mt-3 font-mono text-[7.5px] uppercase tracking-[0.17em] text-slate-700">
-            {openingJudge
-              ? `${judgeName(openingJudge, language)} · ${t(STYLE_KEYS[openingJudge.style])}`
-              : t("judges.squad.empty")}
-          </p>
         </div>
       ) : (
         <div className="space-y-5">

@@ -1,6 +1,5 @@
 import account from "./en/account";
 import dashboard from "./en/dashboard";
-import history from "./en/history";
 import judges from "./en/judges";
 import onboarding from "./en/onboarding";
 import report from "./en/report";
@@ -17,7 +16,6 @@ const en = {
   upload,
   studio,
   report,
-  history,
   voice,
   onboarding,
 };

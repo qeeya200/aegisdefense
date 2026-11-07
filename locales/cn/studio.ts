@@ -40,9 +40,8 @@ const studio = {
   },
   transcript: {
     channelArmed: "智能评委已就位",
-    emptyTitle: "档案准备完成，智能评委等候质询开始。",
-    emptyBody:
-      "{project} 已完成索引，支持证据检索。将由 {callsign} 率先发起质询，其余评委按序轮换。",
+    emptyTitle: "档案已就绪，开始质询",
+    emptyBody: "已完成索引，支持证据检索。",
     open: "开始质询",
     candidate: "答辩人",
     round: "第 {round} 轮",

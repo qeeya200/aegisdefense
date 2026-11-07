@@ -22,7 +22,7 @@ export default function JudgesPage() {
             <JudgeCreateButton />
             <Link
               href="/studio"
-              className={buttonVariants({ variant: "outline", size: "md" })}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
             >
               <Swords className="h-3.5 w-3.5" />
               <T k="nav.defenseStudio.label" />

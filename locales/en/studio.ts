@@ -41,9 +41,8 @@ const studio = {
   },
   transcript: {
     channelArmed: "Panel ready",
-    emptyTitle: "The dossier is loaded. The panel is waiting.",
-    emptyBody:
-      "{project} is indexed and ready for retrieval. {callsign} opens the examination, and the other agent judges rotate in after.",
+    emptyTitle: "Dossier ready. Begin the examination",
+    emptyBody: "Indexed and ready for retrieval.",
     open: "Start examination",
     candidate: "Candidate",
     round: "Round {round}",

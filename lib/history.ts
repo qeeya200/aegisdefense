@@ -150,31 +150,6 @@ export function archiveDefenseReport(
   return record;
 }
 
-export function deleteHistoryRecord(id: string): void {
-  const records = loadHistory().filter((record) => record.id !== id);
-  writeHistory(records);
-  notifyChanged();
-}
-
-export function openHistoryRecord(id: string): HistoryRecord | null {
-  if (typeof window === "undefined") return null;
-
-  const record = loadHistory().find((item) => item.id === id);
-  if (!record) return null;
-
-  try {
-    window.localStorage.setItem(ACTIVE_REPORT_KEY, JSON.stringify(record.payload));
-  } catch {
-    return null;
-  }
-
-  window.dispatchEvent(
-    new CustomEvent(HISTORY_REPORT_LOADED_EVENT, { detail: record.id }),
-  );
-
-  return record;
-}
-
 /** Loads a cloud-archived report into the local report view. */
 export function activateStoredReport(
   payload: StoredDefenseReport,

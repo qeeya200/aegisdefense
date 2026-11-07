@@ -43,24 +43,24 @@ const shared = {
   },
   pages: {
     upload: {
-      title: "Upload your project. Start right away.",
+      title: "Upload your project. Start right away",
       description:
         "Drop in a PDF, Markdown, or text file. AegisDefense pulls out the key points, then the AI judges start asking.",
       parser: "File parsed",
     },
     studio: {
-      title: "Your AI panel. Clearer answers.",
+      title: "Your AI panel. Clearer answers",
       description:
         "Each judge picks the weakest claim in your project and keeps asking until your answer holds up.",
       ingest: "Upload materials",
     },
     judges: {
-      title: "Judge Hub. Question on your terms.",
+      title: "Judge Hub. Question on your terms",
       description:
         "Use the system judges, or build custom judges with their own knowledge base so every rehearsal matches the panel you expect.",
     },
     report: {
-      title: "Your verdict, at a glance.",
+      title: "Your verdict, at a glance",
       description:
         "See your score, the main weak spots, and exactly what to fix, plus a copy-ready improvement prompt.",
       defenseRoom: "Back to rehearsal",

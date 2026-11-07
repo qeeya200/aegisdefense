@@ -12,7 +12,7 @@ export function JudgeCreateButton() {
   return (
     <Button
       type="button"
-      size="md"
+      size="sm"
       onClick={() => {
         window.dispatchEvent(new Event(JUDGE_CREATE_EVENT));
       }}

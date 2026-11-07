@@ -72,8 +72,9 @@ const judges = {
       bio: "Short bio",
       bioPlaceholder: "What does this judge care about most?",
       tags: "Domain tags",
-      aggressiveness: "Aggressiveness",
-      aggressivenessHint: "1 is supportive, 5 is relentless cross-examination.",
+      aggressiveness: "Intensity",
+      aggressivenessLow: "Low intensity",
+      aggressivenessHigh: "High intensity",
       style: "Defense style",
       criteria: "Evaluation criteria",
       criteriaPlaceholder:

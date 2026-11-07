@@ -346,14 +346,16 @@ export function LibraryWorkspace() {
               type="button"
               onClick={() => setTab(entry.key)}
               className={cn(
-                "flex h-8 items-center gap-1.5 rounded-md px-3 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors",
+                "flex h-8 items-center gap-1.5 rounded-md px-3 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors",
                 tab === entry.key
-                  ? "bg-[#2563eb]/[0.08] text-[#2563eb] dark:bg-[#3b82f6]/[0.12] dark:text-[#93c5fd]"
+                  ? "bg-[#2563eb]/[0.1] text-[#2563eb] dark:text-[#93c5fd]"
                   : "text-slate-500 hover:bg-elevated hover:text-slate-200",
               )}
             >
               {entry.label}
-              <span className="text-slate-600">{entry.count}</span>
+              <span className="rounded-full bg-elevated px-1.5 py-0.5 font-mono text-[7px] tracking-normal text-slate-500">
+                {entry.count}
+              </span>
             </button>
           ))}
         </div>
