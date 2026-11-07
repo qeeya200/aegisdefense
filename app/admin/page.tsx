@@ -18,7 +18,6 @@ export default function AdminPage() {
   return (
     <>
       <PageHeader
-        eyebrowKey="account.admin"
         titleKey="admin.title"
         descriptionKey="admin.description"
       />

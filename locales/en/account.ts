@@ -90,7 +90,7 @@ const account = {
     cancel: "Cancel",
     saving: "Saving…",
     deleting: "Deleting…",
-    confirmDelete: "Delete “{title}”? This cannot be undone.",
+    confirmDelete: "“{title}” will be permanently deleted. This cannot be undone.",
     loadFailed: "Could not load your library.",
     actionFailed: "That action failed. Try again.",
     messages: "{count} messages",

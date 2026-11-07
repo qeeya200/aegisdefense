@@ -17,6 +17,7 @@ import {
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { CyberCard } from "@/components/CyberCard";
 import { Badge } from "@/components/ui/Badge";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { readApiError } from "@/lib/auth-client";
 import { activateStoredReport } from "@/lib/history";
 import { persistProject, setActiveCloudFileId } from "@/lib/session";
@@ -83,6 +84,10 @@ export function LibraryWorkspace() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rename, setRename] = useState<RenameState | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{
+    kind: Tab;
+    item: { id: string; title: string };
+  } | null>(null);
   const [saving, setSaving] = useState(false);
   const [viewer, setViewer] = useState<{
     title: string;
@@ -295,10 +300,7 @@ export function LibraryWorkspace() {
   };
 
   const removeItem = async (kind: Tab, item: { id: string; title: string }) => {
-    if (!window.confirm(t("library.confirmDelete").replace("{title}", item.title))) {
-      return;
-    }
-
+    setPendingDelete(null);
     setBusy(item.id);
     setError(null);
     try {
@@ -403,7 +405,9 @@ export function LibraryWorkspace() {
                     onRename={() =>
                       setRename({ kind: "files", id: file.id, value: file.title })
                     }
-                    onDelete={() => void removeItem("files", file)}
+                    onDelete={() =>
+                      setPendingDelete({ kind: "files", item: file })
+                    }
                     openLabel={t("library.open")}
                   />
                 </div>
@@ -447,7 +451,9 @@ export function LibraryWorkspace() {
                         value: report.title,
                       })
                     }
-                    onDelete={() => void removeItem("reports", report)}
+                    onDelete={() =>
+                      setPendingDelete({ kind: "reports", item: report })
+                    }
                     openLabel={t("library.open")}
                   />
                 </div>
@@ -483,7 +489,9 @@ export function LibraryWorkspace() {
                   onRename={() =>
                     setRename({ kind: "logs", id: log.id, value: log.title })
                   }
-                  onDelete={() => void removeItem("logs", log)}
+                  onDelete={() =>
+                    setPendingDelete({ kind: "logs", item: log })
+                  }
                   openLabel={t("library.view")}
                 />
               </div>
@@ -615,6 +623,28 @@ export function LibraryWorkspace() {
           </div>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        tone="danger"
+        title={t("library.delete")}
+        description={
+          pendingDelete
+            ? t("library.confirmDelete").replace(
+                "{title}",
+                pendingDelete.item.title,
+              )
+            : ""
+        }
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("common.confirmDelete")}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) {
+            void removeItem(pendingDelete.kind, pendingDelete.item);
+          }
+        }}
+      />
     </>
   );
 }

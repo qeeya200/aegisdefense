@@ -14,7 +14,7 @@ const judges = {
       loginAction: "去登录",
       cancel: "取消",
       create: "创建评委",
-      searchPlaceholder: "搜索社区评委",
+      searchPlaceholder: "搜索评委",
       allTags: "全部",
       emptyMine: "还没有自定义评委，用你自己的标准与风格创建一个",
       emptyPlaza: "当前筛选下暂无共享评委",

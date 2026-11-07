@@ -19,7 +19,6 @@ export default function LibraryPage() {
   return (
     <>
       <PageHeader
-        eyebrowKey="account.library"
         titleKey="library.title"
         descriptionKey="library.description"
       />

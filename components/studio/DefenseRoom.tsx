@@ -11,13 +11,13 @@ import {
   LockKeyhole,
   Radio,
   RotateCcw,
-  ShieldAlert,
   Terminal,
 } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { TranslationKey } from "@/lib/i18n";
 import { AUTH_CHANGED_EVENT, fetchAuthState } from "@/lib/auth-client";
@@ -878,52 +878,15 @@ export function DefenseRoom() {
         onRetry={() => void handleGenerateReport()}
       />
 
-      {pendingHref ? (
-        <div
-          className="modal-scrim fixed inset-0 z-[80] grid place-items-center px-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="leave-guard-title"
-        >
-          <div className="w-full max-w-md overflow-hidden rounded-xl border border-line/70 bg-panel p-5">
-            <div className="flex items-start gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#2563eb]/25 bg-[#2563eb]/[0.08]">
-                <ShieldAlert
-                  className="h-4 w-4 text-[#2563eb] dark:text-[#93c5fd]"
-                  strokeWidth={1.6}
-                />
-              </span>
-              <div className="min-w-0">
-                <h3
-                  id="leave-guard-title"
-                  className="text-[15px] font-semibold tracking-[-0.01em] text-slate-100"
-                >
-                  {t("studio.room.leaveGuard.title")}
-                </h3>
-                <p className="mt-1.5 text-[12.5px] leading-6 text-slate-500">
-                  {t("studio.room.leaveGuard.body")}
-                </p>
-              </div>
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setPendingHref(null)}
-                className={buttonVariants({ variant: "outline", size: "sm" })}
-              >
-                {t("studio.room.leaveGuard.stay")}
-              </button>
-              <button
-                type="button"
-                onClick={handleLeave}
-                className={buttonVariants({ variant: "primary", size: "sm" })}
-              >
-                {t("studio.room.leaveGuard.leave")}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <ConfirmDialog
+        open={pendingHref !== null}
+        title={t("studio.room.leaveGuard.title")}
+        description={t("studio.room.leaveGuard.body")}
+        cancelLabel={t("studio.room.leaveGuard.stay")}
+        confirmLabel={t("studio.room.leaveGuard.leave")}
+        onCancel={() => setPendingHref(null)}
+        onConfirm={handleLeave}
+      />
     </>
   );
 }

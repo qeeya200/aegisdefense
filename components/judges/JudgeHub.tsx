@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Toast, type ToastNotice, type ToastTone } from "@/components/ui/Toast";
 import { JudgeCard } from "@/components/judges/JudgeCard";
 import { JudgeEditor } from "@/components/judges/JudgeEditor";
@@ -69,6 +70,7 @@ export function JudgeHub() {
     judge: JudgeProfile | null;
   } | null>(null);
   const [importingId, setImportingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<JudgeProfile | null>(null);
   const [toast, setToast] = useState<
     (ToastNotice & { tone: ToastTone }) | null
   >(null);
@@ -293,7 +295,7 @@ export function JudgeHub() {
   };
 
   const handleDelete = async (judge: JudgeProfile) => {
-    if (!window.confirm(t("judges.hub.deleteConfirm"))) return;
+    setPendingDelete(null);
 
     try {
       const response = await fetch(`/api/judges/${judge.id}`, {
@@ -489,7 +491,7 @@ export function JudgeHub() {
                   onEdit={() =>
                     setEditor({ mode: "edit", judge })
                   }
-                  onDelete={() => void handleDelete(judge)}
+                  onDelete={() => setPendingDelete(judge)}
                   onImport={() => void handleImport(judge)}
                 />
               ))}
@@ -566,6 +568,19 @@ export function JudgeHub() {
           }}
         />
       ) : null}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        tone="danger"
+        title={t("judges.hub.delete")}
+        description={t("judges.hub.deleteConfirm")}
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("common.confirmDelete")}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) void handleDelete(pendingDelete);
+        }}
+      />
 
       {toast ? (
         <div className="fixed bottom-5 right-5 z-[80] w-[min(92vw,22rem)]">

@@ -14,6 +14,8 @@ const shared = {
     switchToLight: "切换浅色模式",
     switchToDark: "切换深色模式",
     dismissNotice: "关闭提示",
+    cancel: "取消",
+    confirmDelete: "删除",
   },
   nav: {
     commandCenter: {

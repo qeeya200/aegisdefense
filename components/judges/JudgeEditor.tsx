@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Toast, type ToastNotice, type ToastTone } from "@/components/ui/Toast";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { readApiError } from "@/lib/auth-client";
@@ -117,6 +118,8 @@ export function JudgeEditor({
   const [files, setFiles] = useState<JudgeFileSummary[]>([]);
   const [filesLoading, setFilesLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [pendingDeleteFile, setPendingDeleteFile] =
+    useState<JudgeFileSummary | null>(null);
   const [dragging, setDragging] = useState(false);
   const [notice, setNotice] = useState<
     (ToastNotice & { tone: ToastTone }) | null
@@ -404,9 +407,7 @@ export function JudgeEditor({
 
   const deleteFile = async (file: JudgeFileSummary) => {
     if (!workingJudge) return;
-    if (!window.confirm(`${t("judges.editor.deleteFile")}: ${file.title}?`)) {
-      return;
-    }
+    setPendingDeleteFile(null);
 
     try {
       const response = await fetch(
@@ -887,7 +888,7 @@ export function JudgeEditor({
                           </span>
                           <button
                             type="button"
-                            onClick={() => void deleteFile(file)}
+                            onClick={() => setPendingDeleteFile(file)}
                             aria-label={t("judges.editor.deleteFile")}
                             title={t("judges.editor.deleteFile")}
                             className="grid h-6 w-6 shrink-0 place-items-center rounded text-slate-500 transition-colors hover:bg-elevated hover:text-[#b91c1c] dark:hover:text-[#fca5a5]"
@@ -986,6 +987,23 @@ export function JudgeEditor({
             document.body,
           )
         : null}
+
+      <ConfirmDialog
+        open={pendingDeleteFile !== null}
+        tone="danger"
+        title={t("judges.editor.deleteFile")}
+        description={
+          pendingDeleteFile
+            ? `${pendingDeleteFile.title}?`
+            : ""
+        }
+        cancelLabel={t("judges.editor.cancel")}
+        confirmLabel={t("common.confirmDelete")}
+        onCancel={() => setPendingDeleteFile(null)}
+        onConfirm={() => {
+          if (pendingDeleteFile) void deleteFile(pendingDeleteFile);
+        }}
+      />
     </div>,
     document.body,
   );

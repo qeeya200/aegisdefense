@@ -15,7 +15,7 @@ const judges = {
       loginAction: "Sign in",
       cancel: "Cancel",
       create: "Create judge",
-      searchPlaceholder: "Search community judges",
+      searchPlaceholder: "Search judges",
       allTags: "All",
       emptyMine:
         "No custom judges yet — create one with your own criteria and style",

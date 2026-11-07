@@ -13,6 +13,7 @@ import {
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Toast, type ToastNotice, type ToastTone } from "@/components/ui/Toast";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { CyberCard } from "@/components/CyberCard";
@@ -118,6 +119,9 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [busyUser, setBusyUser] = useState<string | null>(null);
+  const [pendingDeleteUser, setPendingDeleteUser] = useState<AdminUser | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<
     (ToastNotice & { tone: ToastTone }) | null
@@ -317,8 +321,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
   };
 
   const deleteUser = async (user: AdminUser) => {
-    if (!window.confirm(t("admin.users.confirmDelete"))) return;
-
+    setPendingDeleteUser(null);
     setBusyUser(user.id);
     setError(null);
     try {
@@ -745,7 +748,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void deleteUser(user)}
+                          onClick={() => setPendingDeleteUser(user)}
                           disabled={busyUser === user.id || user.id === currentUserId}
                           title={t("admin.users.delete")}
                           aria-label={t("admin.users.delete")}
@@ -841,6 +844,19 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
           </div>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={pendingDeleteUser !== null}
+        tone="danger"
+        title={t("admin.users.delete")}
+        description={t("admin.users.confirmDelete")}
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("common.confirmDelete")}
+        onCancel={() => setPendingDeleteUser(null)}
+        onConfirm={() => {
+          if (pendingDeleteUser) void deleteUser(pendingDeleteUser);
+        }}
+      />
 
       {toast ? (
         <div className="fixed bottom-5 right-5 z-[70] w-[min(92vw,22rem)]">

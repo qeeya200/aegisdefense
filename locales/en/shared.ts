@@ -14,6 +14,8 @@ const shared = {
     switchToLight: "Switch to light mode",
     switchToDark: "Switch to dark mode",
     dismissNotice: "Dismiss",
+    cancel: "Cancel",
+    confirmDelete: "Delete",
   },
   nav: {
     commandCenter: {

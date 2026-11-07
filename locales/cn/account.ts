@@ -85,7 +85,7 @@ const account = {
     cancel: "取消",
     saving: "保存中…",
     deleting: "删除中…",
-    confirmDelete: "确认删除「{title}」？此操作不可撤销。",
+    confirmDelete: "「{title}」将被永久删除，此操作不可撤销。",
     loadFailed: "档案库加载失败。",
     actionFailed: "操作失败，请重试。",
     messages: "{count} 条消息",
