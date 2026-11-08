@@ -18,7 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: {
     default: "Vetrum",
-    template: "%s · Vetrum",
+    template: "%s - Vetrum",
   },
   description:
     "Vetrum is a defense review platform for academic projects and startup pitches. Ingest a dossier, face three agent judges, and pressure-test every claim before the real presentation.",
