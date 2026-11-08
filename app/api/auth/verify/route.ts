@@ -1,4 +1,9 @@
-import { createSession, ensureUser, normalizePhone } from "@/lib/auth";
+import {
+  createSession,
+  ensureUser,
+  isUserDisabledByPhone,
+  normalizePhone,
+} from "@/lib/auth";
 import { SmsError, verifyCode } from "@/lib/sms";
 
 export const runtime = "nodejs";
@@ -46,6 +51,15 @@ export async function POST(request: Request) {
 
   try {
     verifyCode(phone, code);
+
+    if (isUserDisabledByPhone(phone)) {
+      return errorResponse(
+        "ACCOUNT_DISABLED",
+        "您的账号已被禁用，请联系管理员 (Account has been disabled)",
+        403,
+      );
+    }
+
     const user = ensureUser(phone);
     createSession(user.id);
 

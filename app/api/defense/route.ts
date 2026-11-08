@@ -11,6 +11,7 @@ import {
   getSessionUser,
   setGuestTurnsUsed,
 } from "@/lib/auth";
+import { getGlobalSettings } from "@/lib/db";
 import { getOwnedJudge, incrementJudgeUsage } from "@/lib/judges-db";
 import { getSystemJudge, isSystemJudge, judgePersonaId } from "@/lib/judges";
 import {
@@ -183,6 +184,15 @@ export async function POST(request: Request) {
       error instanceof DefenseError ? error.status : 400,
       code,
       message,
+    );
+  }
+
+  const featureFlags = getGlobalSettings().features;
+  if (!featureFlags.ai) {
+    return jsonError(
+      503,
+      "AI_MAINTENANCE",
+      "系统 AI 服务维护中，暂无法发起答辩 (AI Service is undergoing maintenance)",
     );
   }
 

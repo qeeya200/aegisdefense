@@ -14,6 +14,8 @@ const studio = {
     sessionNote: "本次答辩记录 · 3 位智能评委",
     guestBanner:
       "访客模式 · 剩余 {remaining}/{limit} 轮 · 登录后解锁云端历史、文件管理与报告导出",
+    aiMaintenance:
+      "系统 AI 服务维护中，暂无法发起答辩 (AI Service is undergoing maintenance)",
     leaveGuard: {
       title: "答辩正在进行",
       body: "离开页面会中断当前质询；已生成的回答会保留在本地。确定要离开吗？",

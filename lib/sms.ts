@@ -13,8 +13,8 @@ import { getDb, getGlobalSettings, type SmsSettings } from "@/lib/db";
  * The SDK generates the code on Aliyun's side and returns it because
  * `returnVerifyCode` is enabled; we store only an HMAC of the code and verify
  * it locally so our attempt limits, cooldown, and session flow stay in control.
- * Without configured credentials the code is generated locally and printed to
- * the server console (development mode).
+ * Console delivery is used only when the admin disables the SMS service; codes
+ * are never printed when the service is enabled but unavailable.
  */
 
 export const SMS_CODE_TTL_MS = 5 * 60 * 1000;
@@ -71,6 +71,11 @@ interface SmsCodeRow {
   created_at: string;
   expires_at: string;
   attempts: number;
+}
+
+export interface SendLoginCodeOptions {
+  /** Maintenance mode: generate locally and print to the server console. */
+  consoleDelivery?: boolean;
 }
 
 export interface IssueCodeResult {
@@ -237,26 +242,33 @@ async function requestAliyunCode(
 /** Generates (or requests) a code, stores its hash, and reports delivery mode. */
 export async function sendLoginCode(
   phone: string,
+  options: SendLoginCodeOptions = {},
 ): Promise<IssueCodeResult> {
   const settings = getGlobalSettings().sms;
   assertRateLimits(phone);
 
-  const configured = isSmsConfigured(settings);
   let code: string;
   let delivery: "aliyun" | "console";
   let debugCode: string | undefined;
 
-  if (configured) {
-    code = await requestAliyunCode(phone, settings);
-    delivery = "aliyun";
-  } else {
+  if (options.consoleDelivery) {
     code = generateCode();
     delivery = "console";
+    console.info(`[sms] maintenance verification code for ${phone}: ${code}`);
     const canReveal =
       process.env.NODE_ENV !== "production" ||
       process.env.AEGIS_SMS_DEBUG === "1";
-    console.info(`[sms] verification code for ${phone}: ${code}`);
     if (canReveal) debugCode = code;
+  } else {
+    if (!isSmsConfigured(settings)) {
+      throw new SmsError(
+        "SMS_UNAVAILABLE",
+        "SMS service is enabled but not configured. Configure Aliyun credentials or disable the service.",
+        503,
+      );
+    }
+    code = await requestAliyunCode(phone, settings);
+    delivery = "aliyun";
   }
 
   storeCode(phone, code);

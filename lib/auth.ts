@@ -54,6 +54,7 @@ interface UserRow {
   avatar: string | null;
   last_seen_at: string | null;
   presence: string | null;
+  disabled: number;
   created_at: string;
   last_login_at: string | null;
 }
@@ -154,7 +155,7 @@ export function getSessionUser(): AuthUser | null {
   const row = getDb()
     .prepare(
       `SELECT u.id, u.phone, u.nickname, u.role, u.avatar, u.last_seen_at, u.presence,
-              u.created_at, u.last_login_at
+              u.disabled, u.created_at, u.last_login_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ? AND s.expires_at > ?
@@ -162,7 +163,23 @@ export function getSessionUser(): AuthUser | null {
     )
     .get(hashToken(token), new Date().toISOString()) as UserRow | undefined;
 
-  return row ? toAuthUser(row) : null;
+  if (!row) return null;
+
+  // A disabled account loses every active session immediately.
+  if (row.disabled === 1) {
+    getDb().prepare("DELETE FROM sessions WHERE user_id = ?").run(row.id);
+    return null;
+  }
+
+  return toAuthUser(row);
+}
+
+/** Used by the SMS sign-in flow before a session is created. */
+export function isUserDisabledByPhone(phone: string): boolean {
+  const row = getDb()
+    .prepare("SELECT disabled FROM users WHERE phone = ? LIMIT 1")
+    .get(phone) as { disabled: number } | undefined;
+  return row?.disabled === 1;
 }
 
 export function getGuestTurnsUsed(): number {
@@ -247,7 +264,7 @@ export function ensureUser(phone: string): AuthUser {
   const existing = db
     .prepare(
       `SELECT id, phone, nickname, role, avatar, last_seen_at, presence,
-              created_at, last_login_at
+              disabled, created_at, last_login_at
        FROM users WHERE phone = ?`,
     )
     .get(phone) as UserRow | undefined;

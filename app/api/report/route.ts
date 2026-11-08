@@ -4,6 +4,7 @@ import {
 } from "@/lib/ai-agent";
 import { getEffectiveProviderConfig } from "@/lib/ai-config";
 import { getSessionUser } from "@/lib/auth";
+import { getGlobalSettings } from "@/lib/db";
 import { generateDefenseReport } from "@/lib/defense-report";
 import { getOwnedJudge } from "@/lib/judges-db";
 import { getSystemJudge, isSystemJudge, judgePersonaId } from "@/lib/judges";
@@ -98,6 +99,14 @@ export async function POST(request: Request) {
       error instanceof DefenseError ? error.status : 400,
       code,
       message,
+    );
+  }
+
+  if (!getGlobalSettings().features.ai) {
+    return jsonError(
+      503,
+      "AI_MAINTENANCE",
+      "系统 AI 服务维护中，暂无法生成评审报告 (AI Service is undergoing maintenance)",
     );
   }
 

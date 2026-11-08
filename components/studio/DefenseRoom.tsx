@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Toast, type ToastNotice, type ToastTone } from "@/components/ui/Toast";
 import type { TranslationKey } from "@/lib/i18n";
 import { AUTH_CHANGED_EVENT, fetchAuthState } from "@/lib/auth-client";
 import { syncReportToCloud } from "@/lib/cloud-client";
@@ -119,7 +120,7 @@ const IMAGE_ERROR_KEYS: Record<ChatImageErrorCode, TranslationKey> = {
 async function readReportFailure(
   response: Response,
   fallback: string,
-): Promise<string> {
+): Promise<{ message: string; code: string | null }> {
   try {
     const payload: unknown = await response.json();
     if (
@@ -129,14 +130,22 @@ async function readReportFailure(
       typeof (payload as { error?: unknown }).error === "object" &&
       (payload as { error?: { message?: unknown } }).error !== null
     ) {
-      const message = (payload as { error?: { message?: unknown } }).error
-        ?.message;
-      if (typeof message === "string" && message.trim()) return message;
+      const error = (payload as {
+        error?: { message?: unknown; code?: unknown };
+      }).error;
+      const message = error?.message;
+      const code = error?.code;
+      if (typeof message === "string" && message.trim()) {
+        return {
+          message,
+          code: typeof code === "string" ? code : null,
+        };
+      }
     }
   } catch {
     // The compiler answered without structured JSON; use the fallback below.
   }
-  return fallback;
+  return { message: fallback, code: null };
 }
 
 export function DefenseRoom() {
@@ -150,6 +159,9 @@ export function DefenseRoom() {
   const [turn, setTurn] = useState(1);
   const [model, setModel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [featureNotice, setFeatureNotice] = useState<
+    (ToastNotice & { tone: ToastTone }) | null
+  >(null);
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState<ChatImageAttachment[]>([]);
   const [imageBusy, setImageBusy] = useState(false);
@@ -439,6 +451,21 @@ export function DefenseRoom() {
           saveSelectedJudges(allowed);
         }
 
+        if (
+          caught instanceof DefenseStreamError &&
+          caught.code === "AI_MAINTENANCE"
+        ) {
+          setFeatureNotice({
+            id: Date.now(),
+            message: t("studio.room.aiMaintenance"),
+            tone: "warning",
+          });
+          setError(null);
+          setPhase("staged");
+          markStreamingState({ streaming: false });
+          return;
+        }
+
         setError(
           caught instanceof DefenseStreamError
             ? caught.message
@@ -496,9 +523,21 @@ export function DefenseRoom() {
       });
 
       if (!response.ok) {
-        throw new Error(
-          await readReportFailure(response, t("studio.room.errors.reportFailed")),
+        const failure = await readReportFailure(
+          response,
+          t("studio.room.errors.reportFailed"),
         );
+        if (failure.code === "AI_MAINTENANCE") {
+          setReportStatus("idle");
+          setReportOpen(false);
+          setFeatureNotice({
+            id: Date.now(),
+            message: t("studio.room.aiMaintenance"),
+            tone: "warning",
+          });
+          return;
+        }
+        throw new Error(failure.message);
       }
 
       const payload: unknown = await response.json();
@@ -885,6 +924,17 @@ export function DefenseRoom() {
         onCancel={() => setPendingHref(null)}
         onConfirm={handleLeave}
       />
+
+      {featureNotice ? (
+        <div className="fixed bottom-5 right-5 z-[80] w-[min(92vw,22rem)]">
+          <Toast
+            notice={featureNotice}
+            tone={featureNotice.tone}
+            closeLabel={t("common.dismissNotice")}
+            onClose={() => setFeatureNotice(null)}
+          />
+        </div>
+      ) : null}
     </>
   );
 }

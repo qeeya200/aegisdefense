@@ -60,6 +60,8 @@ const account = {
       codeExpired: "验证码已过期，请重新获取。",
       tooManyAttempts: "尝试次数过多，请重新获取验证码。",
       codeInvalid: "验证码不正确。",
+      smsDisabled: "短信服务暂不可用，请联系管理员 (SMS Service unavailable)",
+      accountDisabled: "您的账号已被禁用，请联系管理员 (Account has been disabled)",
     },
   },
   library: {
@@ -107,7 +109,6 @@ const account = {
     },
     settings: {
       title: "全局配置",
-      note: "配置将应用于后续每一次答辩与报告生成。",
       aiTitle: "AI 模型",
       apiKey: "API Key",
       model: "模型",
@@ -125,6 +126,9 @@ const account = {
       saving: "保存中…",
       saved: "配置已保存。",
       failed: "配置保存失败。",
+      aiToggle: "AI 智能体服务",
+      smsToggle: "短信登录服务",
+      toggleFailed: "服务开关保存失败。",
     },
     users: {
       title: "账号管理",
@@ -153,6 +157,12 @@ const account = {
       loadFailed: "账号列表加载失败。",
       roleFailed: "角色修改失败。",
       deleteFailed: "账号删除失败。",
+      status: "状态",
+      active: "正常",
+      disabled: "已禁用",
+      disable: "禁用账号",
+      enable: "解除禁用",
+      statusFailed: "账号状态修改失败。",
     },
   },
 };

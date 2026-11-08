@@ -64,6 +64,8 @@ const account = {
       tooManyAttempts:
         "Too many incorrect attempts. Request a new verification code.",
       codeInvalid: "That verification code is incorrect.",
+      smsDisabled: "短信服务暂不可用，请联系管理员 (SMS Service unavailable)",
+      accountDisabled: "您的账号已被禁用，请联系管理员 (Account has been disabled)",
     },
   },
   library: {
@@ -113,7 +115,6 @@ const account = {
     },
     settings: {
       title: "Global configuration",
-      note: "Changes apply to every new defense turn and report.",
       aiTitle: "AI model",
       apiKey: "API key",
       model: "Model",
@@ -131,6 +132,9 @@ const account = {
       saving: "Saving…",
       saved: "Configuration saved.",
       failed: "Configuration could not be saved.",
+      aiToggle: "AI service",
+      smsToggle: "SMS sign-in service",
+      toggleFailed: "The service switch could not be saved.",
     },
     users: {
       title: "Accounts",
@@ -159,6 +163,12 @@ const account = {
       loadFailed: "Accounts could not be loaded.",
       roleFailed: "The role could not be changed.",
       deleteFailed: "The account could not be deleted.",
+      status: "Status",
+      active: "Active",
+      disabled: "Disabled",
+      disable: "Disable account",
+      enable: "Enable account",
+      statusFailed: "The account status could not be changed.",
     },
   },
 };

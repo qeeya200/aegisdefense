@@ -28,6 +28,11 @@ const DEFAULT_SMS_SETTINGS = {
   templateParam: '{"code":"##code##","min":"5"}',
 };
 
+const DEFAULT_FEATURE_SETTINGS = {
+  ai: true,
+  sms: true,
+};
+
 export interface AiSettings {
   apiKey: string;
   model: string;
@@ -44,9 +49,15 @@ export interface SmsSettings {
   templateParam: string;
 }
 
+export interface FeatureSettings {
+  ai: boolean;
+  sms: boolean;
+}
+
 export interface GlobalSettings {
   ai: AiSettings;
   sms: SmsSettings;
+  features: FeatureSettings;
 }
 
 const globalForDb = globalThis as unknown as {
@@ -181,6 +192,9 @@ function migrate(db: Database.Database): void {
   if (!userColumns.some((column) => column.name === "presence")) {
     db.exec("ALTER TABLE users ADD COLUMN presence TEXT");
   }
+  if (!userColumns.some((column) => column.name === "disabled")) {
+    db.exec("ALTER TABLE users ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0");
+  }
 }
 
 export function getDb(): Database.Database {
@@ -214,6 +228,7 @@ function mergeSettings(value: unknown): GlobalSettings {
   const source = isRecord(value) ? value : {};
   const ai = isRecord(source.ai) ? source.ai : {};
   const sms = isRecord(source.sms) ? source.sms : {};
+  const features = isRecord(source.features) ? source.features : {};
 
   return {
     ai: {
@@ -249,6 +264,16 @@ function mergeSettings(value: unknown): GlobalSettings {
         DEFAULT_SMS_SETTINGS.templateParam,
       ).trim(),
     },
+    features: {
+      ai:
+        typeof features.ai === "boolean"
+          ? features.ai
+          : DEFAULT_FEATURE_SETTINGS.ai,
+      sms:
+        typeof features.sms === "boolean"
+          ? features.sms
+          : DEFAULT_FEATURE_SETTINGS.sms,
+    },
   };
 }
 
@@ -271,6 +296,7 @@ export function getGlobalSettings(): GlobalSettings {
 export interface SettingsPatch {
   ai?: Partial<AiSettings>;
   sms?: Partial<SmsSettings>;
+  features?: Partial<FeatureSettings>;
 }
 
 export function saveGlobalSettings(patch: SettingsPatch): GlobalSettings {
@@ -278,6 +304,7 @@ export function saveGlobalSettings(patch: SettingsPatch): GlobalSettings {
   const next: GlobalSettings = {
     ai: { ...current.ai, ...(patch.ai ?? {}) },
     sms: { ...current.sms, ...(patch.sms ?? {}) },
+    features: { ...current.features, ...(patch.features ?? {}) },
   };
   const sanitized = mergeSettings(next);
 
@@ -297,6 +324,7 @@ export function getAdminSettingsView(): {
     accessKeySecretSet: boolean;
     configured: boolean;
   };
+  features: FeatureSettings;
 } {
   const settings = getGlobalSettings();
   const secretSet = settings.sms.accessKeySecret.length > 0;
@@ -319,5 +347,6 @@ export function getAdminSettingsView(): {
           settings.sms.templateCode,
       ),
     },
+    features: settings.features,
   };
 }

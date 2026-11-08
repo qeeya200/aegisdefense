@@ -1,4 +1,5 @@
 import { normalizePhone } from "@/lib/auth";
+import { getGlobalSettings } from "@/lib/db";
 import { sendLoginCode, SmsError } from "@/lib/sms";
 
 export const runtime = "nodejs";
@@ -36,6 +37,46 @@ export async function POST(request: Request) {
       "INVALID_PHONE",
       "Enter a valid mainland-China mobile number (+86).",
       400,
+    );
+  }
+
+  if (!getGlobalSettings().features.sms) {
+    // Maintenance mode: issue a local code and print it to the server console
+    // so operators can still sign in, while the client keeps showing the
+    // service-unavailable notice.
+    try {
+      const result = await sendLoginCode(phone, { consoleDelivery: true });
+      return Response.json(
+        {
+          error: {
+            code: "SMS_DISABLED",
+            message: "短信服务暂不可用，请联系管理员 (SMS Service unavailable)",
+            ...(result.debugCode ? { debugCode: result.debugCode } : {}),
+          },
+        },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    } catch (caught) {
+      if (caught instanceof SmsError) {
+        return errorResponse(
+          caught.code,
+          caught.message,
+          caught.status,
+          caught.retryAfter,
+        );
+      }
+      console.error("[auth] console code generation failed", caught);
+      return errorResponse(
+        "SMS_UNAVAILABLE",
+        "Verification codes are temporarily unavailable.",
+        502,
+      );
+    }
+
+    return errorResponse(
+      "SMS_DISABLED",
+      "短信服务暂不可用，请联系管理员 (SMS Service unavailable)",
+      503,
     );
   }
 

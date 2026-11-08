@@ -97,7 +97,22 @@ export function AccountMenu() {
         body: JSON.stringify({ away }),
       })
         .then((response) => {
-          if (!active || !response.ok) return;
+          if (!active) return;
+
+          // A disabled account loses its session server-side; send the user
+          // back to the sign-in screen instead of silently running as a guest.
+          if (response.status === 401) {
+            notifyAuthChanged();
+            if (!window.location.pathname.startsWith("/login")) {
+              const next = `${window.location.pathname}${window.location.search}`;
+              window.location.assign(
+                `/login?next=${encodeURIComponent(next)}`,
+              );
+            }
+            return;
+          }
+
+          if (!response.ok) return;
           setState((current) =>
             current && current.user
               ? {

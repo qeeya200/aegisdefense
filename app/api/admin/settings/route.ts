@@ -124,6 +124,17 @@ export async function PUT(request: Request) {
     patch.sms = sms;
   }
 
+  if (isRecord(body.features)) {
+    const features: SettingsPatch["features"] = {};
+    if (typeof body.features.ai === "boolean") {
+      features.ai = body.features.ai;
+    }
+    if (typeof body.features.sms === "boolean") {
+      features.sms = body.features.sms;
+    }
+    patch.features = features;
+  }
+
   saveGlobalSettings(patch);
 
   return Response.json(

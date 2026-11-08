@@ -17,7 +17,11 @@ import type { TranslationKey } from "@/lib/i18n";
 
 const DEFAULT_COOLDOWN = 60;
 
-const WARNING_CODES = new Set(["SMS_COOLDOWN", "SMS_RATE_LIMITED"]);
+const WARNING_CODES = new Set([
+  "SMS_COOLDOWN",
+  "SMS_RATE_LIMITED",
+  "SMS_DISABLED",
+]);
 
 function toneForCode(code: string | null): ToastTone {
   return code && WARNING_CODES.has(code) ? "warning" : "error";
@@ -27,6 +31,7 @@ const AUTH_ERROR_KEYS: Record<string, TranslationKey> = {
   INVALID_PHONE: "auth.errors.invalidPhone",
   SMS_COOLDOWN: "auth.errors.cooldown",
   SMS_RATE_LIMITED: "auth.errors.rateLimited",
+  SMS_DISABLED: "auth.errors.smsDisabled",
   SMS_SEND_FAILED: "auth.errors.sendFailed",
   SMS_CLIENT_FAILED: "auth.errors.sendFailed",
   SMS_UNAVAILABLE: "auth.errors.sendFailed",
@@ -35,6 +40,7 @@ const AUTH_ERROR_KEYS: Record<string, TranslationKey> = {
   SMS_TOO_MANY_ATTEMPTS: "auth.errors.tooManyAttempts",
   SMS_CODE_INVALID: "auth.errors.codeInvalid",
   INVALID_CODE: "auth.errors.codeInvalid",
+  ACCOUNT_DISABLED: "auth.errors.accountDisabled",
   AUTH_FAILED: "auth.errors.verifyFailed",
 };
 
@@ -42,6 +48,7 @@ interface ApiErrorDetail {
   code: string | null;
   message: string;
   retryAfter: number;
+  debugCode: string | null;
 }
 
 async function readErrorDetail(response: Response): Promise<ApiErrorDetail> {
@@ -49,20 +56,27 @@ async function readErrorDetail(response: Response): Promise<ApiErrorDetail> {
     const data: unknown = await response.json();
     if (typeof data === "object" && data !== null) {
       const error = (data as {
-        error?: { code?: unknown; message?: unknown; retryAfter?: unknown };
+        error?: {
+          code?: unknown;
+          message?: unknown;
+          retryAfter?: unknown;
+          debugCode?: unknown;
+        };
       }).error;
       return {
         code: typeof error?.code === "string" ? error.code : null,
         message: typeof error?.message === "string" ? error.message : "",
         retryAfter:
           typeof error?.retryAfter === "number" ? error.retryAfter : 0,
+        debugCode:
+          typeof error?.debugCode === "string" ? error.debugCode : null,
       };
     }
   } catch {
     // Non-JSON failures fall through to the caller's fallback copy.
   }
 
-  return { code: null, message: "", retryAfter: 0 };
+  return { code: null, message: "", retryAfter: 0, debugCode: null };
 }
 
 function sanitizeNext(value: string | null): string {
@@ -149,6 +163,9 @@ export function LoginForm() {
       if (!response.ok) {
         const detail = await readErrorDetail(response);
         if (detail.retryAfter > 0) setCountdown(detail.retryAfter);
+        if (detail.debugCode) {
+          console.info("[aegis] SMS verification code:", detail.debugCode);
+        }
         showToast(
           resolveAuthError(detail, "auth.errors.sendFailed"),
           toneForCode(detail.code),

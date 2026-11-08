@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Ban,
   FolderOpen,
   Loader2,
   RefreshCw,
   Shield,
   Trash2,
+  UserCheck,
   UserRound,
   X,
 } from "lucide-react";
@@ -14,6 +16,7 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Switch } from "@/components/ui/Switch";
 import { Toast, type ToastNotice, type ToastTone } from "@/components/ui/Toast";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { CyberCard } from "@/components/CyberCard";
@@ -39,6 +42,10 @@ interface AdminSettings {
     templateCode: string;
     templateParam: string;
   };
+  features: {
+    ai: boolean;
+    sms: boolean;
+  };
 }
 
 interface AdminStats {
@@ -59,6 +66,7 @@ interface AdminUser {
   role: "user" | "admin";
   avatar?: string | null;
   status?: OnlineStatus;
+  disabled: boolean;
   lastSeenAt?: string | null;
   createdAt: string;
   lastLoginAt: string | null;
@@ -118,6 +126,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingFeature, setSavingFeature] = useState<"ai" | "sms" | null>(null);
   const [busyUser, setBusyUser] = useState<string | null>(null);
   const [pendingDeleteUser, setPendingDeleteUser] = useState<AdminUser | null>(
     null,
@@ -247,12 +256,14 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
   const patchSettings = (patch: {
     ai?: Partial<AdminSettings["ai"]>;
     sms?: Partial<AdminSettings["sms"]>;
+    features?: Partial<AdminSettings["features"]>;
   }) => {
     setSettings((current) =>
       current
         ? {
             ai: { ...current.ai, ...(patch.ai ?? {}) },
             sms: { ...current.sms, ...(patch.sms ?? {}) },
+            features: { ...current.features, ...(patch.features ?? {}) },
           }
         : current,
     );
@@ -294,6 +305,51 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
     }
   };
 
+  const toggleFeature = async (key: "ai" | "sms") => {
+    if (!settings || savingFeature) return;
+
+    const previous = settings.features;
+    const next = { ...settings.features, [key]: !settings.features[key] };
+
+    setSettings({ ...settings, features: next });
+    setSavingFeature(key);
+    try {
+      const response = await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ features: next }),
+      });
+
+      if (!response.ok) {
+        setSettings((current) =>
+          current ? { ...current, features: previous } : current,
+        );
+        showToast(
+          await readApiError(response, t("admin.settings.toggleFailed")),
+          "error",
+        );
+        return;
+      }
+
+      const payload: unknown = await response.json();
+      if (
+        typeof payload === "object" &&
+        payload !== null &&
+        (payload as { settings?: unknown }).settings
+      ) {
+        setSettings((payload as { settings: AdminSettings }).settings);
+      }
+    } catch {
+      setSettings((current) =>
+        current ? { ...current, features: previous } : current,
+      );
+      showToast(t("admin.settings.toggleFailed"), "error");
+    } finally {
+      setSavingFeature(null);
+    }
+  };
+
   const changeRole = async (user: AdminUser, role: "user" | "admin") => {
     setBusyUser(user.id);
     setError(null);
@@ -315,6 +371,32 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
       );
     } catch {
       setError(t("admin.users.roleFailed"));
+    } finally {
+      setBusyUser(null);
+    }
+  };
+
+  const changeDisabled = async (user: AdminUser, disabled: boolean) => {
+    setBusyUser(user.id);
+    setError(null);
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ disabled }),
+      });
+      if (!response.ok) {
+        setError(await readApiError(response, t("admin.users.statusFailed")));
+        return;
+      }
+      setUsers((current) =>
+        current.map((entry) =>
+          entry.id === user.id ? { ...entry, disabled } : entry,
+        ),
+      );
+    } catch {
+      setError(t("admin.users.statusFailed"));
     } finally {
       setBusyUser(null);
     }
@@ -425,9 +507,37 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
             <h2 className="text-[14px] font-semibold text-slate-100">
               {t("admin.settings.title")}
             </h2>
-            <p className="mt-1 text-[11.5px] text-slate-500">
-              {t("admin.settings.note")}
-            </p>
+          </div>
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            {(
+              [
+                ["ai", "admin.settings.aiToggle"],
+                ["sms", "admin.settings.smsToggle"],
+              ] as const
+            ).map(([key, titleKey]) => {
+              const enabled = settings.features[key];
+              return (
+                <div
+                  key={key}
+                  className="flex items-center justify-between gap-4 rounded-xl border border-line/60 bg-elevated/40 px-4 py-3.5"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[12.5px] font-medium text-slate-100">
+                      {t(titleKey)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <Switch
+                      checked={enabled}
+                      onChange={() => void toggleFeature(key)}
+                      disabled={savingFeature !== null}
+                      label={t(titleKey)}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
@@ -662,6 +772,9 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                 </th>
                 <th className="pb-2 pr-3 font-normal">{t("admin.users.role")}</th>
                 <th className="pb-2 pr-3 font-normal">
+                  {t("admin.users.status")}
+                </th>
+                <th className="pb-2 pr-3 font-normal">
                   {t("admin.users.usage")}
                 </th>
                 <th className="pb-2 pr-3 font-normal">
@@ -674,7 +787,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
               {users.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={7}
                     className="border-t border-line/50 py-6 text-center text-[12px] text-slate-500"
                   >
                     {t("admin.users.empty")}
@@ -700,6 +813,20 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                         {user.role === "admin"
                           ? t("admin.users.roleAdmin")
                           : t("admin.users.roleUser")}
+                      </Badge>
+                    </td>
+                    <td className="border-t border-line/50 py-2.5 pr-3">
+                      <Badge
+                        size="xs"
+                        className={cn(
+                          user.disabled
+                            ? "bg-[#fff1f2] text-[#e11d48] dark:bg-[#4c0519]/40 dark:text-[#fb7185]"
+                            : "bg-[#ecfdf5] text-[#059669] dark:bg-[#022c22]/40 dark:text-[#34d399]",
+                        )}
+                      >
+                        {user.disabled
+                          ? t("admin.users.disabled")
+                          : t("admin.users.active")}
                       </Badge>
                     </td>
                     <td className="border-t border-line/50 py-2.5 pr-3 font-mono text-slate-400">
@@ -744,6 +871,35 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                             <UserRound className="h-3.5 w-3.5" />
                           ) : (
                             <Shield className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void changeDisabled(user, !user.disabled)
+                          }
+                          disabled={busyUser === user.id || user.id === currentUserId}
+                          title={
+                            user.disabled
+                              ? t("admin.users.enable")
+                              : t("admin.users.disable")
+                          }
+                          aria-label={
+                            user.disabled
+                              ? t("admin.users.enable")
+                              : t("admin.users.disable")
+                          }
+                          className={cn(
+                            "grid h-7 w-7 place-items-center rounded-md border border-line/60 transition-colors disabled:cursor-not-allowed disabled:opacity-30",
+                            user.disabled
+                              ? "text-[#059669] hover:text-[#047857] dark:text-[#34d399]"
+                              : "text-slate-500 hover:text-[#e11d48] dark:hover:text-[#fb7185]",
+                          )}
+                        >
+                          {user.disabled ? (
+                            <UserCheck className="h-3.5 w-3.5" />
+                          ) : (
+                            <Ban className="h-3.5 w-3.5" />
                           )}
                         </button>
                         <button
