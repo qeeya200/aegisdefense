@@ -1,36 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import {
-  ArrowUpRight,
-  CircleAlert,
-  RefreshCw,
-  Sparkles,
-  Target,
-  TrendingUp,
-  TriangleAlert,
-  Wrench,
-  X,
-} from "lucide-react";
-import { ScoreDial } from "@/components/report/ScoreDial";
+import { CircleAlert, RefreshCw, X } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { Badge } from "@/components/ui/Badge";
-import { Button, buttonVariants } from "@/components/ui/Button";
-import { UserAvatar } from "@/components/ui/UserAvatar";
+import { Button } from "@/components/ui/Button";
 import type { TranslationKey } from "@/lib/i18n";
-import { SEVERITY_META } from "@/lib/report-dimensions";
-import { VERDICT_META } from "@/lib/report-verdict";
 import { cn } from "@/lib/utils";
-import type { DefenseReport } from "@/types";
 
-export type ReportStatus = "idle" | "loading" | "ready" | "error";
+export type ReportStatus = "idle" | "loading" | "error";
 
 interface DefenseReportDialogProps {
   open: boolean;
   status: ReportStatus;
-  report: DefenseReport | null;
   error: string | null;
   onClose: () => void;
   onRetry: () => void;
@@ -43,28 +25,14 @@ const LOADING_STEP_KEYS: readonly TranslationKey[] = [
   "studio.report.steps.verdict",
 ];
 
-function formatTimestamp(
-  value: string,
-  locale: string,
-  fallback: string,
-): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return fallback;
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
-
 export function DefenseReportDialog({
   open,
   status,
-  report,
   error,
   onClose,
   onRetry,
 }: DefenseReportDialogProps) {
-  const { t, dictionary } = useLanguage();
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (!open) return;
@@ -87,7 +55,12 @@ export function DefenseReportDialog({
 
   return (
     <div
-      className="modal-scrim fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-3 backdrop-blur-md sm:p-6"
+      className={cn(
+        "fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-3 sm:p-6",
+        status === "loading"
+          ? "bg-[#f8fafc]/80 backdrop-blur-xl dark:bg-[#020617]/85"
+          : "modal-scrim backdrop-blur-md",
+      )}
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-dialog-title"
@@ -97,56 +70,42 @@ export function DefenseReportDialog({
     >
       <div
         className={cn(
-          "card-elevation relative w-full overflow-hidden rounded-xl border border-line/60 bg-panel",
-          status === "ready" ? "max-w-4xl" : "max-w-lg",
+          "relative w-full overflow-hidden rounded-xl border",
+          status === "loading"
+            ? "max-w-xl border-[#bfdbfe]/80 bg-[#ffffff]/80 shadow-[0_28px_80px_-32px_rgba(37,99,235,0.45)] backdrop-blur-2xl dark:border-[#1e3a8a]/70 dark:bg-[#020617]/70 dark:shadow-[0_28px_90px_-30px_rgba(37,99,235,0.5)]"
+            : "card-elevation max-w-lg border-line/60 bg-panel",
         )}
       >
+        {status === "loading" ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-40 dark:opacity-25"
+          />
+        ) : null}
+
         <div className="relative flex items-center justify-between gap-3 border-b border-line/50 px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Image
-              src="/logo.svg"
-              alt=""
-              aria-hidden
-              width={28}
-              height={28}
-              className="h-7 w-7 shrink-0"
-            />
-            <div className="min-w-0">
-              <p
-                id="report-dialog-title"
-                className="truncate font-mono text-[10px] uppercase tracking-[0.2em] text-slate-300"
-              >
-                {t("studio.report.title")}
-              </p>
-              <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
-                {t("studio.report.subtitle")}
-              </p>
-            </div>
+          <div className="min-w-0">
+            <p
+              id="report-dialog-title"
+              className="truncate font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400"
+            >
+              {status === "loading"
+                ? t("studio.report.compilingTitle")
+                : `${t("studio.report.title")} · ${t("studio.report.subtitle")}`}
+            </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            {status === "ready" && report ? (
-              <Badge tone={VERDICT_META[report.verdict].tone} dot>
-                {dictionary.verdict[report.verdict].label}
-              </Badge>
-            ) : null}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t("studio.report.close")}
-              className="grid h-7 w-7 place-items-center rounded border border-white/[0.07] bg-white/[0.02] text-slate-500 transition-colors hover:border-white/15 hover:text-slate-200"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("studio.report.close")}
+            className="grid h-7 w-7 shrink-0 place-items-center rounded border border-white/[0.07] bg-white/[0.02] text-slate-500 transition-colors hover:border-white/15 hover:text-slate-200"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
 
-        <div
-          className={cn(
-            "relative max-h-[calc(100dvh-140px)] overflow-y-auto px-4 sm:px-6",
-            status === "ready" ? "py-4 sm:py-5" : "py-0",
-          )}
-        >
+        <div className="relative max-h-[calc(100dvh-140px)] overflow-y-auto">
           {status === "loading" ? <CompilingState /> : null}
 
           {status === "error" ? (
@@ -168,10 +127,6 @@ export function DefenseReportDialog({
               </Button>
             </div>
           ) : null}
-
-          {status === "ready" && report ? (
-            <ReportBody report={report} />
-          ) : null}
         </div>
       </div>
     </div>
@@ -180,415 +135,94 @@ export function DefenseReportDialog({
 
 function CompilingState() {
   const { t } = useLanguage();
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setStep((current) => (current + 1) % LOADING_STEP_KEYS.length);
+    }, 1_900);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const currentKey = LOADING_STEP_KEYS[step];
 
   return (
-    <div className="flex flex-col items-center justify-center gap-4 p-6 text-center">
-      <div className="relative grid h-16 w-16 place-items-center">
-        <span className="absolute inset-0 rounded-full border border-white/[0.07]" />
-        <span className="absolute inset-1 rounded-full border border-dashed border-cyan-400/25 animate-[spin_9s_linear_infinite]" />
-        <span className="absolute inset-4 rounded-full border border-cyan-400/20" />
-        <Image
-          src="/logo.svg"
-          alt=""
-          aria-hidden
-          width={28}
-          height={28}
-          className="h-7 w-7 animate-pulse"
+    <div className="relative flex flex-col items-center gap-6 px-6 py-8 text-center">
+      <div className="relative grid h-40 w-40 place-items-center">
+        <span className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(37,99,235,0.18),transparent_66%)] blur-md dark:bg-[radial-gradient(circle,rgba(59,130,246,0.28),transparent_66%)]" />
+
+        <span className="report-loader-ring absolute inset-0 rounded-full border border-[#2563eb]/25 dark:border-[#3b82f6]/35" />
+        <span
+          className="report-loader-ring absolute inset-4 rounded-full border border-[#60a5fa]/20 dark:border-[#60a5fa]/25"
+          style={{ animationDelay: "1s" }}
         />
+
+        <span
+          className="report-loader-sweep absolute inset-2 overflow-hidden rounded-full"
+          style={{
+            background:
+              "conic-gradient(from 0deg, rgba(37,99,235,0.32), rgba(37,99,235,0.05) 34%, transparent 62%)",
+          }}
+        />
+
+        <span className="report-loader-orbit absolute inset-3 rounded-full border border-dashed border-[#2563eb]/30 dark:border-[#60a5fa]/35" />
+        <span className="report-loader-orbit-reverse absolute inset-8 rounded-full border border-dashed border-[#2563eb]/20 dark:border-[#3b82f6]/25" />
+
+        <span className="report-loader-orbit absolute inset-0">
+          <span className="absolute left-1/2 top-1 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-[#2563eb] shadow-[0_0_10px_rgba(37,99,235,0.8)] dark:bg-[#60a5fa]" />
+          <span className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[#93c5fd]" />
+        </span>
+        <span className="report-loader-orbit-reverse absolute inset-6">
+          <span className="absolute left-1 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-[#3b82f6] shadow-[0_0_10px_rgba(59,130,246,0.7)]" />
+        </span>
+
+        <span className="relative grid h-16 w-16 place-items-center rounded-full border border-[#2563eb]/35 bg-[#ffffff]/85 shadow-[0_0_32px_rgba(37,99,235,0.35)] backdrop-blur dark:border-[#3b82f6]/45 dark:bg-[#0b1220]/80 dark:shadow-[0_0_36px_rgba(59,130,246,0.45)]">
+          <Image
+            src="/logo.svg"
+            alt=""
+            aria-hidden
+            width={32}
+            height={32}
+            className="h-8 w-8 animate-pulse"
+          />
+          <span className="absolute inset-0 animate-pulse rounded-full border border-[#bfdbfe]/60 dark:border-[#60a5fa]/30" />
+        </span>
       </div>
 
-      <div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-cyan-200/80">
-          {t("studio.report.compilingTitle")}
-        </p>
-        <p className="mt-2 max-w-sm text-[12px] leading-5 text-slate-500">
+      <div className="w-full max-w-sm">
+        <p className="mx-auto max-w-xs text-[11.5px] leading-5 text-slate-500 dark:text-slate-400">
           {t("studio.report.compilingBody")}
         </p>
-      </div>
 
-      <div className="w-full max-w-sm space-y-2">
-        {LOADING_STEP_KEYS.map((key, index) => (
-          <div
-            key={key}
-            className="flex animate-fade-up items-center gap-2.5 rounded border border-white/[0.05] bg-white/[0.015] px-3 py-2"
-            style={{ animationDelay: `${index * 260}ms` }}
-          >
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-300 opacity-50" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-cyan-300" />
-            </span>
-            <span className="font-mono text-[8px] uppercase tracking-[0.15em] text-slate-500">
-              {t(key)}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ReportBody({ report }: { report: DefenseReport }) {
-  const { language, t, dictionary } = useLanguage();
-  const verdict = VERDICT_META[report.verdict];
-
-  const judgeCards =
-    report.judges && report.judges.length > 0
-      ? report.judges.map((judge) => ({
-          key: judge.id,
-          name: language === "en" ? judge.name : judge.nameZh || judge.name,
-          examiner: report.examiners.find(
-            (item) => item.judgeId === judge.id,
-          ),
-          avatar: judge.avatar ?? null,
-        }))
-      : [];
-
-  return (
-    <div className="space-y-5">
-      <section className="flex flex-col gap-5 overflow-hidden rounded-lg border border-white/[0.07] bg-elevated/50 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
-        <div className="mx-auto sm:mx-0">
-          <ScoreDial score={report.overallScore} hex={verdict.hex} />
+        <div
+          key={step}
+          aria-live="polite"
+          className="report-status-enter mt-5 flex items-center justify-center gap-2"
+        >
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2563eb] opacity-60 dark:bg-[#60a5fa]" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#2563eb] dark:bg-[#60a5fa]" />
+          </span>
+          <span className="text-[13px] font-medium tracking-[-0.01em] text-slate-700 dark:text-slate-200">
+            {t(currentKey)}
+          </span>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <h2 className="text-balance text-xl font-semibold leading-snug tracking-[-0.025em] text-white sm:text-[1.35rem]">
-            {report.headline}
-          </h2>
-          <p className="mt-2 text-[12.5px] leading-6 text-slate-400">
-            {report.summary}
-          </p>
-        </div>
-      </section>
-
-      {judgeCards.length > 0 ? (
-        <section>
-          <SectionLabel icon={Target} label={t("studio.report.examinerScores")} />
-          <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
-            {judgeCards.map(({ key, name, examiner, avatar }) => {
-              const score = examiner?.score ?? 0;
-              const examinerVerdict = VERDICT_META[examiner?.verdict ?? "revise"];
-
-              return (
-                <div
-                  key={key}
-                  className="overflow-hidden rounded-lg border border-white/[0.06] bg-elevated/50 p-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <UserAvatar
-                        user={{ id: key, nickname: name, avatar }}
-                        size="sm"
-                      />
-                      <span className="truncate font-mono text-[8px] font-semibold uppercase tracking-[0.18em] text-[#2563eb] dark:text-[#93c5fd]">
-                        {name}
-                      </span>
-                    </div>
-                    <span
-                      className="font-mono text-[15px] font-semibold tabular-nums"
-                      style={{ color: examinerVerdict.hex }}
-                    >
-                      {score}
-                    </span>
-                  </div>
-
-                  <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-white/[0.06]">
-                    <span
-                      className="block h-full rounded-full transition-[width] duration-700"
-                      style={{
-                        width: `${Math.max(2, score)}%`,
-                        background: `linear-gradient(90deg, color-mix(in srgb, ${examinerVerdict.hex} 55%, transparent), ${examinerVerdict.hex})`,
-                      }}
-                    />
-                  </div>
-
-                  <p className="mt-2.5 text-[10.5px] leading-[1.6] text-slate-500">
-                    {examiner?.comment ?? t("studio.report.noStatement")}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      {report.dimensions.length > 0 ? (
-        <section>
-          <SectionLabel icon={TrendingUp} label={t("studio.report.scoredDimensions")} />
-          <div className="mt-3 space-y-2.5">
-            {report.dimensions.map((dimension) => (
-              <div key={dimension.id}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-[11.5px] font-medium text-slate-300">
-                    {dictionary.dimensions[dimension.id].label}
-                  </span>
-                  <span className="shrink-0 font-mono text-[9px] tabular-nums text-slate-500">
-                    {dimension.score}
-                    <span className="ml-1 text-slate-700">
-                      · {Math.round(dimension.weight * 100)}%
-                    </span>
-                  </span>
-                </div>
-                <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/[0.05]">
-                  <span
-                    className="block h-full rounded-full bg-gradient-to-r from-cyan-400/50 via-cyan-300 to-cyan-200 transition-[width] duration-700"
-                    style={{ width: `${Math.max(2, dimension.score)}%` }}
-                  />
-                </div>
-                {dimension.rationale ? (
-                  <p className="mt-1 text-[10px] leading-[1.55] text-slate-600">
-                    {dimension.rationale}
-                  </p>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <ReportList
-          icon={Sparkles}
-          title={t("studio.report.strengths")}
-          tone="emerald"
-          items={report.strengths}
-          empty={t("studio.report.strengthsEmpty")}
-        />
-        <VulnerabilitySummary
-          items={report.vulnerabilities}
-          judges={report.judges}
-        />
-      </div>
-
-      <ReportList
-        icon={Wrench}
-        title={t("studio.report.recommendations")}
-        tone="cyan"
-        items={report.recommendations}
-        empty={t("studio.report.recommendationsEmpty")}
-        ordered
-      />
-
-      <Link
-        href="/report"
-        data-defense-bypass
-        className={buttonVariants({
-          variant: "subtle",
-          size: "sm",
-          className:
-            "w-full justify-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em]",
-        })}
-      >
-        {t("studio.report.openFull")}
-        <ArrowUpRight className="h-3.5 w-3.5" />
-      </Link>
-
-      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-white/[0.055] pt-4 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-700">
-        <span>
-          {formatTimestamp(
-            report.generatedAt,
-            language === "cn" ? "zh-CN" : "en-GB",
-            t("studio.report.unknownTime"),
-          )}
-        </span>
-      </footer>
-    </div>
-  );
-}
-
-function SectionLabel({
-  icon: Icon,
-  label,
-}: {
-  icon: typeof Target;
-  label: string;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <Icon className="h-3 w-3 text-cyan-300/60" strokeWidth={1.6} />
-      <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">
-        {label}
-      </span>
-      <span className="h-px flex-1 bg-gradient-to-r from-white/[0.08] to-transparent" />
-    </div>
-  );
-}
-
-const LIST_TONES = {
-  emerald: {
-    border: "border-emerald-400/15",
-    bg: "bg-emerald-400/[0.035]",
-    text: "text-emerald-300/80",
-    marker: "bg-emerald-300",
-  },
-  fuchsia: {
-    border: "border-fuchsia-400/15",
-    bg: "bg-fuchsia-400/[0.035]",
-    text: "text-fuchsia-300/80",
-    marker: "bg-fuchsia-300",
-  },
-  cyan: {
-    border: "border-cyan-400/15",
-    bg: "bg-cyan-400/[0.035]",
-    text: "text-cyan-300/80",
-    marker: "bg-cyan-300",
-  },
-} as const;
-
-function ReportList({
-  icon: Icon,
-  title,
-  tone,
-  items,
-  empty,
-  ordered = false,
-}: {
-  icon: typeof Sparkles;
-  title: string;
-  tone: keyof typeof LIST_TONES;
-  items: string[];
-  empty: string;
-  ordered?: boolean;
-}) {
-  const styles = LIST_TONES[tone];
-
-  return (
-    <section className={cn("rounded-lg border p-3.5", styles.border, styles.bg)}>
-      <div className="flex items-center gap-2">
-        <Icon className={cn("h-3.5 w-3.5", styles.text)} strokeWidth={1.6} />
-        <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-400">
-          {title}
-        </span>
-        <span className="ml-auto font-mono text-[8px] tabular-nums text-slate-600">
-          {items.length}
-        </span>
-      </div>
-
-      {items.length === 0 ? (
-        <p className="mt-2.5 text-[10.5px] leading-[1.6] text-slate-600">
-          {empty}
-        </p>
-      ) : (
-        <ul className="mt-2.5 space-y-2">
-          {items.map((item, index) => (
-            <li key={`${title}-${index}`} className="flex gap-2">
-              {ordered ? (
-                <span
-                  className={cn(
-                    "mt-[3px] grid h-3.5 w-3.5 shrink-0 place-items-center rounded-sm font-mono text-[8px] leading-none text-canvas",
-                    styles.marker,
-                  )}
-                >
-                  {index + 1}
-                </span>
-              ) : (
-                <span
-                  className={cn(
-                    "mt-[7px] h-1 w-1 shrink-0 rounded-full",
-                    styles.marker,
-                  )}
-                />
+        <div className="mt-4 flex items-center gap-1.5">
+          {LOADING_STEP_KEYS.map((key, index) => (
+            <span
+              key={key}
+              className={cn(
+                "h-0.5 flex-1 rounded-full transition-colors duration-500",
+                index <= step
+                  ? "bg-[#2563eb] dark:bg-[#60a5fa]"
+                  : "bg-[#bfdbfe]/70 dark:bg-white/[0.08]",
               )}
-              <span className="text-[10.5px] leading-[1.6] text-slate-400">
-                {item}
-              </span>
-            </li>
+            />
           ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function VulnerabilitySummary({
-  items,
-  judges,
-}: {
-  items: DefenseReport["vulnerabilities"];
-  judges: DefenseReport["judges"];
-}) {
-  const { t, dictionary, language } = useLanguage();
-
-  return (
-    <section className="overflow-hidden rounded-lg border border-line/70 bg-elevated/40 p-3.5">
-      <div className="flex items-center gap-2">
-        <TriangleAlert
-          className="h-3.5 w-3.5 text-[#2563eb]"
-          strokeWidth={1.6}
-        />
-        <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-400">
-          {t("studio.report.vulnerabilities")}
-        </span>
-        <span className="ml-auto font-mono text-[8px] tabular-nums text-slate-600">
-          {items.length}
-        </span>
+        </div>
       </div>
-
-      {items.length === 0 ? (
-        <p className="mt-2.5 text-[10.5px] leading-[1.6] text-slate-600">
-          {t("studio.report.vulnerabilitiesEmpty")}
-        </p>
-      ) : (
-        <>
-          <ul className="mt-2.5 space-y-2">
-            {items.slice(0, 4).map((item) => {
-              const severity = SEVERITY_META[item.severity];
-              const judge = item.judgeId
-                ? judges?.find((entry) => entry.id === item.judgeId)
-                : undefined;
-              const judgeName = judge
-                ? language === "en"
-                  ? judge.name
-                  : judge.nameZh || judge.name
-                : null;
-
-              return (
-                <li
-                  key={item.id}
-                  className="rounded border border-white/[0.055] bg-elevated/60 px-2 py-1.5"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={cn("h-1 w-1 rounded-full", severity.dot)}
-                    />
-                    <span
-                      className={cn(
-                        "font-mono text-[7px] uppercase tracking-[0.14em]",
-                        severity.text,
-                      )}
-                    >
-                      {dictionary.severity[item.severity].label}
-                    </span>
-                    {judgeName ? (
-                      <>
-                        <span className="font-mono text-[7px] text-slate-700">
-                          ·
-                        </span>
-                        <span className="font-mono text-[7px] uppercase tracking-[0.14em] text-[#2563eb] dark:text-[#93c5fd]">
-                          {judgeName}
-                        </span>
-                      </>
-                    ) : null}
-                    <span className="ml-auto font-mono text-[7px] uppercase tracking-[0.1em] text-slate-600">
-                      {dictionary.dimensions[item.dimensionId].short}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[10.5px] leading-[1.55] text-slate-300">
-                    {item.title}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-          {items.length > 4 ? (
-            <p className="mt-2 font-mono text-[7.5px] uppercase tracking-[0.13em] text-fuchsia-300/50">
-              {t("studio.report.more").replace(
-                "{count}",
-                String(items.length - 4),
-              )}
-            </p>
-          ) : null}
-        </>
-      )}
-    </section>
+    </div>
   );
 }

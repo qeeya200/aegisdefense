@@ -377,6 +377,66 @@ html.lang-transition main {
   }
 }
 
+/* Report compiler: layered radar loader and indeterminate progress shimmer. */
+.report-loader-ring {
+  animation: report-loader-ring 2.8s ease-in-out infinite;
+}
+
+.report-loader-orbit {
+  animation: report-loader-orbit 18s linear infinite;
+}
+
+.report-loader-orbit-reverse {
+  animation: report-loader-orbit 26s linear infinite reverse;
+}
+
+.report-loader-sweep {
+  animation: report-loader-orbit 3.6s linear infinite;
+}
+
+.report-status-enter {
+  animation: report-status-enter 0.45s ease-out both;
+}
+
+@keyframes report-loader-ring {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes report-loader-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes report-status-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-loader-ring,
+  .report-loader-orbit,
+  .report-loader-orbit-reverse,
+  .report-loader-sweep,
+  .report-status-enter {
+    animation: none;
+  }
+}
+
 .site-backdrop {
   position: fixed;
   inset: 0;

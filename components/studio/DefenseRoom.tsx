@@ -10,12 +10,10 @@ import {
   Loader2,
   LockKeyhole,
   Radio,
-  RotateCcw,
   Terminal,
 } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -59,21 +57,6 @@ import {
 import { DefenseTranscript } from "./DefenseTranscript";
 import { DossierRail } from "./DossierRail";
 import { JudgeSquadPanel } from "./JudgeSquadPanel";
-
-const STATUS_BADGES: Record<
-  DefenseRoomPhase,
-  {
-    tone: "neutral" | "amber" | "emerald" | "cyan" | "magenta";
-    key: TranslationKey;
-    pulse: boolean;
-  }
-> = {
-  staged: { tone: "emerald", key: "studio.phases.staged", pulse: false },
-  thinking: { tone: "amber", key: "studio.phases.thinking", pulse: true },
-  streaming: { tone: "emerald", key: "studio.phases.streaming", pulse: true },
-  awaiting: { tone: "cyan", key: "studio.phases.awaiting", pulse: false },
-  error: { tone: "magenta", key: "studio.phases.error", pulse: true },
-};
 
 function toProjectContext(project: DefenseProject): DefenseProjectContext {
   return {
@@ -173,7 +156,6 @@ export function DefenseRoom() {
   const [selectedJudges, setSelectedJudges] = useState<JudgeProfile[]>([]);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportStatus, setReportStatus] = useState<ReportStatus>("idle");
-  const [report, setReport] = useState<DefenseReport | null>(null);
   const [reportError, setReportError] = useState<string | null>(null);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
 
@@ -492,8 +474,24 @@ export function DefenseRoom() {
     reportAbortRef.current = null;
     setReportOpen(false);
     setReportStatus("idle");
-    setReport(null);
     setReportError(null);
+  }, []);
+
+  const clearDefenseRecord = useCallback(() => {
+    runIdRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    messagesRef.current = [];
+    lastHistoryRef.current = [];
+    setMessages([]);
+    setPhase("staged");
+    setTurn(1);
+    setModel(null);
+    setError(null);
+    setDraft("");
+    setAttachments([]);
+    setImageBusy(false);
+    setImageNotice(null);
   }, []);
 
   const handleGenerateReport = useCallback(async () => {
@@ -553,14 +551,17 @@ export function DefenseRoom() {
       if (controller.signal.aborted) return;
 
       const generated = nextReport as DefenseReport;
-      setReport(generated);
-      setReportStatus("ready");
       const stored = persistDefenseReport(
         generated,
         toProjectContext(project),
         messagesRef.current,
       );
       if (stored) void syncReportToCloud(stored);
+
+      clearDefenseRecord();
+      setReportOpen(false);
+      setReportStatus("idle");
+      router.push("/report");
     } catch (caught) {
       if (controller.signal.aborted) return;
 
@@ -575,13 +576,9 @@ export function DefenseRoom() {
         reportAbortRef.current = null;
       }
     }
-  }, [project, t, language, selectedJudges]);
+  }, [project, t, language, selectedJudges, router, clearDefenseRecord]);
 
   const handleOpenReport = () => {
-    if (reportStatus === "ready" && report) {
-      setReportOpen(true);
-      return;
-    }
     void handleGenerateReport();
   };
 
@@ -692,24 +689,6 @@ export function DefenseRoom() {
     void runTurn(lastHistoryRef.current);
   };
 
-  const handleReset = () => {
-    runIdRef.current += 1;
-    abortRef.current?.abort();
-    abortRef.current = null;
-    invalidateReport();
-    messagesRef.current = [];
-    lastHistoryRef.current = [];
-    setMessages([]);
-    setPhase("staged");
-    setTurn(1);
-    setModel(null);
-    setError(null);
-    setDraft("");
-    setAttachments([]);
-    setImageBusy(false);
-    setImageNotice(null);
-  };
-
   if (project === undefined) {
     return (
       <div className="grid gap-6 xl:grid-cols-12">
@@ -733,7 +712,6 @@ export function DefenseRoom() {
     selectedJudges.length > 0
       ? selectedJudges[completedTurns % selectedJudges.length]
       : null;
-  const status = STATUS_BADGES[phase];
   const canGenerateReport =
     !busy &&
     reportStatus !== "loading" &&
@@ -747,9 +725,7 @@ export function DefenseRoom() {
   const reportLabel =
     reportStatus === "loading"
       ? t("studio.room.report.compiling")
-      : reportStatus === "ready"
-        ? t("studio.room.report.ready")
-        : t("studio.room.report.generate");
+      : t("studio.room.report.finish");
 
   return (
     <>
@@ -789,7 +765,7 @@ export function DefenseRoom() {
                     : t("studio.room.report.requiresQuestion")
                 }
                 className={buttonVariants({
-                  variant: reportStatus === "ready" ? "outline" : "subtle",
+                  variant: "subtle",
                   size: "sm",
                   className: "h-7 gap-1.5 px-2 font-mono text-[8px]",
                 })}
@@ -801,20 +777,6 @@ export function DefenseRoom() {
                 )}
                 {reportLabel}
               </button>
-              {messages.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  title={t("studio.room.reset")}
-                  aria-label={t("studio.room.reset")}
-                  className="grid h-7 w-7 place-items-center rounded border border-white/[0.07] bg-white/[0.02] text-slate-600 transition-colors hover:border-white/15 hover:text-slate-300"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                </button>
-              ) : null}
-              <Badge tone={status.tone} dot pulse={status.pulse}>
-                {t(status.key)}
-              </Badge>
             </div>
           </div>
 
@@ -909,7 +871,6 @@ export function DefenseRoom() {
       <DefenseReportDialog
         open={reportOpen}
         status={reportStatus}
-        report={report}
         error={reportError}
         onClose={handleCloseReport}
         onRetry={() => void handleGenerateReport()}
