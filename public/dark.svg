@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="100%" height="100%">
+  <defs>
+    <!-- 高倍数超柔和模糊滤镜 -->
+    <filter id="ultra-soft-dark" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="200" />
+    </filter>
+
+    <!-- 沉稳暗蓝光斑 -->
+    <radialGradient id="dark-blue-soft" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#090d16" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- 淡暗青光斑 -->
+    <radialGradient id="dark-cyan-soft" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#090d16" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- 极淡暗紫微光 -->
+    <radialGradient id="dark-purple-soft" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4338ca" stop-opacity="0.15" />
+      <stop offset="100%" stop-color="#090d16" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- 暗夜沉稳底色 -->
+  <rect width="100%" height="100%" fill="#090d16" />
+
+  <!-- 柔和弥散发光层（无网格） -->
+  <g filter="url(#ultra-soft-dark)">
+    <circle cx="300" cy="200" r="600" fill="url(#dark-cyan-soft)" />
+    <circle cx="1600" cy="180" r="650" fill="url(#dark-blue-soft)" />
+    <circle cx="200" cy="900" r="500" fill="url(#dark-purple-soft)" />
+    <circle cx="1500" cy="850" r="550" fill="url(#dark-cyan-soft)" />
+  </g>
+</svg>

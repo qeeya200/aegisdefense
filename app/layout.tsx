@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { OnboardingHint } from "@/components/OnboardingHint";
 import { AppProviders } from "@/components/providers/AppProviders";
+import { MeshBackground } from "@/components/ui/MeshBackground";
 import "./globals.css";
 
 const jetbrainsMono = JetBrains_Mono({
@@ -62,9 +63,9 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREFERENCE_BOOTSTRAP }} />
       </head>
-      <body className="min-h-screen bg-void font-sans antialiased">
+      <body className="min-h-screen font-sans antialiased">
+        <MeshBackground />
         <AppProviders>
-          <div className="site-backdrop" aria-hidden="true" />
           <Sidebar />
           <OnboardingHint />
           <div className="flex min-h-screen flex-col lg:pl-[248px]">

@@ -24,7 +24,7 @@ export function Navbar() {
     theme === "dark" ? t("common.switchToLight") : t("common.switchToDark");
 
   return (
-    <header className="print:hidden sticky top-0 z-30 flex h-[68px] items-center border-b border-white/[0.055] bg-canvas/70 px-4 backdrop-blur-2xl md:px-6 lg:px-8">
+    <header className="print:hidden sticky top-0 z-30 flex h-[68px] items-center border-b border-white/[0.055] bg-canvas/10 px-4 backdrop-blur-2xl md:px-6 lg:px-8">
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <AegisBrand compact className="lg:hidden" />
 
