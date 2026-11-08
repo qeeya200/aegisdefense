@@ -25,42 +25,14 @@ const dashboard = {
     badge: "3 stages",
     begin: "Start with a project brief",
   },
-  council: {
-    methodology: {
-      name: "Research Judge",
-      short: "Rigor",
-      role: "Research design",
-      description: "Checks whether the study is sound and claims match the evidence.",
-      specialty: "Rigor",
-    },
-    innovation: {
-      name: "Innovation Judge",
-      short: "Novelty",
-      role: "Innovation",
-      description: "Compares your idea with existing work to see what is genuinely new.",
-      specialty: "Novelty",
-    },
-    engineering: {
-      name: "Engineering Judge",
-      short: "Build",
-      role: "Engineering",
-      description: "Looks at tech choices, build cost, scale, and failure points.",
-      specialty: "Feasibility",
-    },
-    security: {
-      name: "Security Judge",
-      short: "Safety",
-      role: "Security",
-      description: "Checks data risk, misuse risk, and compliance.",
-      specialty: "Risk",
-    },
-    business: {
-      name: "Business Judge",
-      short: "Market",
-      role: "Viability",
-      description: "Checks demand, differentiation, and the path to launch.",
-      specialty: "Market",
-    },
+  demo: {
+    defender: "Applicant",
+    q1: "Thirty samples with no baseline — why should this conclusion hold?",
+    a1: "We added a random baseline; scripts and raw scores are public and rerunnable.",
+    q2: "Who pays for this, and why switch from their current tool this quarter?",
+    a2: "Graduate students who rehearse often; one session replaces two hours of dry runs.",
+    q3: "Who can read uploaded material, and can abnormal access be audited?",
+    a3: "Encrypted storage, tenant isolation, per-request checks, and a full access log.",
   },
   dimensions: {
     title: "Scoring dimensions",
@@ -93,11 +65,6 @@ const dashboard = {
     ethics: "Ethics",
     market: "Market",
     defensibility: "Defensibility",
-  },
-  radar: {
-    threatSurface: "Threat surface",
-    sector: "Scope",
-    councilSync: "Panel sync",
   },
   dossier: {
     active: "Active session",

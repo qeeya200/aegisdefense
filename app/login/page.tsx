@@ -14,7 +14,6 @@ export default function LoginPage() {
   return (
     <>
       <PageHeader
-        eyebrowKey="account.signIn"
         titleKey="auth.title"
         descriptionKey="auth.pageDescription"
       />

@@ -25,42 +25,14 @@ const dashboard = {
     badge: "3 个阶段",
     begin: "上传项目材料开始",
   },
-  council: {
-    methodology: {
-      name: "研究方法评委",
-      short: "研究",
-      role: "研究设计",
-      description: "检查研究设计是否合理，结论和证据是否对得上。",
-      specialty: "严谨与有效",
-    },
-    innovation: {
-      name: "创新评委",
-      short: "创新",
-      role: "创新性",
-      description: "对照已有成果，判断创新点是真突破还是小修小补。",
-      specialty: "创新价值",
-    },
-    engineering: {
-      name: "工程评委",
-      short: "工程",
-      role: "工程落地",
-      description: "看技术选型、开发成本、扩展能力和潜在故障。",
-      specialty: "可行与扩展",
-    },
-    security: {
-      name: "安全评委",
-      short: "安全",
-      role: "安全可信",
-      description: "排查数据风险、滥用风险和合规问题。",
-      specialty: "风险与合规",
-    },
-    business: {
-      name: "商业评委",
-      short: "商业",
-      role: "商业可行",
-      description: "判断市场需求、差异化优势和落地路径。",
-      specialty: "市场与落地",
-    },
+  demo: {
+    defender: "答辩人",
+    q1: "30 份样本、没有基线对照，这条结论凭什么站得住？",
+    a1: "我们补了随机基线，实验脚本和原始评分公开，可一键复跑。",
+    q2: "谁会为它付费？本季度换掉现有工具的理由是什么？",
+    a2: "目标用户是高频答辩的研究生，一次模拟可替代两小时彩排。",
+    q3: "材料上传后谁有权限读取？异常访问能审计到吗？",
+    a3: "材料加密落库、租户隔离、逐次权限校验，访问全部写入审计日志。",
   },
   dimensions: {
     title: "评分维度",
@@ -93,11 +65,6 @@ const dashboard = {
     ethics: "伦理性",
     market: "市场价值",
     defensibility: "可辩护性",
-  },
-  radar: {
-    threatSurface: "攻击面",
-    sector: "评估范围",
-    councilSync: "评审团同步",
   },
   dossier: {
     active: "进行中",

@@ -13,7 +13,7 @@ export function Sidebar() {
   const { dictionary, t } = useLanguage();
 
   return (
-    <aside className="print:hidden fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-line/40 bg-canvas/85 backdrop-blur-xl lg:flex">
+    <aside className="print:hidden fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-white/[0.055] bg-canvas/10 backdrop-blur-2xl lg:flex">
       <div className="flex h-[86px] items-center px-6">
         <AegisBrand />
       </div>
