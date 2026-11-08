@@ -106,7 +106,7 @@ export async function POST(request: Request) {
     return jsonError(
       503,
       "AI_MAINTENANCE",
-      "系统 AI 服务维护中，暂无法生成评审报告 (AI Service is undergoing maintenance)",
+      "AI service is undergoing maintenance. Report generation is temporarily unavailable.",
     );
   }
 

@@ -64,8 +64,10 @@ const account = {
       tooManyAttempts:
         "Too many incorrect attempts. Request a new verification code.",
       codeInvalid: "That verification code is incorrect.",
-      smsDisabled: "短信服务暂不可用，请联系管理员 (SMS Service unavailable)",
-      accountDisabled: "您的账号已被禁用，请联系管理员 (Account has been disabled)",
+      smsDisabled:
+        "The SMS service is temporarily unavailable. Please contact the administrator.",
+      accountDisabled:
+        "Your account has been disabled. Please contact the administrator.",
     },
   },
   library: {

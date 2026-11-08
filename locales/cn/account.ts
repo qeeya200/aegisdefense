@@ -60,8 +60,8 @@ const account = {
       codeExpired: "验证码已过期，请重新获取。",
       tooManyAttempts: "尝试次数过多，请重新获取验证码。",
       codeInvalid: "验证码不正确。",
-      smsDisabled: "短信服务暂不可用，请联系管理员 (SMS Service unavailable)",
-      accountDisabled: "您的账号已被禁用，请联系管理员 (Account has been disabled)",
+      smsDisabled: "短信服务暂不可用，请联系管理员",
+      accountDisabled: "您的账号已被禁用，请联系管理员",
     },
   },
   library: {

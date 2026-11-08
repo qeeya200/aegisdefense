@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     if (isUserDisabledByPhone(phone)) {
       return errorResponse(
         "ACCOUNT_DISABLED",
-        "您的账号已被禁用，请联系管理员 (Account has been disabled)",
+        "Your account has been disabled. Please contact the administrator.",
         403,
       );
     }

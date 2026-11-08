@@ -192,7 +192,7 @@ export async function POST(request: Request) {
     return jsonError(
       503,
       "AI_MAINTENANCE",
-      "系统 AI 服务维护中，暂无法发起答辩 (AI Service is undergoing maintenance)",
+      "AI service is undergoing maintenance. Defense sessions are temporarily unavailable.",
     );
   }
 

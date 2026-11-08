@@ -15,7 +15,7 @@ const studio = {
     guestBanner:
       "Visitor mode · {remaining}/{limit} turns left. Sign in for cloud history, file management, and report export.",
     aiMaintenance:
-      "系统 AI 服务维护中，暂无法发起答辩 (AI Service is undergoing maintenance)",
+      "AI service is undergoing maintenance. Defense sessions cannot start right now.",
     leaveGuard: {
       title: "Defense in progress",
       body: "Leaving now stops the current examination; answers already generated stay saved locally. Leave anyway?",

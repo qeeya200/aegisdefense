@@ -50,7 +50,7 @@ export async function POST(request: Request) {
         {
           error: {
             code: "SMS_DISABLED",
-            message: "短信服务暂不可用，请联系管理员 (SMS Service unavailable)",
+            message: "The SMS service is temporarily unavailable. Please contact the administrator.",
             ...(result.debugCode ? { debugCode: result.debugCode } : {}),
           },
         },
@@ -72,12 +72,6 @@ export async function POST(request: Request) {
         502,
       );
     }
-
-    return errorResponse(
-      "SMS_DISABLED",
-      "短信服务暂不可用，请联系管理员 (SMS Service unavailable)",
-      503,
-    );
   }
 
   try {
