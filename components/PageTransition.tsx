@@ -111,7 +111,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-40 h-[2px] overflow-hidden"
+        className="pointer-events-none fixed left-0 top-0 z-50 h-[2px] w-full overflow-hidden bg-[#e2e8f0]/70 dark:bg-white/[0.06]"
       >
         <div
           className={cn(
