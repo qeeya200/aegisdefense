@@ -29,7 +29,7 @@ const account = {
     },
   },
   auth: {
-    title: "登录神盾",
+    title: "登录衡鉴",
     pageDescription: "登录后可跨设备同步答辩记录、管理文件与报告，并随时导出评审结论。",
     subtitle: "输入手机号并获取验证码即可登录。",
     guestTitle: "访客模式",

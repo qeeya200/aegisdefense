@@ -44,7 +44,7 @@ export class SmsError extends Error {
 }
 
 function codeSecret(): string {
-  return process.env.AEGIS_SMS_SECRET?.trim() || "aegis-defense-local-sms";
+  return process.env.VETRUM_SMS_SECRET?.trim() || "vetrum-defense-local-sms";
 }
 
 function hashCode(phone: string, code: string): string {
@@ -257,7 +257,7 @@ export async function sendLoginCode(
     console.info(`[sms] maintenance verification code for ${phone}: ${code}`);
     const canReveal =
       process.env.NODE_ENV !== "production" ||
-      process.env.AEGIS_SMS_DEBUG === "1";
+      process.env.VETRUM_SMS_DEBUG === "1";
     if (canReveal) debugCode = code;
   } else {
     if (!isSmsConfigured(settings)) {

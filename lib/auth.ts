@@ -12,8 +12,8 @@ import type { OnlineStatus } from "@/types";
  * so a leaked database cannot be replayed as a valid browser session.
  */
 
-export const SESSION_COOKIE = "aegis_session";
-export const GUEST_COOKIE = "aegis_guest_turns";
+export const SESSION_COOKIE = "vetrum_session";
+export const GUEST_COOKIE = "vetrum_guest_turns";
 export const GUEST_TURN_LIMIT = 5;
 
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -113,7 +113,7 @@ function hashToken(token: string): string {
 }
 
 function isAdminPhone(phone: string): boolean {
-  const configured = process.env.AEGIS_ADMIN_PHONES?.split(",") ?? [];
+  const configured = process.env.VETRUM_ADMIN_PHONES?.split(",") ?? [];
   return configured.some((entry) => normalizePhone(entry) === phone);
 }
 
@@ -257,7 +257,7 @@ export function touchUserLogin(userId: string): void {
 
 /**
  * Finds or creates the user behind a verified phone number. The first account
- * and any number listed in `AEGIS_ADMIN_PHONES` become administrators.
+ * and any number listed in `VETRUM_ADMIN_PHONES` become administrators.
  */
 export function ensureUser(phone: string): AuthUser {
   const db = getDb();

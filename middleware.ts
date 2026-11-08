@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const SESSION_COOKIE = "aegis_session";
+const SESSION_COOKIE = "vetrum_session";
 
 /**
  * Fast edge gate for private pages. It only checks whether a session cookie is

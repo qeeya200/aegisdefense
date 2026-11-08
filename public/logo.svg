@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <linearGradient id="aegis-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="vetrum-grad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#38BDF8" />
       <stop offset="100%" stop-color="#1D4ED8" />
     </linearGradient>
   </defs>
   <!-- 极简外盾 Frame -->
-  <path d="M256 44C160 44 96 80 96 80V240C96 352 256 468 256 468C256 468 416 352 416 240V80C416 80 352 44 256 44Z" stroke="url(#aegis-grad)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M256 44C160 44 96 80 96 80V240C96 352 256 468 256 468C256 468 416 352 416 240V80C416 80 352 44 256 44Z" stroke="url(#vetrum-grad)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
   <!-- 核心多智能体节点几何体 Agent Network Geometry -->
-  <path d="M256 140L330 182V268L256 310L182 268V182L256 140Z" stroke="url(#aegis-grad)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M256 140V310M182 182L330 268M182 268L330 182" stroke="url(#aegis-grad)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.8" />
+  <path d="M256 140L330 182V268L256 310L182 268V182L256 140Z" stroke="url(#vetrum-grad)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M256 140V310M182 182L330 268M182 268L330 182" stroke="url(#vetrum-grad)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.8" />
   <!-- 中心核心点 Core Node -->
-  <circle cx="256" cy="225" r="16" fill="url(#aegis-grad)" />
+  <circle cx="256" cy="225" r="16" fill="url(#vetrum-grad)" />
   <!-- 顶点 Nodes -->
   <circle cx="256" cy="140" r="8" fill="#38BDF8" />
   <circle cx="330" cy="182" r="8" fill="#38BDF8" />

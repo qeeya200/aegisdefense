@@ -9,7 +9,7 @@ import type {
 } from "@/types";
 import { archiveDefenseReport } from "@/lib/history";
 
-const STORAGE_KEY = "aegis:last-analysis";
+const STORAGE_KEY = "vetrum:last-analysis";
 
 const MAX_STORED_IMAGES_PER_MESSAGE = 4;
 const MAX_STORED_IMAGE_CHARS = 600_000;

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { AegisBrand } from "@/components/ui/AegisBrand";
+import { VetrumBrand } from "@/components/ui/VetrumBrand";
 import { NAV_ITEMS } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +15,7 @@ export function Sidebar() {
   return (
     <aside className="print:hidden fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-white/[0.055] bg-canvas/10 backdrop-blur-2xl lg:flex">
       <div className="flex h-[86px] items-center px-6">
-        <AegisBrand />
+        <VetrumBrand />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">
@@ -96,7 +96,7 @@ export function Sidebar() {
 
       <div className="border-t border-line/40 px-5 py-4">
         <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-slate-500">
-          <span>{t("common.aegisCore")}</span>
+          <span>{t("common.vetrumCore")}</span>
         </div>
       </div>
     </aside>

@@ -1,4 +1,4 @@
-# AegisDefense（神盾）技术文档
+# Vetrum（衡鉴）技术文档
 
 **版本** 1.0　|　**代码基线** `ef75d33`　|　**文档日期** 2026-10-29　|　**适用对象** 研发、测试、部署与验收人员
 
@@ -17,7 +17,7 @@
 
 ## 1.1 系统总览
 
-AegisDefense（神盾）采用「浏览器交互层 + Next.js 服务端代理层 + OpenAI 兼容模型层」的三层架构。前端负责档案编排、答辩交互与报告呈现；服务端仅承担校验、提示词组装、模型调用与流式转发；模型层可由任意兼容服务替换。
+Vetrum（衡鉴）采用「浏览器交互层 + Next.js 服务端代理层 + OpenAI 兼容模型层」的三层架构。前端负责档案编排、答辩交互与报告呈现；服务端仅承担校验、提示词组装、模型调用与流式转发；模型层可由任意兼容服务替换。
 
 | 层级 | 组成 | 职责 | 信任级别 |
 | --- | --- | --- | --- |
@@ -96,10 +96,10 @@ public/              logo.svg、HarmonyOS Sans 字体
 
 | 状态类型 | 载体 | 生命周期 |
 | --- | --- | --- |
-| 主题 | `ThemeProvider` + `localStorage`（`aegis:theme`） | 跨会话 |
-| 语言 | `LanguageProvider` + `localStorage`（`aegis:lang`） | 跨会话 |
-| 档案快照 | `localStorage`（`aegis:active-project`） | 跨会话持久 |
-| 报告结果 | `localStorage`（`aegis:last-analysis`） | 跨会话持久 |
+| 主题 | `ThemeProvider` + `localStorage`（`vetrum:theme`） | 跨会话 |
+| 语言 | `LanguageProvider` + `localStorage`（`vetrum:lang`） | 跨会话 |
+| 档案快照 | `localStorage`（`vetrum:active-project`） | 跨会话持久 |
+| 报告结果 | `localStorage`（`vetrum:last-analysis`） | 跨会话持久 |
 | 答辩对话 | `DefenseRoom` 组件内 `useState` | 页面生命周期 |
 | 流式文本 | `consumeDefenseStream` 回调驱动 | 单次请求 |
 
@@ -326,7 +326,7 @@ Latin = /[A-Za-z]/g
 
 ## 3.1 复现性声明
 
-> 本文件对 AegisDefense（神盾）的工程复现性作出如下声明：在满足第 3.2 节环境前置、并按第 3.5 节步骤执行的前提下，任意具备 Node.js 运行环境的机器均可构建出与本基线功能一致的产物。代码、依赖版本、路由结构、主题令牌、双语文案与接口契约均可逐项比对；模型生成的正文措辞与分数会因服务商与采样差异而不同，但报告结构、评分维度、结论阈值与归一化规则保持稳定。
+> 本文件对 Vetrum（衡鉴）的工程复现性作出如下声明：在满足第 3.2 节环境前置、并按第 3.5 节步骤执行的前提下，任意具备 Node.js 运行环境的机器均可构建出与本基线功能一致的产物。代码、依赖版本、路由结构、主题令牌、双语文案与接口契约均可逐项比对；模型生成的正文措辞与分数会因服务商与采样差异而不同，但报告结构、评分维度、结论阈值与归一化规则保持稳定。
 
 ## 3.2 环境前置
 

@@ -1,8 +1,8 @@
-# AegisDefense 神盾
+# Vetrum 衡鉴
 
-![AegisDefense 神盾](./public/logo.svg)
+![Vetrum 衡鉴](./public/logo.svg)
 
-AegisDefense（神盾）是一个面向**学术答辩与创业路演**的多智能体防御评审平台。导入一份项目档案后，系统会组织多位风格迥异的 AI 评委进行交叉质询，并在答辩结束后输出可量化、可修复的评审报告。
+Vetrum（衡鉴）是一个面向**学术答辩与创业路演**的多智能体防御评审平台。导入一份项目档案后，系统会组织多位风格迥异的 AI 评委进行交叉质询，并在答辩结束后输出可量化、可修复的评审报告。
 
 界面采用高对比、低噪声的赛博科技风格：自定义 SVG 盾形标识、HarmonyOS Sans 字体、青蓝主色，以及完整的浅色 / 深色双主题与中英双语切换。
 
@@ -12,8 +12,8 @@ AegisDefense（神盾）是一个面向**学术答辩与创业路演**的多智�
 
 | 项目 | 说明 |
 | --- | --- |
-| 产品名称 | AegisDefense 神盾 |
-| 包名 / 版本 | `aegis-defense-studio` / `0.1.0` |
+| 产品名称 | Vetrum 衡鉴 |
+| 包名 / 版本 | `vetrum` / `0.1.0` |
 | 形态 | 纯前端交互 + Next.js 服务端模型代理，可私有化部署 |
 | 主题 | 深色 / 浅色双主题，偏好持久化 |
 | 语言 | 简体中文 / English，严格单语显示 |
@@ -152,7 +152,7 @@ pnpm start       # npm 用户：npm run start
 
 ### 2.3 复现性声明（正式）
 
-> **AegisDefense 神盾 · 复现性与生产就绪声明**
+> **Vetrum 衡鉴 · 复现性与生产就绪声明**
 >
 > 本项目的界面层在定稿前完成了系统性的 UI 硬化与回归验证，覆盖浅色 / 深色双主题、中文 / 英文双语、桌面与移动端响应式布局，以及全部四个核心页面与报告生成弹窗。验证结果显示：**在项目定义的范围内不存在已知的界面缺陷（zero known UI defects）**，界面可视为已完成硬化并具备生产就绪条件。
 >
@@ -210,9 +210,9 @@ pnpm start       # npm 用户：npm run start
 ## 4. 设计规范
 
 - **色彩**：青蓝（cyan-400 / cyan-500）为主色，深色主题使用发光叠加，浅色主题使用深青蓝实色以保证对比度。
-- **主题机制**：`data-theme="dark|light"` 挂载于 `<html>`，配色通过 CSS 变量与 Tailwind 令牌映射；`localStorage` 键为 `aegis:theme`。
+- **主题机制**：`data-theme="dark|light"` 挂载于 `<html>`，配色通过 CSS 变量与 Tailwind 令牌映射；`localStorage` 键为 `vetrum:theme`。
 - **字体**：全局 HarmonyOS Sans；等宽小标签（编号、时间戳）保留 JetBrains Mono 作为设计点缀。
-- **语言**：`localStorage` 键为 `aegis:lang`（`cn` / `en`），字典位于 `locales/`，组件通过 `t()` 与 `<T />` 读取。
+- **语言**：`localStorage` 键为 `vetrum:lang`（`cn` / `en`），字典位于 `locales/`，组件通过 `t()` 与 `<T />` 读取。
 - **标识**：`logo.svg` 为纯渐变图形，无固定底色，浅色与深色背景均可直接使用。
 
 ---
@@ -314,9 +314,9 @@ pnpm start       # npm 用户：npm run start
 
 ## 9. 本地数据与隐私
 
-- 档案快照存于 `localStorage`（键 `aegis:active-project`），正文截断至 180,000 字符、最多 24 个分块，以适配浏览器配额。
-- 报告存于 `localStorage`（键 `aegis:last-analysis`），刷新页面或重开浏览器后仍可查看，可通过页面操作清除。
-- 主题与语言偏好存于 `localStorage`（`aegis:theme`、`aegis:lang`）。
+- 档案快照存于 `localStorage`（键 `vetrum:active-project`），正文截断至 180,000 字符、最多 24 个分块，以适配浏览器配额。
+- 报告存于 `localStorage`（键 `vetrum:last-analysis`），刷新页面或重开浏览器后仍可查看，可通过页面操作清除。
+- 主题与语言偏好存于 `localStorage`（`vetrum:theme`、`vetrum:lang`）。
 - 服务端不落库、不写文件；模型密钥不进入客户端包，也不会在响应中回显。
 - 生产环境建议通过 HTTPS 反向代理访问，避免密钥与内容在传输链路上暴露。
 

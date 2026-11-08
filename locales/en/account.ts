@@ -29,7 +29,7 @@ const account = {
     },
   },
   auth: {
-    title: "Sign in to AegisDefense",
+    title: "Sign in to Vetrum",
     pageDescription:
       "Sync defense records across devices, manage your files and reports, and export verdicts at any time.",
     subtitle:

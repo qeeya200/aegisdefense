@@ -68,11 +68,11 @@ export function UserAvatar({
   const phone = user?.phone ?? null;
   const avatar = user?.avatar ?? null;
   const status = user?.status;
-  const seed = user?.id || phone || nickname || "aegis";
+  const seed = user?.id || phone || nickname || "vetrum";
   const initial = avatarInitial(nickname, phone);
   const gradient = presetGradient(avatar) ?? fallbackGradient(seed);
   const displayName =
-    nickname?.trim() || (phone ? `+86 ${phone}` : "AegisDefense");
+    nickname?.trim() || (phone ? `+86 ${phone}` : "Vetrum");
   const statusLabel = status ? t(STATUS_LABEL_KEYS[status]) : null;
 
   return (

@@ -5,12 +5,12 @@ import Image from "next/image";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { cn } from "@/lib/utils";
 
-interface AegisBrandProps {
+interface VetrumBrandProps {
   compact?: boolean;
   className?: string;
 }
 
-export function AegisBrand({ compact = false, className }: AegisBrandProps) {
+export function VetrumBrand({ compact = false, className }: VetrumBrandProps) {
   const { language, t } = useLanguage();
 
   return (
@@ -21,7 +21,7 @@ export function AegisBrand({ compact = false, className }: AegisBrandProps) {
     >
       <Image
         src="/logo.svg"
-        alt="AegisDefense Logo"
+        alt="Vetrum Logo"
         width={32}
         height={32}
         priority

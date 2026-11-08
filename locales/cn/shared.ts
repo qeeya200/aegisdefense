@@ -1,14 +1,14 @@
 const shared = {
   common: {
-    brandHome: "神盾（AegisDefense）首页",
-    brandName: "神盾",
-    brandTagline: "对抗式答辩评估",
-    docTitle: "神盾",
-    docBrand: "神盾",
+    brandHome: "衡鉴（Vetrum）首页",
+    brandName: "衡鉴",
+    brandTagline: "权衡打分，审辨论证",
+    docTitle: "衡鉴",
+    docBrand: "衡鉴",
     systemModules: "功能模块",
     neuralUplink: "智能链路",
     allSystemsNominal: "系统运行正常",
-    aegisCore: "神盾内核",
+    vetrumCore: "衡鉴内核",
     switchToChinese: "切换为简体中文",
     switchToEnglish: "切换为英文",
     switchToLight: "切换浅色模式",
@@ -47,7 +47,7 @@ const shared = {
     upload: {
       title: "上传材料，马上开始",
       description:
-        "上传 PDF、Markdown 或文本材料，神盾会自动整理重点，AI 评委据此开始提问。",
+        "上传 PDF、Markdown 或文本材料，衡鉴会自动整理重点，AI 评委据此开始提问。",
       parser: "文件解析完成",
     },
     studio: {

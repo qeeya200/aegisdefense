@@ -164,7 +164,7 @@ export function LoginForm() {
         const detail = await readErrorDetail(response);
         if (detail.retryAfter > 0) setCountdown(detail.retryAfter);
         if (detail.debugCode) {
-          console.info("[aegis] SMS verification code:", detail.debugCode);
+          console.info("[vetrum] SMS verification code:", detail.debugCode);
         }
         showToast(
           resolveAuthError(detail, "auth.errors.sendFailed"),
@@ -190,7 +190,7 @@ export function LoginForm() {
 
       setCountdown(cooldown);
       if (debug) {
-        console.info("[aegis] SMS verification code:", debug);
+        console.info("[vetrum] SMS verification code:", debug);
       }
     } catch {
       showToast(t("auth.errors.sendFailed"), "error");

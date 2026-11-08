@@ -6,7 +6,7 @@ import { Languages, Moon, Sun } from "lucide-react";
 import { AccountMenu } from "@/components/auth/AccountMenu";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
-import { AegisBrand } from "@/components/ui/AegisBrand";
+import { VetrumBrand } from "@/components/ui/VetrumBrand";
 import { NAV_ITEMS, navItemForPath } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ export function Navbar() {
   return (
     <header className="print:hidden sticky top-0 z-30 flex h-[68px] items-center border-b border-white/[0.055] bg-canvas/10 px-4 backdrop-blur-2xl md:px-6 lg:px-8">
       <div className="flex min-w-0 flex-1 items-center gap-4">
-        <AegisBrand compact className="lg:hidden" />
+        <VetrumBrand compact className="lg:hidden" />
 
         <div className="hidden items-center gap-2.5 font-mono text-[9px] uppercase tracking-[0.2em] lg:flex">
           <span className="h-1 w-1 rounded-full bg-cyan-400/60" />

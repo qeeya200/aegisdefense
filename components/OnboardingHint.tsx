@@ -6,7 +6,7 @@ import { Sparkles } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/Button";
 
-const ONBOARDING_KEY = "aegis_first_visit_completed";
+const ONBOARDING_KEY = "vetrum_first_visit_completed";
 const HIGHLIGHT_CLASS = "onboarding-highlight";
 const TOOLTIP_WIDTH = 300;
 

@@ -1,14 +1,14 @@
 const shared = {
   common: {
-    brandHome: "AegisDefense home",
-    brandName: "AegisDefense",
-    brandTagline: "Adversarial defense review",
-    docTitle: "AegisDefense",
-    docBrand: "AegisDefense",
+    brandHome: "Vetrum home",
+    brandName: "Vetrum",
+    brandTagline: "Balance Score Critical Argument",
+    docTitle: "Vetrum",
+    docBrand: "Vetrum",
     systemModules: "Modules",
     neuralUplink: "Neural uplink",
     allSystemsNominal: "All systems operational",
-    aegisCore: "AegisDefense core",
+    vetrumCore: "Vetrum core",
     switchToChinese: "Switch to Simplified Chinese",
     switchToEnglish: "Switch to English",
     switchToLight: "Switch to light mode",
@@ -47,7 +47,7 @@ const shared = {
     upload: {
       title: "Upload your project. Start right away",
       description:
-        "Drop in a PDF, Markdown, or text file. AegisDefense pulls out the key points, then the AI judges start asking.",
+        "Drop in a PDF, Markdown, or text file. Vetrum pulls out the key points, then the AI judges start asking.",
       parser: "File parsed",
     },
     studio: {

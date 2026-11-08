@@ -17,11 +17,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "AegisDefense",
-    template: "%s · AegisDefense",
+    default: "Vetrum",
+    template: "%s · Vetrum",
   },
   description:
-    "AegisDefense is a defense review platform for academic projects and startup pitches. Ingest a dossier, face three agent judges, and pressure-test every claim before the real presentation.",
+    "Vetrum is a defense review platform for academic projects and startup pitches. Ingest a dossier, face three agent judges, and pressure-test every claim before the real presentation.",
   keywords: [
     "academic defense",
     "multi-agent",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     "RAG",
     "thesis review",
     "startup pitch",
-    "AegisDefense",
+    "Vetrum",
   ],
   icons: {
     icon: [{ url: "/logo.svg", type: "image/svg+xml" }],
@@ -46,7 +46,7 @@ export const viewport: Viewport = {
   colorScheme: "dark light",
 };
 
-const PREFERENCE_BOOTSTRAP = `(function(){try{var t=localStorage.getItem("aegis:theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}document.documentElement.setAttribute("data-theme",t);var l=localStorage.getItem("aegis:lang");if(l==="cn"||l==="en"){document.documentElement.lang=l==="cn"?"zh-CN":"en";document.documentElement.setAttribute("data-lang",l);}}catch(e){}})();`;
+const PREFERENCE_BOOTSTRAP = `(function(){try{var t=localStorage.getItem("vetrum:theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}document.documentElement.setAttribute("data-theme",t);var l=localStorage.getItem("vetrum:lang");if(l==="cn"||l==="en"){document.documentElement.lang=l==="cn"?"zh-CN":"en";document.documentElement.setAttribute("data-lang",l);}}catch(e){}})();`;
 
 export default function RootLayout({
   children,

@@ -42,7 +42,7 @@ export async function POST(request: Request) {
       figures,
     });
   } catch (error) {
-    console.error("[aegis:pdf-parser]", error);
+    console.error("[vetrum:pdf-parser]", error);
     return Response.json(
       {
         error:

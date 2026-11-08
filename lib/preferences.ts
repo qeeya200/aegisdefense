@@ -2,8 +2,8 @@ import type { Language } from "@/lib/i18n";
 
 export type Theme = "dark" | "light";
 
-export const THEME_STORAGE_KEY = "aegis:theme";
-export const LANGUAGE_STORAGE_KEY = "aegis:lang";
+export const THEME_STORAGE_KEY = "vetrum:theme";
+export const LANGUAGE_STORAGE_KEY = "vetrum:lang";
 
 export function isTheme(value: unknown): value is Theme {
   return value === "dark" || value === "light";

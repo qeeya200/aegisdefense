@@ -1,7 +1,7 @@
 import type { DefenseProject } from "@/types";
 
-const PROJECT_KEY = "aegis:active-project";
-const CLOUD_FILE_KEY = "aegis:cloud-file-id";
+const PROJECT_KEY = "vetrum:active-project";
+const CLOUD_FILE_KEY = "vetrum:cloud-file-id";
 
 /**
  * Session handoff between ingestion and the defense room. The document body is

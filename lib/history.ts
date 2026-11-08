@@ -8,11 +8,11 @@ import type { StoredDefenseReport } from "@/lib/report-session";
  * into `localStorage` under a single key, capped at a small number of entries.
  */
 
-export const HISTORY_STORAGE_KEY = "aegis_defense_history";
-export const HISTORY_CHANGED_EVENT = "aegis:history-changed";
-export const HISTORY_REPORT_LOADED_EVENT = "aegis:report-loaded";
+export const HISTORY_STORAGE_KEY = "vetrum_defense_history";
+export const HISTORY_CHANGED_EVENT = "vetrum:history-changed";
+export const HISTORY_REPORT_LOADED_EVENT = "vetrum:report-loaded";
 
-const ACTIVE_REPORT_KEY = "aegis:last-analysis";
+const ACTIVE_REPORT_KEY = "vetrum:last-analysis";
 const MAX_RECORDS = 30;
 
 export interface HistoryRecord {
@@ -72,7 +72,7 @@ function createId(): string {
     return crypto.randomUUID();
   }
 
-  return `aegis-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return `vetrum-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
 function writeHistory(records: HistoryRecord[]): void {
@@ -122,7 +122,7 @@ export function archiveDefenseReport(
   const title =
     stored.project.title.trim() ||
     stored.report.headline.trim() ||
-    "AegisDefense";
+    "Vetrum";
   const existingIndex = records.findIndex(
     (record) =>
       record.payload.report.generatedAt === stored.report.generatedAt,

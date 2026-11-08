@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 export const metadata: Metadata = {
   title: "Sign in",
   description:
-    "Passwordless mainland-China mobile sign-in for AegisDefense cloud history, report export, and account management.",
+    "Passwordless mainland-China mobile sign-in for Vetrum cloud history, report export, and account management.",
 };
 
 export const dynamic = "force-dynamic";

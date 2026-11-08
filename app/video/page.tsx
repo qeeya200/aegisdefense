@@ -6,7 +6,7 @@ const VIDEO_URL =
 
 export const metadata: Metadata = {
   title: "介绍视频",
-  description: "AegisDefense 介绍视频",
+  description: "Vetrum 介绍视频",
 };
 
 export default function VideoPage() {

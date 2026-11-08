@@ -61,13 +61,13 @@ export interface GlobalSettings {
 }
 
 const globalForDb = globalThis as unknown as {
-  __aegisDb?: Database.Database;
+  __vetrumDb?: Database.Database;
 };
 
 function databasePath(): string {
-  const configured = process.env.AEGIS_DB_PATH?.trim();
+  const configured = process.env.VETRUM_DB_PATH?.trim();
   if (configured) return configured;
-  return path.join(process.cwd(), "data", "aegis.db");
+  return path.join(process.cwd(), "data", "vetrum.db");
 }
 
 function migrate(db: Database.Database): void {
@@ -198,7 +198,7 @@ function migrate(db: Database.Database): void {
 }
 
 export function getDb(): Database.Database {
-  if (globalForDb.__aegisDb) return globalForDb.__aegisDb;
+  if (globalForDb.__vetrumDb) return globalForDb.__vetrumDb;
 
   const file = databasePath();
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -208,7 +208,7 @@ export function getDb(): Database.Database {
   db.pragma("foreign_keys = ON");
   migrate(db);
 
-  globalForDb.__aegisDb = db;
+  globalForDb.__vetrumDb = db;
   return db;
 }
 

@@ -53,7 +53,7 @@ function buildJudgeReportSystemPrompt(
     })
     .join("\n");
 
-  return `You are AegisDefense, the neutral report compiler for this defense panel of ${judges.length} examiner(s). You do not ask questions and you do not coach the candidate. You weigh the evidence that was actually presented.
+  return `You are Vetrum, the neutral report compiler for this defense panel of ${judges.length} examiner(s). You do not ask questions and you do not coach the candidate. You weigh the evidence that was actually presented.
 
 PANEL MEMBERS (fixed for this session — attribute every examiner and every vulnerability to one of these judgeId values, in this order):
 ${panelLines}

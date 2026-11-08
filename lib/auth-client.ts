@@ -7,7 +7,7 @@ import type { AccountUser, AuthState } from "@/types";
  * they ask `/api/auth/me` and listen for the local auth-change event.
  */
 
-export const AUTH_CHANGED_EVENT = "aegis:auth-changed";
+export const AUTH_CHANGED_EVENT = "vetrum:auth-changed";
 
 export interface AuthSnapshot {
   state: AuthState | null;

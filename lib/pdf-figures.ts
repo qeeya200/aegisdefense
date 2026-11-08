@@ -270,7 +270,7 @@ export async function extractPdfFigures(
           paintImageXObject,
         );
       } catch (error) {
-        console.warn(`[aegis:pdf-figures] page ${pageNumber} skipped`, error);
+        console.warn(`[vetrum:pdf-figures] page ${pageNumber} skipped`, error);
         continue;
       }
 

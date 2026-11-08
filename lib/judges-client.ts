@@ -2,11 +2,11 @@
 
 import type { JudgeProfile } from "@/types";
 
-const SELECTED_JUDGE_KEY = "aegis:selected-judge";
-const SELECTED_JUDGES_KEY = "aegis:selected-judges";
+const SELECTED_JUDGE_KEY = "vetrum:selected-judge";
+const SELECTED_JUDGES_KEY = "vetrum:selected-judges";
 
 /** Header action bridge: the page header opens the editor owned by JudgeHub. */
-export const JUDGE_CREATE_EVENT = "aegis:open-judge-editor";
+export const JUDGE_CREATE_EVENT = "vetrum:open-judge-editor";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
