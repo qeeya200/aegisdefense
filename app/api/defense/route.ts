@@ -45,15 +45,52 @@ function jsonError(status: number, code: string, message: string) {
   );
 }
 
-function toPublicError(error: unknown): { code: string; message: string } {
+/**
+ * Chinese copy for the errors a candidate can actually hit. The provider and
+ * validation messages originate deep in the server layer in English, so they
+ * are translated here before they reach the room.
+ */
+const CN_ERROR_COPY: Record<string, string> = {
+  UPSTREAM_ERROR: "模型连接中断，请检查模型配置后重试。",
+  PROVIDER_NOT_CONFIGURED:
+    "模型服务尚未配置：请在管理后台填写 AI API Key。",
+  NO_JUDGES: "请至少选择一位评委后再开始答辩。",
+  JUDGE_UNAVAILABLE: "该评委暂不可用，请重新选择。",
+  INVALID_JSON: "请求格式无效，请重试。",
+  INVALID_BODY: "请求格式无效，请重试。",
+  INVALID_PROJECT: "缺少项目档案，请重新导入材料后再开始答辩。",
+  INVALID_MESSAGES: "对话记录格式无效，请重试。",
+  INVALID_JUDGE: "评委参数无效，请重新选择评委。",
+  PAYLOAD_TOO_LARGE: "答辩内容超过 4 MB 上限，请精简材料后重试。",
+  AI_MAINTENANCE: "AI 服务正在维护，答辩暂时不可用。",
+};
+
+function toPublicError(
+  error: unknown,
+  language?: ContentLanguage,
+): { code: string; message: string } {
+  const cnMessage = (code: string) =>
+    language === "cn" ? CN_ERROR_COPY[code] : undefined;
+
   if (error instanceof DefenseError) {
-    return { code: error.code, message: error.message };
+    return {
+      code: error.code,
+      message: cnMessage(error.code) ?? error.message,
+    };
   }
+
   return {
     code: "UPSTREAM_ERROR",
     message:
+      cnMessage("UPSTREAM_ERROR") ??
       "The model uplink dropped the transmission. Check the provider configuration and retry.",
   };
+}
+
+function readBodyLanguage(value: unknown): ContentLanguage | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const language = (value as { language?: unknown }).language;
+  return language === "cn" || language === "en" ? language : undefined;
 }
 
 function buildRetrievalQuery(
@@ -243,7 +280,7 @@ export async function POST(request: Request) {
   try {
     payload = parseDefenseRequest(rawBody);
   } catch (error) {
-    const { code, message } = toPublicError(error);
+    const { code, message } = toPublicError(error, readBodyLanguage(rawBody));
     return jsonError(
       error instanceof DefenseError ? error.status : 400,
       code,
@@ -256,7 +293,9 @@ export async function POST(request: Request) {
     return jsonError(
       503,
       "AI_MAINTENANCE",
-      "AI service is undergoing maintenance. Defense sessions are temporarily unavailable.",
+      payload.language === "cn"
+        ? CN_ERROR_COPY.AI_MAINTENANCE
+        : "AI service is undergoing maintenance. Defense sessions are temporarily unavailable.",
     );
   }
 
@@ -289,7 +328,7 @@ export async function POST(request: Request) {
       );
     } catch (error) {
       request.signal.removeEventListener("abort", abortUpstream);
-      const { code, message } = toPublicError(error);
+      const { code, message } = toPublicError(error, payload.language);
       return jsonError(
         error instanceof DefenseError ? error.status : 500,
         code,
@@ -328,7 +367,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     request.signal.removeEventListener("abort", abortUpstream);
-    const { code, message } = toPublicError(error);
+    const { code, message } = toPublicError(error, payload.language);
     if (!(error instanceof DefenseError)) {
       console.error("[defense] orchestration failed", error);
     }
@@ -509,7 +548,7 @@ export async function POST(request: Request) {
       } catch (error) {
         if (!abortController.signal.aborted) {
           console.error("[defense] stream failed", error);
-          const { code, message } = toPublicError(error);
+          const { code, message } = toPublicError(error, payload.language);
           send("error", { code, message });
         }
       } finally {

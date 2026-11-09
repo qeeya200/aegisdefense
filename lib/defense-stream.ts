@@ -78,7 +78,10 @@ function readDeepInquiry(value: unknown): DefenseDeepInquiry | null {
   };
 }
 
-function parseBlock(raw: string): DefenseStreamEvent | null {
+function parseBlock(
+  raw: string,
+  language?: "cn" | "en",
+): DefenseStreamEvent | null {
   let eventName = "message";
   const dataLines: string[] = [];
 
@@ -157,7 +160,9 @@ function parseBlock(raw: string): DefenseStreamEvent | null {
         message:
           typeof payload.message === "string"
             ? payload.message
-            : "The model uplink dropped the transmission.",
+            : language === "cn"
+              ? "模型连接中断，请重试。"
+              : "The model uplink dropped the transmission.",
       };
     }
     default:
@@ -167,6 +172,7 @@ function parseBlock(raw: string): DefenseStreamEvent | null {
 
 async function readHttpError(
   response: Response,
+  language?: "cn" | "en",
 ): Promise<{ code: string; message: string }> {
   try {
     const data: unknown = await response.json();
@@ -178,7 +184,9 @@ async function readHttpError(
       const message =
         typeof data.error.message === "string"
           ? data.error.message
-          : `Defense uplink rejected the request (HTTP ${response.status}).`;
+          : language === "cn"
+            ? `答辩请求失败（HTTP ${response.status}），请重试。`
+            : `Defense uplink rejected the request (HTTP ${response.status}).`;
       return { code, message };
     }
   } catch {
@@ -187,7 +195,10 @@ async function readHttpError(
 
   return {
     code: "HTTP_ERROR",
-    message: `Defense uplink rejected the request (HTTP ${response.status}).`,
+    message:
+      language === "cn"
+        ? `答辩请求失败（HTTP ${response.status}），请重试。`
+        : `Defense uplink rejected the request (HTTP ${response.status}).`,
   };
 }
 
@@ -199,16 +210,19 @@ async function readHttpError(
 export async function consumeDefenseStream(
   response: Response,
   onEvent: (event: DefenseStreamEvent) => void,
+  language?: "cn" | "en",
 ): Promise<void> {
   if (!response.ok) {
-    const { code, message } = await readHttpError(response);
+    const { code, message } = await readHttpError(response, language);
     throw new DefenseStreamError(code, message);
   }
 
   if (!response.body) {
     throw new DefenseStreamError(
       "NO_STREAM",
-      "This browser cannot read the defense stream.",
+      language === "cn"
+        ? "当前浏览器无法读取答辩数据流。"
+        : "This browser cannot read the defense stream.",
     );
   }
 
@@ -230,7 +244,7 @@ export async function consumeDefenseStream(
       while (boundary !== -1) {
         const block = buffer.slice(0, boundary);
         buffer = buffer.slice(boundary + 2);
-        const event = parseBlock(block);
+        const event = parseBlock(block, language);
         if (event) onEvent(event);
         boundary = buffer.indexOf("\n\n");
       }
@@ -238,7 +252,7 @@ export async function consumeDefenseStream(
 
     buffer = (buffer + decoder.decode()).replace(/\r\n/g, "\n");
     if (buffer.trim()) {
-      const event = parseBlock(buffer);
+      const event = parseBlock(buffer, language);
       if (event) onEvent(event);
     }
   } finally {

@@ -8,7 +8,7 @@ import { getGlobalSettings } from "@/lib/db";
 import { generateDefenseReport } from "@/lib/defense-report";
 import { getOwnedJudge } from "@/lib/judges-db";
 import { getSystemJudge, isSystemJudge, judgePersonaId } from "@/lib/judges";
-import type { DefenseReportJudge } from "@/types";
+import type { ContentLanguage, DefenseReportJudge } from "@/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,15 +55,48 @@ function jsonError(status: number, code: string, message: string) {
   );
 }
 
-function toPublicError(error: unknown): { code: string; message: string } {
+const CN_ERROR_COPY: Record<string, string> = {
+  UPSTREAM_ERROR: "模型连接中断，报告暂时无法生成，请检查模型配置后重试。",
+  PROVIDER_NOT_CONFIGURED:
+    "模型服务尚未配置：请在管理后台填写 AI API Key。",
+  INVALID_REPORT: "模型返回的报告无法解析，请重新生成。",
+  INSUFFICIENT_TRANSCRIPT: "至少需要一轮评委提问后才能生成报告。",
+  NO_JUDGES: "请至少选择一位评委后再生成报告。",
+  REPORT_FAILED: "报告生成失败，请重试。",
+  REPORT_ABORTED: "报告生成已取消。",
+  AI_MAINTENANCE: "AI 服务正在维护，报告生成暂时不可用。",
+  INVALID_BODY: "请求格式无效，请重试。",
+  INVALID_PROJECT: "缺少项目档案，请重新导入材料后再生成报告。",
+  INVALID_MESSAGES: "对话记录格式无效，请重试。",
+  INVALID_JUDGE: "评委参数无效，请重新选择评委。",
+};
+
+function toPublicError(
+  error: unknown,
+  language?: ContentLanguage,
+): { code: string; message: string } {
+  const translate = (code: string, fallback: string) =>
+    (language === "cn" ? CN_ERROR_COPY[code] : undefined) ?? fallback;
+
   if (error instanceof DefenseError) {
-    return { code: error.code, message: error.message };
+    return {
+      code: error.code,
+      message: translate(error.code, error.message),
+    };
   }
   return {
     code: "REPORT_FAILED",
-    message:
+    message: translate(
+      "REPORT_FAILED",
       "The report compiler failed while assembling the verdict. Retry the compilation.",
+    ),
   };
+}
+
+function readBodyLanguage(value: unknown): ContentLanguage | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const language = (value as { language?: unknown }).language;
+  return language === "cn" || language === "en" ? language : undefined;
 }
 
 /**
@@ -94,7 +127,7 @@ export async function POST(request: Request) {
   try {
     payload = parseDefenseRequest(rawBody);
   } catch (error) {
-    const { code, message } = toPublicError(error);
+    const { code, message } = toPublicError(error, readBodyLanguage(rawBody));
     return jsonError(
       error instanceof DefenseError ? error.status : 400,
       code,
@@ -106,7 +139,9 @@ export async function POST(request: Request) {
     return jsonError(
       503,
       "AI_MAINTENANCE",
-      "AI service is undergoing maintenance. Report generation is temporarily unavailable.",
+      payload.language === "cn"
+        ? CN_ERROR_COPY.AI_MAINTENANCE
+        : "AI service is undergoing maintenance. Report generation is temporarily unavailable.",
     );
   }
 
@@ -129,7 +164,9 @@ export async function POST(request: Request) {
       return jsonError(
         499,
         "REPORT_ABORTED",
-        "The report compilation was cancelled before the verdict was sealed.",
+        payload.language === "cn"
+          ? CN_ERROR_COPY.REPORT_ABORTED
+          : "The report compilation was cancelled before the verdict was sealed.",
       );
     }
 
@@ -137,7 +174,7 @@ export async function POST(request: Request) {
       console.error("[report] compilation failed", error);
     }
 
-    const { code, message } = toPublicError(error);
+    const { code, message } = toPublicError(error, payload.language);
     return jsonError(
       error instanceof DefenseError ? error.status : 500,
       code,

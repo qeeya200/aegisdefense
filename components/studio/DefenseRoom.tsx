@@ -473,7 +473,7 @@ export function DefenseRoom() {
             markStreamingState({ streaming: false, failed: true });
             controller.abort();
           }
-        });
+        }, language);
 
         if (!isCurrent()) return;
 
