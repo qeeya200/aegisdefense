@@ -1,7 +1,11 @@
 "use client";
 
 import { isMentorPersonaId } from "@/lib/personas";
-import type { JudgeProfile, MentorPersonaProfile } from "@/types";
+import type {
+  DefenseDeepInquiry,
+  JudgeProfile,
+  MentorPersonaProfile,
+} from "@/types";
 
 /**
  * Minimal SSE client for `POST /api/defense`. It owns framing only: the room
@@ -13,11 +17,21 @@ export type DefenseStreamEvent =
       type: "meta";
       agent: MentorPersonaProfile;
       judge?: JudgeProfile;
+      deepInquiry: DefenseDeepInquiry | null;
+      wrapUp: boolean;
       model: string;
       turn: number;
       historyLength: number;
     }
   | { type: "delta"; text: string }
+  | {
+      type: "handoff";
+      agent: MentorPersonaProfile;
+      judge?: JudgeProfile;
+      model: string;
+      turn: number;
+      historyLength: number;
+    }
   | { type: "done"; agentId: string; turn: number; chars: number }
   | { type: "error"; code: string; message: string };
 
@@ -52,6 +66,18 @@ function readJudge(value: unknown): JudgeProfile | null {
   return value as unknown as JudgeProfile;
 }
 
+function readDeepInquiry(value: unknown): DefenseDeepInquiry | null {
+  if (!isRecord(value)) return null;
+  if (typeof value.judgeId !== "string" || !value.judgeId.trim()) return null;
+  return {
+    judgeId: value.judgeId.trim(),
+    trigger:
+      typeof value.trigger === "string" && value.trigger.trim()
+        ? value.trigger.trim()
+        : null,
+  };
+}
+
 function parseBlock(raw: string): DefenseStreamEvent | null {
   let eventName = "message";
   const dataLines: string[] = [];
@@ -81,6 +107,23 @@ function parseBlock(raw: string): DefenseStreamEvent | null {
       if (!agent) return null;
       return {
         type: "meta",
+        agent,
+        judge: readJudge(payload.judge) ?? undefined,
+        deepInquiry: readDeepInquiry(payload.deepInquiry),
+        wrapUp: payload.wrapUp === true,
+        model: typeof payload.model === "string" ? payload.model : "unknown",
+        turn: typeof payload.turn === "number" ? payload.turn : 1,
+        historyLength:
+          typeof payload.historyLength === "number"
+            ? payload.historyLength
+            : 0,
+      };
+    }
+    case "handoff": {
+      const agent = readAgent(payload.agent);
+      if (!agent) return null;
+      return {
+        type: "handoff",
         agent,
         judge: readJudge(payload.judge) ?? undefined,
         model: typeof payload.model === "string" ? payload.model : "unknown",

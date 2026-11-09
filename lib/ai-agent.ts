@@ -1,11 +1,14 @@
 import "server-only";
 
 import OpenAI from "openai";
+import { buildVoiceLock } from "@/lib/judge-prompts";
+import { judgeName as formatJudgeName } from "@/lib/judges";
 import { getPersonaProfile, isMentorPersonaId } from "@/lib/personas";
 import type {
   ChatImageAttachment,
   ContentLanguage,
   DefenseChatMessage,
+  DefenseDeepInquiry,
   DefenseProjectContext,
   DefenseRequestPayload,
   DocumentFigure,
@@ -278,6 +281,9 @@ function parseMessages(value: unknown): DefenseChatMessage[] {
     if (typeof entry.judgeName === "string" && entry.judgeName.trim()) {
       message.judgeName = entry.judgeName.trim().slice(0, 60);
     }
+    if (typeof entry.judgeId === "string" && entry.judgeId.trim()) {
+      message.judgeId = entry.judgeId.trim().slice(0, 80);
+    }
     if (attachments.length > 0) {
       message.attachments = attachments;
     }
@@ -350,11 +356,31 @@ export function parseDefenseRequest(input: unknown): DefenseRequestPayload {
     messages: limitHistoryImages(parseMessages(input.messages)),
     judgeIds: parseJudgeIds(input.judgeIds),
     language: parseLanguage(input.language),
+    deepInquiry: parseDeepInquiry(input.deepInquiry),
   };
 }
 
 function parseLanguage(value: unknown): ContentLanguage | undefined {
   return value === "cn" || value === "en" ? value : undefined;
+}
+
+/**
+ * Client-carried deep-inquiry state: which examiner is currently pressing a
+ * weakness. Bounded to a judge id and the matched test point.
+ */
+function parseDeepInquiry(value: unknown): DefenseDeepInquiry | undefined {
+  if (!isRecord(value)) return undefined;
+
+  const judgeId =
+    typeof value.judgeId === "string" ? value.judgeId.trim().slice(0, 80) : "";
+  if (!judgeId) return undefined;
+
+  const trigger =
+    typeof value.trigger === "string" && value.trigger.trim()
+      ? value.trigger.trim().slice(0, 200)
+      : null;
+
+  return { judgeId, trigger };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -366,6 +392,9 @@ export interface DefenseOrchestrationInput {
   messages: DefenseChatMessage[];
   language?: ContentLanguage;
   judges?: JudgeRuntime[];
+  deepInquiry?: DefenseDeepInquiry;
+  /** Server-side chaining: hand the floor to the next examiner directly. */
+  forceNextJudge?: boolean;
   abortSignal?: AbortSignal;
   provider?: DefenseProviderConfig;
 }
@@ -375,6 +404,10 @@ export interface DefenseOrchestration {
   model: string;
   turn: number;
   judge?: JudgeProfile;
+  deepInquiry: DefenseDeepInquiry | null;
+  wrapUp: boolean;
+  /** Examiner who takes the floor after this wrap-up turn. */
+  nextJudgeName: string | null;
   stream: AsyncGenerator<string, void, undefined>;
 }
 
@@ -385,7 +418,176 @@ const CONTINUE_DIRECTIVE =
   "TASK FOR THIS TURN: The candidate has just answered. Judge that answer silently against the dossier. React in at most two sentences: name the gap or the unsupported claim if there is one. Then ask exactly one follow-up question that pressures that gap.";
 
 const HANDOFF_DIRECTIVE =
-  "TASK FOR THIS TURN: The floor passes to you. You may add one brief line acknowledging the previous examiner's line of attack, but do not repeat their question. Then ask your own next question from your discipline. Exactly one question.";
+  "TASK FOR THIS TURN: A different examiner has just handed the floor to you. Open a NEW line of inquiry from your own mandate. Do not react to, continue, or follow up on the candidate's previous answer; do not quote it, do not mention the previous examiner's topic, and never ask a follow-up question. Ask exactly ONE independent question grounded in the dossier and in your own discipline. If you feel the previous answer needs further pressure, that is not your task in this turn — the same examiner would have to open deep inquiry instead.";
+
+/** Deep-inquiry sequences have no round cap: each matching answer extends it. */
+
+function buildDeepInquiryDirective(state: DefenseDeepInquiry): string {
+  const focus = state.trigger
+    ? ` The sequence was triggered by this test point: "${state.trigger}".`
+    : "";
+
+  return `TASK FOR THIS TURN — DEEP INQUIRY MODE. Stay on the exact same line of attack as your previous question; do not open a new topic and do not rotate to another dimension.${focus}
+Take the candidate's latest answer and isolate ONE logical gap: an unsupported inference, a missing mechanism, a contradiction, an unproven assumption, or evidence that does not actually establish the claim. Name that gap in one short clause, then ask exactly one sharper follow-up that forces evidence for that exact gap. Do not repeat the previous wording, do not let an evasion pass, and do not accept a restatement as proof.`;
+}
+
+function buildWrapUpDirective(nextJudgeName: string): string {
+  return `TASK FOR THIS TURN — WRAP-UP. The candidate's latest answer ends your current line of questioning.
+Write exactly two declarative sentences and nothing else:
+1) State what remained unresolved (or what you accepted from the answer), without asking anything new.
+2) State that the floor now moves to ${nextJudgeName}.
+HARD CONSTRAINTS: never use a question mark (neither "?" nor "？"), never ask for evidence, never start a new line of attack, and never claim the candidate has passed. Any remaining gap must be reported as unresolved in a statement, not converted into a question.`;
+}
+
+/** Splits the judge's configured "触发测试点" into searchable fragments. */
+function splitTriggers(raw: string): string[] {
+  return raw
+    .split(/[,，;；、\n]/)
+    .map((entry) => entry.trim().toLowerCase())
+    .filter((entry) => entry.length >= 2)
+    .slice(0, 12);
+}
+
+/**
+ * Deterministic trigger check: does the submitted answer touch any configured
+ * test point? Runs on the server so the client cannot fake a deep inquiry.
+ */
+export function matchJudgeTrigger(
+  judge: JudgeProfile,
+  answer: string,
+): string | null {
+  const normalized = answer.trim().toLowerCase();
+  if (!normalized) return null;
+
+  for (const trigger of splitTriggers(judge.testTriggers)) {
+    if (normalized.includes(trigger)) return trigger;
+
+    // Multi-word triggers ("performance ceilings") still hit when every
+    // meaningful word appears separately in the answer.
+    const words = trigger.split(/\s+/).filter((word) => word.length >= 3);
+    if (words.length > 1 && words.every((word) => normalized.includes(word))) {
+      return trigger;
+    }
+  }
+
+  return null;
+}
+
+function judgeMatchesName(judge: JudgeProfile, raw?: string): boolean {
+  if (!raw) return false;
+  const value = raw.trim().toLowerCase();
+  if (!value) return false;
+  return [judge.name, judge.nameZh]
+    .filter((name): name is string => Boolean(name))
+    .some((name) => name.trim().toLowerCase() === value);
+}
+
+export interface DeepInquiryDecision {
+  deep: boolean;
+  trigger: string | null;
+}
+
+const DECISION_SYSTEM_PROMPT = `You are the examiner who just questioned the candidate. Decide ONE thing: does the candidate's latest answer still leave a gap that deserves an immediate follow-up from YOU?
+The answer is a sure gap (deep = true) when it is evasive, a bare number or symbol, a refusal to provide evidence, a vague promise ("will add later"), a contradiction, or an unsupported claim.
+The answer is resolved (deep = false) only when it gives concrete, verifiable content that actually closes your line of questioning.
+Reply with strict JSON only, no prose: {"deep": true, "trigger": "<the gap you would press, one short clause>"} or {"deep": false, "trigger": null}.`;
+
+/**
+ * Semantic trigger evaluation: the examiner itself decides whether the latest
+ * answer still warrants a deeper follow-up. Custom judges often leave the test
+ * points blank, so the judge brief and criteria act as the fallback mandate.
+ */
+async function decideDeepInquiry(
+  config: DefenseProviderConfig,
+  judge: JudgeRuntime,
+  project: DefenseProjectContext,
+  lastQuestion: string,
+  answer: string,
+  abortSignal?: AbortSignal,
+): Promise<DeepInquiryDecision> {
+  const testPoints =
+    judge.profile.testTriggers.trim() ||
+    judge.profile.criteria.trim() ||
+    judge.profile.bio.trim();
+  if (!testPoints) return { deep: false, trigger: null };
+
+  try {
+    const client = new OpenAI({
+      apiKey: config.apiKey,
+      baseURL: config.baseUrl ?? undefined,
+      maxRetries: 1,
+      timeout: 30_000,
+    });
+    const completion = await client.chat.completions.create(
+      {
+        model: config.model,
+        temperature: 0.2,
+        max_tokens: 120,
+        stream: false,
+        messages: [
+          { role: "system", content: DECISION_SYSTEM_PROMPT },
+          {
+            role: "user",
+            content: [
+              `Examiner: ${judge.profile.name}`,
+              `Test points: ${testPoints}`,
+              `Dossier: ${project.title} (${project.domain})`,
+              lastQuestion ? `Your last question: ${lastQuestion}` : "",
+              `Candidate's latest answer: ${answer}`,
+            ]
+              .filter(Boolean)
+              .join("\n"),
+          },
+        ],
+      },
+      { signal: abortSignal },
+    );
+
+    const raw = completion.choices?.[0]?.message?.content ?? "";
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error("no json");
+    const parsed: unknown = JSON.parse(match[0]);
+    if (!isRecord(parsed)) throw new Error("invalid json");
+
+    const trigger =
+      typeof parsed.trigger === "string" && parsed.trigger.trim()
+        ? parsed.trigger.trim().slice(0, 200)
+        : null;
+    return { deep: parsed.deep === true, trigger };
+  } catch {
+    const trigger = matchJudgeTrigger(judge.profile, answer);
+    return { deep: trigger !== null, trigger };
+  }
+}
+
+/** Next examiner in the selected panel order (wraps around). */
+function nextJudgeInPanel(
+  panel: JudgeRuntime[],
+  current: JudgeRuntime,
+): JudgeRuntime {
+  const index = panel.findIndex(
+    (entry) => entry.profile.id === current.profile.id,
+  );
+  if (index < 0) return panel[0];
+  return panel[(index + 1) % panel.length];
+}
+
+/** Resolves the examiner who produced an assistant message (id first, then name). */
+function findJudgeForMessage(
+  panel: JudgeRuntime[],
+  message: DefenseChatMessage,
+): JudgeRuntime | undefined {
+  if (message.judgeId) {
+    const byId = panel.find((entry) => entry.profile.id === message.judgeId);
+    if (byId) return byId;
+  }
+  if (message.judgeName) {
+    return panel.find((entry) =>
+      judgeMatchesName(entry.profile, message.judgeName),
+    );
+  }
+  return undefined;
+}
 
 export function buildDossierBlock(project: DefenseProjectContext): string {
   const techStack = project.techStack.length
@@ -473,13 +675,21 @@ function buildSystemPrompt(
   project: DefenseProjectContext,
   history: DefenseChatMessage[],
   language?: ContentLanguage,
+  deepInquiry?: DefenseDeepInquiry | null,
+  wrapUpNextJudge?: string | null,
+  forceHandoff = false,
 ): string {
-  const directive =
-    history.length === 0
-      ? OPENING_DIRECTIVE
-      : history[history.length - 1].role === "assistant"
+  const directive = deepInquiry
+    ? buildDeepInquiryDirective(deepInquiry)
+    : wrapUpNextJudge
+      ? buildWrapUpDirective(wrapUpNextJudge)
+      : forceHandoff
         ? HANDOFF_DIRECTIVE
-        : CONTINUE_DIRECTIVE;
+        : history.length === 0
+          ? OPENING_DIRECTIVE
+          : history[history.length - 1].role === "assistant"
+            ? HANDOFF_DIRECTIVE
+            : CONTINUE_DIRECTIVE;
 
   const hasImages =
     Boolean(project.figures?.length) ||
@@ -492,6 +702,7 @@ function buildSystemPrompt(
     language ? OUTPUT_LANGUAGE_DIRECTIVE[language] : "",
     judge.knowledgeBlock ?? "",
     buildDossierBlock(project),
+    buildVoiceLock(judge.profile),
     directive,
   ]
     .filter(Boolean)
@@ -557,10 +768,19 @@ function buildChatHistory(
   return messages;
 }
 
+const CONTINUATION_NUDGE: Record<ContentLanguage, string> = {
+  cn: "（你的上一条回复因为长度限制被截断了。请从中断的字符处直接继续，不要重复已经写过的内容，不要重新开头，并在结尾提出你的那一个问题。）",
+  en: "(Your previous reply was cut off by the token limit. Continue from the exact character where it stopped — do not repeat or restart — and end with your single question.)",
+};
+
+/** How many times a length-truncated completion is continued automatically. */
+const MAX_CONTINUATIONS = 2;
+
 async function* streamCompletion(
   config: DefenseProviderConfig,
   systemPrompt: string,
   chatHistory: ChatMessage[],
+  language: ContentLanguage | undefined,
   abortSignal?: AbortSignal,
 ): AsyncGenerator<string, void, undefined> {
   const client = new OpenAI({
@@ -570,37 +790,51 @@ async function* streamCompletion(
     timeout: 60_000,
   });
 
-  const completion = await client.chat.completions.create(
-    {
-      model: config.model,
-      temperature: config.temperature ?? 0.65,
-      max_tokens: config.maxTokens ?? 700,
-      stream: true,
-      messages: [
-        { role: "system", content: systemPrompt },
-        ...chatHistory,
-      ],
-    },
-    { signal: abortSignal },
-  );
+  const messages: ChatMessage[] = [...chatHistory];
+  const nudge = CONTINUATION_NUDGE[language === "cn" ? "cn" : "en"];
 
-  for await (const chunk of completion) {
-    const delta = chunk.choices?.[0]?.delta?.content;
-    if (typeof delta === "string" && delta.length > 0) {
-      yield delta;
+  for (let pass = 0; pass <= MAX_CONTINUATIONS; pass += 1) {
+    const completion = await client.chat.completions.create(
+      {
+        model: config.model,
+        temperature: config.temperature ?? 0.65,
+        max_tokens: config.maxTokens ?? 700,
+        stream: true,
+        messages: [{ role: "system", content: systemPrompt }, ...messages],
+      },
+      { signal: abortSignal },
+    );
+
+    let text = "";
+    let finishReason: string | null = null;
+
+    for await (const chunk of completion) {
+      const choice = chunk.choices?.[0];
+      const delta = choice?.delta?.content;
+      if (typeof delta === "string" && delta.length > 0) {
+        text += delta;
+        yield delta;
+      }
+      if (choice?.finish_reason) finishReason = choice.finish_reason;
     }
+
+    if (finishReason !== "length" || !text.trim()) return;
+
+    // The provider stopped at the token ceiling mid-sentence: resume so the
+    // examiner can finish the argument and still ask the question.
+    messages.push({ role: "assistant", content: text });
+    messages.push({ role: "user", content: nudge });
   }
 }
 
 /**
- * Builds a streaming defense turn. Validation and provider configuration are
- * checked synchronously so the route can fail with a clean status code before
- * opening the SSE response; the upstream request itself only starts when the
- * returned generator is first iterated.
+ * Builds a streaming defense turn. Provider configuration and judge selection
+ * are validated first; the examiner then semantically evaluates the latest
+ * answer before the response stream is opened.
  */
-export function orchestrateDefenseStream(
+export async function orchestrateDefenseStream(
   input: DefenseOrchestrationInput,
-): DefenseOrchestration {
+): Promise<DefenseOrchestration> {
   const config = input.provider;
   if (!config) {
     throw new DefenseError(
@@ -618,9 +852,93 @@ export function orchestrateDefenseStream(
     );
   }
 
+  const panel = input.judges;
   const turn =
     input.messages.filter((message) => message.role === "assistant").length + 1;
-  const judge = input.judges[(turn - 1) % input.judges.length];
+
+  const lastMessage = input.messages[input.messages.length - 1];
+  const lastAnswer = lastMessage?.role === "user" ? lastMessage.content : "";
+  const lastAssistant = [...input.messages]
+    .reverse()
+    .find((message) => message.role === "assistant");
+
+  const incoming = input.deepInquiry;
+  const continuingJudge = incoming
+    ? panel.find((judge) => judge.profile.id === incoming.judgeId)
+    : undefined;
+
+  let judge: JudgeRuntime;
+  let deepInquiry: DefenseDeepInquiry | null = null;
+  let wrapUpNextJudge: string | null = null;
+
+  const language = input.language === "cn" ? "cn" : "en";
+  const announcedNext = (current: JudgeRuntime) =>
+    formatJudgeName(nextJudgeInPanel(panel, current).profile, language);
+  const rotationJudge = () => panel[(turn - 1) % panel.length];
+  const soloPanel = panel.length === 1;
+
+  if (input.forceNextJudge) {
+    // Server chained hand-off: the wrap-up examiner just spoke, so the floor
+    // belongs to the next examiner and no answer evaluation is needed.
+    const previous = lastAssistant
+      ? findJudgeForMessage(panel, lastAssistant)
+      : undefined;
+    judge = previous ? nextJudgeInPanel(panel, previous) : panel[0];
+  } else if (soloPanel) {
+    // A single examiner has nobody to hand off to: follow-ups are ordinary
+    // continuous Q&A, not a marked deep-inquiry mode.
+    judge = lastAssistant
+      ? findJudgeForMessage(panel, lastAssistant) ?? panel[0]
+      : panel[0];
+  } else if (incoming && continuingJudge && lastAnswer) {
+    const decision = await decideDeepInquiry(
+      config,
+      continuingJudge,
+      input.project,
+      lastAssistant?.content ?? "",
+      lastAnswer,
+      input.abortSignal,
+    );
+    judge = continuingJudge;
+    if (decision.deep) {
+      deepInquiry = {
+        judgeId: continuingJudge.profile.id,
+        trigger: decision.trigger,
+      };
+    } else {
+      wrapUpNextJudge = announcedNext(continuingJudge);
+    }
+  } else if (lastMessage?.role === "user") {
+    const asker = lastAssistant
+      ? findJudgeForMessage(panel, lastAssistant)
+      : undefined;
+
+    if (asker) {
+      const decision = await decideDeepInquiry(
+        config,
+        asker,
+        input.project,
+        lastAssistant?.content ?? "",
+        lastAnswer,
+        input.abortSignal,
+      );
+      judge = asker;
+      if (decision.deep) {
+        deepInquiry = { judgeId: asker.profile.id, trigger: decision.trigger };
+      } else {
+        wrapUpNextJudge = announcedNext(asker);
+      }
+    } else {
+      judge = rotationJudge();
+    }
+  } else {
+    // The previous examiner already wrapped up: give the floor to the next.
+    const previous = lastAssistant
+      ? findJudgeForMessage(panel, lastAssistant)
+      : undefined;
+    judge = previous ? nextJudgeInPanel(panel, previous) : rotationJudge();
+  }
+
   const agent = getPersonaProfile(judge.personaId);
 
   const systemPrompt = buildSystemPrompt(
@@ -628,6 +946,9 @@ export function orchestrateDefenseStream(
     input.project,
     input.messages,
     input.language,
+    deepInquiry,
+    wrapUpNextJudge,
+    input.forceNextJudge === true,
   );
   const chatHistory = buildChatHistory(
     input.messages,
@@ -635,15 +956,31 @@ export function orchestrateDefenseStream(
     judge.profile.name,
   );
 
+  // Some providers return an empty completion when the transcript ends with an
+  // assistant turn. A short user nudge keeps every hand-off turn answerable.
+  if (chatHistory[chatHistory.length - 1]?.role === "assistant") {
+    chatHistory.push({
+      role: "user",
+      content:
+        language === "cn"
+          ? "（请提出你的问题。）"
+          : "(Ask your question.)",
+    });
+  }
+
   return {
     agent,
     model: config.model,
     turn,
     judge: judge.profile,
+    deepInquiry,
+    wrapUp: wrapUpNextJudge !== null,
+    nextJudgeName: wrapUpNextJudge,
     stream: streamCompletion(
       config,
       systemPrompt,
       chatHistory,
+      input.language,
       input.abortSignal,
     ),
   };

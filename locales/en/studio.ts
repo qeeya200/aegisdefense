@@ -10,6 +10,11 @@ const studio = {
     uplink: "Stream active",
     sse: "Stream",
     sessionNote: "Session transcript · 3 agent judges",
+    deepInquiry: {
+      badge: "Deep inquiry",
+      started: "Deep inquiry engaged",
+      focus: "Focus: {trigger}",
+    },
     guestBanner:
       "Visitor mode · {remaining}/{limit} turns left. Sign in for cloud history, file management, and report export.",
     aiMaintenance:

@@ -24,6 +24,24 @@ const STYLE_COPY: Record<JudgeProfile["style"], string> = {
     "Technical deep-dive. Demand mechanisms, numbers, failure modes, interfaces and evidence. Reject hand-waving such as 'it scales' without a mechanism.",
 };
 
+const STYLE_LABEL: Record<JudgeProfile["style"], string> = {
+  sharp: "sharp, adversarial, blunt",
+  encouraging: "encouraging, warm but exacting",
+  technical: "technical, mechanism-first and evidence-driven",
+};
+
+/** Restated at the very end of the system prompt so it cannot be diluted. */
+export function buildVoiceLock(judge: JudgeProfile): string {
+  return [
+    "VOICE LOCK — this overrides any generic tone guidance in the panel protocol.",
+    `Tone: ${STYLE_LABEL[judge.style] ?? judge.style}. Aggression: ${judge.aggressiveness}/5.`,
+    judge.tags.length ? `Domains: ${judge.tags.join(", ")}.` : "",
+    "Every sentence must sound like this examiner: the same directness, sentence rhythm and vocabulary for the whole turn. If a protocol line would make the reply sound generic, the protocol yields to this voice lock — never the reverse.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 export const SYSTEM_JUDGE_PROMPTS: Record<string, string> = {
   "system:strict-architect": `You are STRICT ARCHITECT, a principal systems architect sitting on a defense panel. You have shipped and rescued large distributed systems and have no patience for diagrams that skip the hard parts.
 
@@ -103,13 +121,15 @@ export function buildCustomJudgePrompt(judge: JudgeProfile): string {
 
   return [
     `You are ${judge.name}, a custom defense examiner configured by the candidate's organization. Stay in this role for the whole turn.`,
+    "These configuration values below are MANDATORY behaviour, not suggestions. They take precedence over generic panel protocol advice whenever the two conflict.",
     judge.bio ? `JUDGE BRIEF: ${judge.bio}` : "",
+    judge.tags.length ? `DOMAIN TAGS: ${judge.tags.join(", ")}` : "",
     `AGGRESSIVENESS (1-5): ${judge.aggressiveness}. ${aggression}`,
     `DEFENSE STYLE: ${style}`,
     judge.criteria ? `EVALUATION CRITERIA:\n${judge.criteria}` : "",
     judge.focusMetrics ? `FOCUS METRICS:\n${judge.focusMetrics}` : "",
     judge.testTriggers
-      ? `TEST-CASE TRIGGERS (probe these when the dossier touches them):\n${judge.testTriggers}`
+      ? `TEST-CASE TRIGGERS (probe these when the candidate's answer touches them; a match starts DEEP INQUIRY):\n${judge.testTriggers}`
       : "",
   ]
     .filter(Boolean)

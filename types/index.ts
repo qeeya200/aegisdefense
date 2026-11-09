@@ -229,6 +229,7 @@ export interface DefenseChatMessage {
   role: DefenseChatRole;
   content: string;
   agentId?: MentorPersonaId;
+  judgeId?: string;
   judgeName?: string;
   attachments?: ChatImageAttachment[];
 }
@@ -245,12 +246,18 @@ export interface DefenseProjectContext {
 
 export type ContentLanguage = "en" | "cn";
 
+export interface DefenseDeepInquiry {
+  judgeId: string;
+  trigger: string | null;
+}
+
 export interface DefenseRequestPayload {
   project: DefenseProjectContext;
   messages: DefenseChatMessage[];
   judgeId?: string;
   judgeIds?: string[];
   language?: ContentLanguage;
+  deepInquiry?: DefenseDeepInquiry;
 }
 
 export interface MentorPersonaProfile {
@@ -271,6 +278,7 @@ export interface DefenseRoomMessage {
   judge?: JudgeProfile;
   streaming?: boolean;
   failed?: boolean;
+  wrapUp?: boolean;
   at?: string;
   attachments?: ChatImageAttachment[];
 }

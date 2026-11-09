@@ -41,6 +41,7 @@ import type {
   AuthState,
   ChatImageAttachment,
   DefenseChatMessage,
+  DefenseDeepInquiry,
   DefenseProject,
   DefenseProjectContext,
   DefenseReport,
@@ -86,7 +87,10 @@ function toChatHistory(items: DefenseRoomMessage[]): DefenseChatMessage[] {
           : message.content,
       };
       if (message.agentId) entry.agentId = message.agentId;
-      if (message.judge) entry.judgeName = message.judge.name;
+      if (message.judge) {
+        entry.judgeId = message.judge.id;
+        entry.judgeName = message.judge.name;
+      }
       if (message.attachments?.length) {
         entry.attachments = message.attachments;
       }
@@ -154,10 +158,17 @@ export function DefenseRoom() {
   } | null>(null);
   const [authState, setAuthState] = useState<AuthState | null>(null);
   const [selectedJudges, setSelectedJudges] = useState<JudgeProfile[]>([]);
+  const [deepInquiry, setDeepInquiry] = useState<DefenseDeepInquiry | null>(
+    null,
+  );
+  const [deepInquiryStartRounds, setDeepInquiryStartRounds] = useState<
+    number[]
+  >([]);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportStatus, setReportStatus] = useState<ReportStatus>("idle");
   const [reportError, setReportError] = useState<string | null>(null);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [pendingJudge, setPendingJudge] = useState<JudgeProfile | null>(null);
 
   const messagesRef = useRef<DefenseRoomMessage[]>([]);
   const imageNoticeIdRef = useRef(0);
@@ -165,6 +176,10 @@ export function DefenseRoom() {
   const reportAbortRef = useRef<AbortController | null>(null);
   const runIdRef = useRef(0);
   const lastHistoryRef = useRef<DefenseChatMessage[]>([]);
+  const stoppedRef = useRef(false);
+  const runTurnRef = useRef<
+    ((history: DefenseChatMessage[], retryDepth?: number) => Promise<void>) | null
+  >(null);
 
   useEffect(() => {
     setProject(loadProject());
@@ -286,12 +301,13 @@ export function DefenseRoom() {
     if (!pendingHref) return;
     const nextHref = pendingHref;
     setPendingHref(null);
+    stoppedRef.current = true;
     abortRef.current?.abort();
     router.push(nextHref);
   };
 
   const runTurn = useCallback(
-    async (history: DefenseChatMessage[]) => {
+    async (history: DefenseChatMessage[], retryDepth = 0) => {
       if (!project || abortRef.current) return;
       if (selectedJudges.length === 0) {
         setError(t("judges.squad.empty"));
@@ -304,6 +320,7 @@ export function DefenseRoom() {
 
       abortRef.current = controller;
       lastHistoryRef.current = history;
+      stoppedRef.current = false;
       setError(null);
       setPhase("thinking");
 
@@ -318,8 +335,15 @@ export function DefenseRoom() {
       let agentIdForTurn: MentorPersonaId | undefined;
       let judgeForTurn: JudgeProfile | null = null;
       let streamingId: string | null = null;
+      const createdIds: string[] = [];
       let failedLocally = false;
       let doneReceived = false;
+      let wrapUpForTurn = false;
+      let handoffReceived = false;
+      let nextQuestionStarted = false;
+      let wrapUpText = "";
+      let wrapUpJudgeId: string | undefined;
+      let wrapUpJudgeName: string | undefined;
 
       const markStreamingState = (patch: Partial<DefenseRoomMessage>) => {
         if (!streamingId) return;
@@ -339,6 +363,7 @@ export function DefenseRoom() {
             project: context,
             messages: history,
             judgeIds: selectedJudges.map((judge) => judge.id),
+            deepInquiry: deepInquiry ?? undefined,
             language,
           }),
           signal: controller.signal,
@@ -350,24 +375,64 @@ export function DefenseRoom() {
           if (event.type === "meta") {
             agentIdForTurn = event.agent.id;
             judgeForTurn = event.judge ?? null;
+            wrapUpForTurn = event.wrapUp;
+            if (event.wrapUp && event.judge) {
+              wrapUpJudgeId = event.judge.id;
+              wrapUpJudgeName = event.judge.name;
+            }
+            setPendingJudge(event.judge ?? null);
             setModel(event.model);
             setTurn(event.turn);
+            if (deepInquiry === null && event.deepInquiry) {
+              setDeepInquiryStartRounds((previous) =>
+                previous.includes(event.turn)
+                  ? previous
+                  : [...previous, event.turn],
+              );
+            }
+            setDeepInquiry(event.deepInquiry);
+            return;
+          }
+
+          if (event.type === "handoff") {
+            // The server continues in the same stream: finalise the wrap-up
+            // bubble and start a fresh bubble for the next examiner.
+            handoffReceived = true;
+            markStreamingState({ streaming: false });
+            streamingId = null;
+            wrapUpForTurn = false;
+            agentIdForTurn = event.agent.id;
+            judgeForTurn = event.judge ?? null;
+            setPendingJudge(event.judge ?? null);
+            setModel(event.model);
+            setTurn(event.turn);
+            setDeepInquiry(null);
+            setPhase("thinking");
             return;
           }
 
           if (event.type === "delta") {
+            setPendingJudge(null);
+            // Snapshot the speaker for this chunk: the handoff event may arrive
+            // later and mutate the loop variables before React runs the updater.
+            const turnJudge = judgeForTurn;
+            const turnAgent = agentIdForTurn;
+            const turnWrapUp = wrapUpForTurn;
+
             if (!streamingId) {
               const id = createId("msg");
               streamingId = id;
+              createdIds.push(id);
               commitMessages((previous) => [
                 ...previous,
                 {
                   id,
                   role: "assistant",
-                  agentId: agentIdForTurn,
-                  judge: judgeForTurn ?? undefined,
-                  content: stripJudgeSpeakerTag(event.text, judgeForTurn),
+                  agentId: turnAgent,
+                  judge: turnJudge ?? undefined,
+                  content: stripJudgeSpeakerTag(event.text, turnJudge),
                   streaming: true,
+                  wrapUp: turnWrapUp || undefined,
                   at: new Date().toISOString(),
                 },
               ]);
@@ -380,7 +445,7 @@ export function DefenseRoom() {
                         ...message,
                         content: stripJudgeSpeakerTag(
                           message.content + event.text,
-                          judgeForTurn,
+                          turnJudge,
                         ),
                       }
                     : message,
@@ -388,11 +453,14 @@ export function DefenseRoom() {
               );
             }
             setPhase("streaming");
+            if (wrapUpForTurn) wrapUpText += event.text;
+            else if (handoffReceived) nextQuestionStarted = true;
             return;
           }
 
           if (event.type === "done") {
             doneReceived = true;
+            setPendingJudge(null);
             markStreamingState({ streaming: false });
             setPhase("awaiting");
             return;
@@ -417,23 +485,13 @@ export function DefenseRoom() {
         if (!isCurrent()) return;
 
         if (controller.signal.aborted) {
+          // Aborted by the user, an unmount, or a dropped connection. Do not
+          // surface an error; the recovery block below decides whether to resume.
           if (!failedLocally) {
             markStreamingState({ streaming: false });
             setPhase("awaiting");
           }
-          return;
-        }
-
-        if (
-          caught instanceof DefenseStreamError &&
-          caught.code === "GUEST_JUDGE_FORBIDDEN"
-        ) {
-          const allowed = selectedJudges.filter((judge) => judge.isSystem);
-          setSelectedJudges(allowed);
-          saveSelectedJudges(allowed);
-        }
-
-        if (
+        } else if (
           caught instanceof DefenseStreamError &&
           caught.code === "AI_MAINTENANCE"
         ) {
@@ -446,15 +504,32 @@ export function DefenseRoom() {
           setPhase("staged");
           markStreamingState({ streaming: false });
           return;
-        }
+        } else {
+          if (
+            caught instanceof DefenseStreamError &&
+            caught.code === "GUEST_JUDGE_FORBIDDEN"
+          ) {
+            const allowed = selectedJudges.filter((judge) => judge.isSystem);
+            setSelectedJudges(allowed);
+            saveSelectedJudges(allowed);
+          }
 
-        setError(
-          caught instanceof DefenseStreamError
-            ? caught.message
-            : t("studio.room.errors.unreachable"),
-        );
-        setPhase("error");
-        markStreamingState({ streaming: false, failed: true });
+          const willAutoRetry =
+            createdIds.length > 0 && retryDepth === 0 && !stoppedRef.current;
+          if (willAutoRetry) {
+            // The turn was cut mid-answer; the block below regenerates it.
+            markStreamingState({ streaming: false });
+            setPhase("awaiting");
+          } else {
+            setError(
+              caught instanceof DefenseStreamError
+                ? caught.message
+                : t("studio.room.errors.unreachable"),
+            );
+            setPhase("error");
+            markStreamingState({ streaming: false, failed: true });
+          }
+        }
       } finally {
         if (abortRef.current === controller) {
           abortRef.current = null;
@@ -465,9 +540,63 @@ export function DefenseRoom() {
           });
         }
       }
+
+      // Fallback: the stream ended before the server's `done` event, so the
+      // last bubble is cut mid-sentence. Drop the partial output and regenerate
+      // this turn once from the same history.
+      const premature = !doneReceived && !failedLocally;
+      if (premature && !stoppedRef.current && isCurrent()) {
+        if (retryDepth === 0 && createdIds.length > 0) {
+          commitMessages((previous) =>
+            previous.filter((message) => !createdIds.includes(message.id)),
+          );
+          setPendingJudge(null);
+          window.setTimeout(() => {
+            if (runIdRef.current === runId) {
+              void runTurnRef.current?.(history, 1);
+            }
+          }, 300);
+          return;
+        }
+
+        setError(t("studio.room.errors.unreachable"));
+        setPhase("error");
+        markStreamingState({ streaming: false, failed: true });
+        return;
+      }
+
+      // Recovery: the server normally chains the next examiner into the same
+      // stream. If the connection was cut right after a wrap-up (dev recompile,
+      // network drop), resume from the client instead of stalling the session.
+      if (
+        wrapUpText.trim() &&
+        !nextQuestionStarted &&
+        !failedLocally &&
+        !stoppedRef.current &&
+        isCurrent()
+      ) {
+        const nextHistory: DefenseChatMessage[] = [
+          ...history,
+          {
+            role: "assistant",
+            content: wrapUpText,
+            judgeId: wrapUpJudgeId,
+            judgeName: wrapUpJudgeName,
+          },
+        ];
+        window.setTimeout(() => {
+          if (runIdRef.current === runId) {
+            void runTurnRef.current?.(nextHistory);
+          }
+        }, 300);
+      }
     },
-    [project, selectedJudges, commitMessages, t, language],
+    [project, selectedJudges, deepInquiry, commitMessages, t, language],
   );
+
+  useEffect(() => {
+    runTurnRef.current = runTurn;
+  }, [runTurn]);
 
   const invalidateReport = useCallback(() => {
     reportAbortRef.current?.abort();
@@ -492,6 +621,9 @@ export function DefenseRoom() {
     setAttachments([]);
     setImageBusy(false);
     setImageNotice(null);
+    setDeepInquiry(null);
+    setDeepInquiryStartRounds([]);
+    setPendingJudge(null);
   }, []);
 
   const handleGenerateReport = useCallback(async () => {
@@ -680,6 +812,7 @@ export function DefenseRoom() {
   };
 
   const handleStop = () => {
+    stoppedRef.current = true;
     abortRef.current?.abort();
   };
 
@@ -706,12 +839,19 @@ export function DefenseRoom() {
   }
 
   const completedTurns = messages.filter(
-    (message) => message.role === "assistant" && !message.streaming,
+    (message) =>
+      message.role === "assistant" && !message.streaming && !message.wrapUp,
   ).length;
+  // While deep inquiry is active the floor stays with that examiner, so the
+  // "up next" indicator must not advance with the round counter.
+  const deepInquirySpeaker = deepInquiry
+    ? selectedJudges.find((judge) => judge.id === deepInquiry.judgeId) ?? null
+    : null;
   const nextSpeaker =
-    selectedJudges.length > 0
+    deepInquirySpeaker ??
+    (selectedJudges.length > 0
       ? selectedJudges[completedTurns % selectedJudges.length]
-      : null;
+      : null);
   const canGenerateReport =
     !busy &&
     reportStatus !== "loading" &&
@@ -810,6 +950,9 @@ export function DefenseRoom() {
             viewer={authState?.user ?? null}
             judges={selectedJudges}
             activeJudge={nextSpeaker}
+            judgingJudge={pendingJudge}
+            deepInquiry={deepInquiry}
+            deepInquiryStartRounds={deepInquiryStartRounds}
             messages={messages}
             phase={phase}
             error={error}
@@ -840,7 +983,6 @@ export function DefenseRoom() {
         <div className="space-y-6 xl:col-span-4">
           <JudgeSquadPanel
             judges={selectedJudges}
-            nextJudgeId={nextSpeaker?.id ?? null}
             onRemove={(id) => {
               const next = selectedJudges.filter((judge) => judge.id !== id);
               setSelectedJudges(next);

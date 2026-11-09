@@ -10,6 +10,11 @@ const studio = {
     uplink: "实时链路",
     sse: "流式输出",
     sessionNote: "本次答辩记录 · 3 位智能评委",
+    deepInquiry: {
+      badge: "深度质询模式",
+      started: "已开启深度质询",
+      focus: "聚焦：{trigger}",
+    },
     guestBanner:
       "访客模式 · 剩余 {remaining}/{limit} 轮 · 登录后解锁云端历史、文件管理与报告导出",
     aiMaintenance: "系统 AI 服务维护中，暂无法发起答辩",

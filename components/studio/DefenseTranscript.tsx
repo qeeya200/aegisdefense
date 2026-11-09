@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -22,6 +22,7 @@ import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type {
   AccountUser,
+  DefenseDeepInquiry,
   DefenseRoomMessage,
   DefenseRoomPhase,
   JudgeProfile,
@@ -34,11 +35,17 @@ const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
   technical: "judges.styles.technical",
 };
 
+const META_TAG_CLASS =
+  "rounded-full border border-white/[0.08] bg-white/[0.03] px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em] text-slate-500";
+
 interface DefenseTranscriptProps {
   projectTitle: string;
   viewer: AccountUser | null;
   judges: JudgeProfile[];
   activeJudge: JudgeProfile | null;
+  judgingJudge?: JudgeProfile | null;
+  deepInquiry?: DefenseDeepInquiry | null;
+  deepInquiryStartRounds?: number[];
   messages: DefenseRoomMessage[];
   phase: DefenseRoomPhase;
   error: string | null;
@@ -52,6 +59,9 @@ export function DefenseTranscript({
   viewer,
   judges,
   activeJudge,
+  judgingJudge = null,
+  deepInquiry = null,
+  deepInquiryStartRounds = [],
   messages,
   phase,
   error,
@@ -62,7 +72,7 @@ export function DefenseTranscript({
   const { t } = useLanguage();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<PreviewImage | null>(null);
-  const openingJudge = activeJudge ?? judges[0] ?? null;
+  const openingJudge = judgingJudge ?? activeJudge ?? judges[0] ?? null;
 
   useEffect(() => {
     const node = scrollRef.current;
@@ -73,7 +83,7 @@ export function DefenseTranscript({
   const roundByAssistant = new Map<string, number>();
   let round = 0;
   for (const message of messages) {
-    if (message.role === "assistant") {
+    if (message.role === "assistant" && !message.wrapUp) {
       round += 1;
       roundByAssistant.set(message.id, round);
     }
@@ -85,9 +95,26 @@ export function DefenseTranscript({
     <>
       <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 md:px-6"
+        className={cn(
+          "flex-1 overflow-y-auto overscroll-contain px-4 pb-5 md:px-6",
+          !deepInquiry && "pt-5",
+        )}
       >
-      <div className="mb-5 h-px bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
+      {deepInquiry ? (
+        <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-2.5 border-l-2 border-[#2563eb]/45 bg-panel/90 px-4 py-2 backdrop-blur-md dark:border-[#3b82f6]/50 md:-mx-6 md:px-6">
+          <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-[#2563eb] dark:text-[#93c5fd]">
+            {t("studio.room.deepInquiry.badge")}
+          </span>
+          {deepInquiry.trigger ? (
+            <span className="min-w-0 flex-1 truncate text-[11px] text-slate-500">
+              {t("studio.room.deepInquiry.focus").replace(
+                "{trigger}",
+                deepInquiry.trigger,
+              )}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       {isEmpty && phase === "thinking" ? (
         <div className="flex min-h-[430px] flex-col justify-center">
@@ -142,16 +169,26 @@ export function DefenseTranscript({
               );
             }
 
-            const speaker = message.judge ?? activeJudge ?? judges[0] ?? null;
+            // Never fall back to the rotating "next" speaker here: it changes
+            // between rounds and would relabel historical bubbles.
+            const speaker = message.judge ?? judges[0] ?? null;
             if (!speaker) return null;
 
+            const round = roundByAssistant.get(message.id) ?? 0;
+
             return (
-              <JudgeBubble
-                key={message.id}
-                message={message}
-                judge={speaker}
-                round={roundByAssistant.get(message.id) ?? 0}
-              />
+              <Fragment key={message.id}>
+                {deepInquiryStartRounds.includes(round) ? (
+                  <div className="flex items-center gap-3 py-1">
+                    <span className="h-px flex-1 bg-white/[0.06] dark:bg-white/[0.08]" />
+                    <span className="shrink-0 font-mono text-[8px] uppercase tracking-[0.18em] text-[#2563eb] dark:text-[#93c5fd]">
+                      {t("studio.room.deepInquiry.started")}
+                    </span>
+                    <span className="h-px flex-1 bg-white/[0.06] dark:bg-white/[0.08]" />
+                  </div>
+                ) : null}
+                <JudgeBubble message={message} judge={speaker} round={round} />
+              </Fragment>
             );
           })}
 
@@ -218,11 +255,10 @@ function UserBubble({
   return (
     <div className="flex animate-fade-up justify-end">
       <div className="max-w-[88%]">
-        <div className="mb-1.5 flex items-center justify-end gap-2">
+        <div className="mb-1.5 flex items-center justify-end">
           <span className="font-mono text-[7.5px] uppercase tracking-[0.18em] text-slate-600">
             {t("studio.transcript.candidate")}
           </span>
-          <span className="h-1 w-1 rounded-full bg-cyan-300/60" />
         </div>
         <div className="flex items-start gap-2.5">
           <div className="min-w-0 flex-1 rounded-xl rounded-tr-sm border border-cyan-400/25 bg-cyan-400/[0.065] px-4 py-3 text-[13px] leading-6 text-cyan-50/90 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
@@ -276,21 +312,22 @@ function JudgeBubble({
           >
             {name}
           </span>
-          <span className="text-[8px] text-slate-700">·</span>
-          <span className="font-mono text-[8px] uppercase tracking-[0.13em] text-slate-600">
+          <span className={META_TAG_CLASS}>
             {t(STYLE_KEYS[judge.style])}
           </span>
           {!judge.isSystem ? (
-            <span className="rounded-full border border-line/60 px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em] text-slate-500">
+            <span className={META_TAG_CLASS}>
               {t("judges.defense.customBadge")}
             </span>
           ) : null}
-          <span className="ml-auto font-mono text-[7px] uppercase tracking-[0.16em] text-slate-700">
-            {t("studio.transcript.round").replace(
-              "{round}",
-              String(round).padStart(2, "0"),
-            )}
-          </span>
+          {!message.wrapUp ? (
+            <span className="ml-auto font-mono text-[7px] uppercase tracking-[0.16em] text-slate-700">
+              {t("studio.transcript.round").replace(
+                "{round}",
+                String(round).padStart(2, "0"),
+              )}
+            </span>
+          ) : null}
         </div>
 
         <div

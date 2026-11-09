@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Gauge, Users, X } from "lucide-react";
+import { Gauge, Users, X } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { judgeName } from "@/lib/judges";
@@ -16,13 +16,11 @@ const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
 
 interface JudgeSquadPanelProps {
   judges: JudgeProfile[];
-  nextJudgeId?: string | null;
   onRemove: (id: string) => void;
 }
 
 export function JudgeSquadPanel({
   judges,
-  nextJudgeId,
   onRemove,
 }: JudgeSquadPanelProps) {
   const { t, language } = useLanguage();
@@ -56,22 +54,12 @@ export function JudgeSquadPanel({
           <div className="divide-y divide-white/[0.045]">
             {judges.map((judge) => {
               const name = judgeName(judge, language);
-              const isNext = judge.id === nextJudgeId;
 
               return (
                 <div
                   key={judge.id}
                   className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-white/[0.018]"
                 >
-                  <span className="grid h-3.5 w-3.5 shrink-0 place-items-center">
-                    {isNext ? (
-                      <ChevronRight
-                        role="img"
-                        className="h-3.5 w-3.5 animate-pulse text-[#2563eb] dark:text-[#93c5fd]"
-                        aria-label={t("studio.panel.nextUp")}
-                      />
-                    ) : null}
-                  </span>
                   <UserAvatar
                     user={{ id: judge.id, nickname: name, avatar: judge.avatar }}
                     size="sm"

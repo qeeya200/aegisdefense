@@ -21,6 +21,7 @@ import {
 import { retrieveJudgeKnowledge } from "@/lib/judge-rag";
 import type {
   ContentLanguage,
+  DefenseChatMessage,
   DefenseProjectContext,
   JudgeProfile,
 } from "@/types";
@@ -72,6 +73,69 @@ function buildRetrievalQuery(
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+/**
+ * A wrap-up must never contain questions; strip any interrogative clause the
+ * model still produced before the client sees it.
+ */
+function stripWrapUpQuestions(text: string): string {
+  return text
+    .replace(/[^。！？.!?]*[?？]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Chinese interrogatives often end with a full stop instead of a question mark
+ * ("请给出具体数字。"), so a wrap-up also drops clauses that read as questions.
+ */
+const INTERROGATIVE_CLAUSE =
+  /(什么|怎么|如何|为什么|为什么|多少|多久|几秒|几个人|谁|哪个|哪些|是否|能否|吗[。！!\s]|呢[。！!\s]|请给出|请说明|请直接回答|告诉我)/;
+
+function stripInterrogativeClauses(text: string): string {
+  return text
+    .split(/(?<=[。！!；;\n])/)
+    .filter((clause) => !INTERROGATIVE_CLAUSE.test(clause))
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Guarantees the wrap-up ends with an explicit hand-off. Models sometimes emit
+ * an imperative follow-up ("state your real config") with no question mark and
+ * never mention the next examiner, which reads like an unanswered question.
+ */
+function ensureHandoff(
+  text: string,
+  nextJudgeName: string | null,
+  language: "cn" | "en" | undefined,
+): string {
+  const body = stripInterrogativeClauses(stripWrapUpQuestions(text));
+  const handoffPattern = /(移交|交给|交由|轮换|发言权|hand(s|ed)? (the )?(floor|turn)|moves? to|pass(es)? (the )?(floor|turn)|next examiner)/i;
+  const namesNext = nextJudgeName ? body.includes(nextJudgeName) : false;
+  if (body && handoffPattern.test(body) && (!nextJudgeName || namesNext)) {
+    return body;
+  }
+
+  const suffix =
+    language === "cn"
+      ? nextJudgeName
+        ? `本轮质询到此结束，发言权移交给${nextJudgeName}。`
+        : "本轮质询到此结束。"
+      : nextJudgeName
+        ? `This line of questioning ends here; the floor moves to ${nextJudgeName}.`
+        : "This line of questioning ends here.";
+
+  // If every clause was interrogative, the wrap-up would otherwise collapse to
+  // a bare hand-off sentence; keep a neutral, factual closing statement.
+  const fallbackBody =
+    language === "cn"
+      ? "本轮未获得可核验的回答，相关缺口记录在案。"
+      : "No verifiable answer was given in this turn; the gap is recorded.";
+
+  return `${body || fallbackBody} ${suffix}`;
 }
 
 /** Resolves the selected judges and enforces visitor / ownership access. */
@@ -251,12 +315,13 @@ export async function POST(request: Request) {
     setGuestTurnsUsed(used + 1);
   }
 
-  let orchestration: ReturnType<typeof orchestrateDefenseStream>;
+  let orchestration: Awaited<ReturnType<typeof orchestrateDefenseStream>>;
   try {
-    orchestration = orchestrateDefenseStream({
+    orchestration = await orchestrateDefenseStream({
       project: payload.project,
       messages: payload.messages,
       judges: judgeRuntimes,
+      deepInquiry: payload.deepInquiry,
       language: payload.language,
       abortSignal: abortController.signal,
       provider: getEffectiveProviderConfig() ?? undefined,
@@ -274,7 +339,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const { agent, model, turn, judge, stream } = orchestration;
+  const { agent, model, turn, judge, deepInquiry, wrapUp, nextJudgeName, stream } =
+    orchestration;
   if (judge) incrementJudgeUsage(judge.id);
   const encoder = new TextEncoder();
 
@@ -297,22 +363,148 @@ export async function POST(request: Request) {
       send("meta", {
         agent,
         judge: judge ?? null,
+        deepInquiry,
+        wrapUp,
+        nextJudgeName,
         model,
         turn,
         historyLength: payload.messages.length,
       });
 
       let charCount = 0;
+      let speakerId = agent.id;
+      let finalTurn = turn;
 
       try {
+        let wrapUpText = "";
         for await (const text of stream) {
           if (closed) break;
           charCount += text.length;
-          send("delta", { text });
+          if (wrapUp) {
+            // Buffer the wrap-up so questions can be stripped before the
+            // candidate ever sees them.
+            wrapUpText += text;
+          } else {
+            send("delta", { text });
+          }
+        }
+
+        if (wrapUp && !closed) {
+          const cleaned = ensureHandoff(
+            wrapUpText,
+            nextJudgeName,
+            payload.language,
+          );
+          wrapUpText = cleaned;
+          send("delta", { text: cleaned });
+
+          // The server chains the hand-off turn itself so the next examiner's
+          // question always follows the wrap-up, regardless of client timing.
+          if (judge && judgeRuntimes) {
+            const followMessages: DefenseChatMessage[] = [
+              ...payload.messages,
+              {
+                role: "assistant",
+                content: wrapUpText,
+                judgeId: judge.id,
+                judgeName: judge.name,
+              },
+              {
+                // Explicit prompt so the next examiner always answers with a
+                // question instead of an empty continuation.
+                role: "user",
+                content:
+                  payload.language === "cn"
+                    ? "（评委席位已交接，请提出你的问题。）"
+                    : "(The floor is yours — ask your question.)",
+              },
+            ];
+
+            let attemptMessages = followMessages;
+            let followChunks = 0;
+
+            // Providers occasionally finish a follow-up completion with no
+            // content at all (all budget spent on hidden reasoning). Retry once
+            // with a tighter nudge and a larger answer budget before giving up.
+            for (let attempt = 0; attempt < 2 && !closed; attempt += 1) {
+              const baseProvider = getEffectiveProviderConfig();
+              const followProvider =
+                attempt === 0 || !baseProvider
+                  ? baseProvider ?? undefined
+                  : {
+                      ...baseProvider,
+                      temperature: 0.5,
+                      maxTokens: Math.max(baseProvider.maxTokens ?? 700, 1_200),
+                    };
+
+              const followUp = await orchestrateDefenseStream({
+                project: payload.project,
+                messages: attemptMessages,
+                judges: judgeRuntimes,
+                forceNextJudge: true,
+                language: payload.language,
+                abortSignal: abortController.signal,
+                provider: followProvider,
+              });
+
+              if (followUp.judge) incrementJudgeUsage(followUp.judge.id);
+              speakerId = followUp.agent.id;
+              finalTurn = followUp.turn;
+
+              send("handoff", {
+                agent: followUp.agent,
+                judge: followUp.judge ?? null,
+                model: followUp.model,
+                turn: followUp.turn,
+                historyLength: attemptMessages.length,
+              });
+
+              for await (const chunk of followUp.stream) {
+                if (closed) break;
+                followChunks += 1;
+                charCount += chunk.length;
+                send("delta", { text: chunk });
+              }
+
+              if (followChunks > 0 || closed) break;
+
+              attemptMessages = [
+                ...followMessages,
+                {
+                  role: "user",
+                  content:
+                    payload.language === "cn"
+                      ? "（只输出一个直接的问题，不要解释，不要复述。）"
+                      : "(Output one direct question only. No explanation, no recap.)",
+                },
+              ];
+            }
+
+            if (!closed && followChunks === 0) {
+              // Both attempts came back empty. Stay silent here so the client's
+              // post-wrap-up recovery can re-request; that path lands directly
+              // on the next examiner instead of replaying this wrap-up.
+              console.error(
+                "[defense] follow-up completion returned no content",
+              );
+            }
+          }
+        }
+
+        if (!closed && !wrapUp && charCount === 0) {
+          // A turn with no content at all would leave the room waiting forever.
+          send("error", {
+            code: "UPSTREAM_EMPTY",
+            message:
+              payload.language === "cn"
+                ? "评委没有返回内容，请重试这一轮。"
+                : "The examiner returned no content. Retry this turn.",
+          });
+          return;
         }
 
         if (!closed) {
-          send("done", { agentId: agent.id, turn, chars: charCount });
+          send("done", { agentId: speakerId, turn: finalTurn, chars: charCount });
         }
       } catch (error) {
         if (!abortController.signal.aborted) {
