@@ -1,6 +1,7 @@
 const report = {
   loading: "正在生成报告……",
   dateUnknown: "日期未知",
+  printHeader: "衡鉴 Vetrum · 多维智能评估报告",
   empty: {
     title: "报告尚未生成",
     description:

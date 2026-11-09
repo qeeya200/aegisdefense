@@ -215,6 +215,23 @@ export function ReportWorkspace() {
 
   return (
     <div className="space-y-5">
+      <header className="hidden print-flow print:block">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#2563eb]/35 pb-3">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#2563eb]">
+              {t("report.printHeader")}
+            </p>
+            <p className="mt-1 text-[15px] font-semibold leading-snug text-slate-100">
+              {report.headline || project.title}
+            </p>
+          </div>
+          <div className="text-right font-mono text-[8px] uppercase tracking-[0.12em] text-slate-500">
+            <p>{project.title}</p>
+            <p className="mt-0.5">{generatedAt}</p>
+          </div>
+        </div>
+      </header>
+
       <Panel className="animate-fade-up">
         <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[1.45fr_auto]">
           <div className="min-w-0">
@@ -664,7 +681,7 @@ function VulnerabilityCard({
     : null;
 
   return (
-    <article className="group relative overflow-hidden rounded-xl border border-line/60 bg-elevated/45 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#2563eb]/30 hover:bg-elevated/70 hover:shadow-[0_10px_30px_-18px_rgba(37,99,235,0.5)]">
+    <article className="group relative overflow-hidden rounded-xl border border-line/60 bg-elevated/45 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#2563eb]/30 hover:bg-elevated/70 hover:shadow-[0_10px_30px_-18px_rgba(37,99,235,0.5)] print:break-inside-avoid">
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge
           tone={SEVERITY_TONE[vulnerability.severity]}

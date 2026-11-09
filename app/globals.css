@@ -468,8 +468,59 @@ html.lang-transition main {
     margin: 12mm;
   }
 
+  /* Printing always uses the light paper palette, even if the app is dark. */
+  html[data-theme="dark"] {
+    color-scheme: light;
+    --canvas: 255 255 255;
+    --surface: 255 255 255;
+    --panel: 255 255 255;
+    --elevated: 241 245 249;
+    --overlay: 15 23 42;
+    --line: 226 232 240;
+    --ink: 15 23 42;
+    --glass: 255 255 255;
+    --white: 15 23 42;
+    --black: 226 232 240;
+    --slate-100: 15 23 42;
+    --slate-200: 15 23 42;
+    --slate-300: 30 41 59;
+    --slate-400: 51 65 85;
+    --slate-500: 71 85 105;
+    --slate-600: 71 85 105;
+    --slate-700: 51 65 85;
+    --slate-800: 148 163 184;
+    --cyan-50: 37 99 235;
+    --cyan-100: 37 99 235;
+    --cyan-200: 29 78 216;
+    --cyan-300: 37 99 235;
+    --cyan-400: 37 99 235;
+    --cyan-500: 29 78 216;
+    --cyan-600: 30 64 175;
+    --violet-200: 29 78 216;
+    --violet-300: 37 99 235;
+    --violet-400: 37 99 235;
+    --violet-500: 29 78 216;
+    --fuchsia-200: 29 78 216;
+    --fuchsia-300: 37 99 235;
+    --fuchsia-400: 37 99 235;
+    --fuchsia-500: 29 78 216;
+    --emerald-200: 29 78 216;
+    --emerald-300: 37 99 235;
+    --emerald-400: 37 99 235;
+    --amber-200: 29 78 216;
+    --amber-300: 37 99 235;
+    --amber-400: 37 99 235;
+    --rose-100: 30 64 175;
+    --rose-200: 29 78 216;
+    --rose-300: 37 99 235;
+    --rose-400: 37 99 235;
+  }
+
   html,
   body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
     background: #ffffff !important;
   }
 
@@ -477,6 +528,54 @@ html.lang-transition main {
     max-width: none !important;
     margin: 0 !important;
     padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* Remove screen-only scroll caps so the full document can paginate. */
+  .print-expand {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Long report cards must be allowed to flow across pages. */
+  .print-flow {
+    break-after: auto !important;
+    break-inside: auto !important;
+    page-break-after: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  /* Never split a single chat bubble across a page boundary. */
+  .chat-message {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Collapsed <details> accordions still print their full content. */
+  details > *:not(summary) {
+    display: block !important;
+  }
+
+  /* Truncated screen text must not lose characters on paper. */
+  main .truncate {
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: normal !important;
+  }
+
+  /* Charts sized for the screen must not spill past the page width. */
+  .recharts-wrapper,
+  .recharts-surface {
+    max-width: 100% !important;
+  }
+
+  /* Print the settled state instead of a mid-animation frame. */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 
   /* Keep the exact card tints and borders in the printed output. */

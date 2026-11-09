@@ -76,6 +76,21 @@ export function ReportExportActions() {
     };
   }, [open]);
 
+  useEffect(() => {
+    // Covers the browser's own Ctrl/Cmd+P path as well as the menu action:
+    // every collapsed remediation block must be open before layout starts.
+    const expandDetails = () => {
+      document
+        .querySelectorAll<HTMLDetailsElement>("main details")
+        .forEach((node) => {
+          node.open = true;
+        });
+    };
+
+    window.addEventListener("beforeprint", expandDetails);
+    return () => window.removeEventListener("beforeprint", expandDetails);
+  }, []);
+
   const handleMarkdown = () => {
     setOpen(false);
     const stored = loadDefenseReport();
@@ -98,9 +113,31 @@ export function ReportExportActions() {
     const restore = () => setTheme(theme);
     window.addEventListener("afterprint", restore, { once: true });
     setTheme("light");
-    // Wait for the theme transition to settle so the print snapshot captures
-    // the final light palette rather than a mid-transition colour.
-    window.setTimeout(() => window.print(), 550);
+
+    // Expand every collapsed remediation block before the snapshot is taken.
+    document
+      .querySelectorAll<HTMLDetailsElement>("main details")
+      .forEach((node) => {
+        node.open = true;
+      });
+
+    void (async () => {
+      try {
+        await document.fonts?.ready;
+      } catch {
+        // Font loading is best-effort; do not block the export.
+      }
+
+      // Two frames let React apply the light palette and the expanded
+      // transcript settle before the print dialog captures the page.
+      await new Promise<void>((resolve) => {
+        window.requestAnimationFrame(() =>
+          window.requestAnimationFrame(() => resolve()),
+        );
+      });
+
+      window.setTimeout(() => window.print(), 300);
+    })();
   };
 
   // Visitors can read their local report but cannot export it.

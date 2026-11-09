@@ -85,7 +85,7 @@ export function FixPromptButton({
       title={description}
       aria-label={actionLabel}
       className={cn(
-        "group inline-flex items-center gap-1.5 rounded border px-2 py-1 font-mono text-[8px] uppercase tracking-[0.13em] transition-all duration-200",
+        "group inline-flex items-center gap-1.5 rounded border px-2 py-1 font-mono text-[8px] uppercase tracking-[0.13em] transition-all duration-200 print:hidden",
         state === "copied"
           ? "border-emerald-400/35 bg-emerald-400/[0.08] text-emerald-300"
           : state === "error"

@@ -1,6 +1,7 @@
 const report = {
   loading: "Generating report…",
   dateUnknown: "Unknown date",
+  printHeader: "Vetrum · Multidimensional Evaluation Report",
   empty: {
     title: "No report yet",
     description:

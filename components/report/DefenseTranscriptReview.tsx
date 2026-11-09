@@ -52,7 +52,7 @@ export function DefenseTranscriptReview({
 
   return (
     <>
-      <CyberCard className="animate-fade-up animate-delay-300">
+      <CyberCard className="print-flow animate-fade-up animate-delay-300">
         <div className="flex flex-wrap items-center gap-2.5 border-b border-line/60 px-5 py-4">
           <span className="grid h-7 w-7 place-items-center rounded border border-cyan-400/20 bg-cyan-400/[0.06]">
             <MessagesSquare
@@ -72,7 +72,7 @@ export function DefenseTranscriptReview({
             type="button"
             onClick={() => setOpen((previous) => !previous)}
             aria-expanded={open}
-            className="ml-auto flex items-center gap-1.5 rounded-md border border-line/60 bg-elevated/45 px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.12em] text-slate-400 transition-colors hover:border-cyan-400/40 hover:text-slate-200 dark:hover:text-slate-200"
+            className="ml-auto flex items-center gap-1.5 rounded-md border border-line/60 bg-elevated/45 px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.12em] text-slate-400 transition-colors hover:border-cyan-400/40 hover:text-slate-200 dark:hover:text-slate-200 print:hidden"
           >
             {open
               ? t("report.transcript.collapse")
@@ -87,14 +87,13 @@ export function DefenseTranscriptReview({
           </button>
         </div>
 
-        {open ? (
-          <div className="px-5 py-4">
+        <div className={cn("px-5 py-4", !open && "hidden print:block")}>
             {messages.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line/70 px-4 py-6 text-center text-[11px] leading-6 text-slate-600">
                 {t("report.transcript.empty")}
               </p>
             ) : (
-              <div className="max-h-[520px] space-y-5 overflow-y-auto pr-1">
+              <div className="print-expand max-h-[520px] space-y-5 overflow-y-auto pr-1">
                 {messages.map((message, index) => {
                   if (message.role === "user") {
                     return (
@@ -132,8 +131,7 @@ export function DefenseTranscriptReview({
                 })}
               </div>
             )}
-          </div>
-        ) : null}
+        </div>
       </CyberCard>
 
       <ImageLightbox
@@ -171,7 +169,7 @@ function CandidateRow({
   const hasText = message.content.trim().length > 0;
 
   return (
-    <div className="flex animate-fade-up justify-end">
+    <div className="chat-message flex animate-fade-up justify-end">
       <div className="max-w-[88%]">
         <div className="mb-1.5 flex items-center justify-end">
           <span className="font-mono text-[7.5px] uppercase tracking-[0.18em] text-slate-600">
@@ -230,7 +228,7 @@ function JudgeRow({
     : null;
 
   return (
-    <div className="flex animate-fade-up gap-3">
+    <div className="chat-message flex animate-fade-up gap-3">
       <UserAvatar
         user={{
           id: message.judgeId ?? "judge",
