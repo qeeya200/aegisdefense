@@ -118,7 +118,6 @@ const account = {
       smsTitle: "阿里云短信",
       accessKeyId: "AccessKey ID",
       accessKeySecret: "AccessKey Secret",
-      secretKept: "已保存密钥。保持掩码值即可不修改。",
       signName: "短信签名",
       templateCode: "模板 Code",
       templateParam: "模板参数",

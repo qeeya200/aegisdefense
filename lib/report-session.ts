@@ -32,6 +32,8 @@ export interface StoredTranscriptMessage {
   judgeNameZh?: string | null;
   judgeAvatar?: string | null;
   judgeStyle?: JudgeStyle;
+  /** Wrap-up turns close a line of questioning instead of opening a round. */
+  wrapUp?: boolean;
   at?: string;
   attachments?: ChatImageAttachment[];
 }
@@ -40,6 +42,8 @@ export interface StoredDefenseReport {
   report: DefenseReport;
   project: StoredDefenseProject;
   transcript?: StoredTranscriptMessage[];
+  /** Rounds whose first answer opened a deep-inquiry sequence. */
+  deepInquiryRounds?: number[];
   savedAt: string;
 }
 
@@ -107,6 +111,7 @@ function toTranscript(
           : null;
       entry.judgeStyle = judge.style;
     }
+    if (message.wrapUp) entry.wrapUp = true;
     const attachments = attachmentsByIndex.get(index);
     if (attachments?.length) entry.attachments = attachments;
     return entry;
@@ -203,6 +208,7 @@ function parseTranscript(value: unknown): StoredTranscriptMessage[] {
         judgeNameZh,
         judgeAvatar,
         judgeStyle,
+        wrapUp: entry.wrapUp === true ? true : undefined,
         at: typeof entry.at === "string" ? entry.at : undefined,
         attachments: attachments.length > 0 ? attachments : undefined,
       },
@@ -214,8 +220,15 @@ export function persistDefenseReport(
   report: DefenseReport,
   project: DefenseProjectContext,
   messages?: DefenseRoomMessage[],
+  deepInquiryRounds?: number[],
 ): StoredDefenseReport | null {
   if (typeof window === "undefined") return null;
+
+  const rounds = Array.isArray(deepInquiryRounds)
+    ? deepInquiryRounds.filter(
+        (round) => Number.isFinite(round) && round > 0,
+      )
+    : [];
 
   const payload: StoredDefenseReport = {
     report,
@@ -229,6 +242,7 @@ export function persistDefenseReport(
     transcript: toTranscript(messages),
     savedAt: new Date().toISOString(),
   };
+  if (rounds.length > 0) payload.deepInquiryRounds = rounds;
 
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -284,6 +298,12 @@ export function loadDefenseReport(): StoredDefenseReport | null {
           : [],
       },
       transcript: parseTranscript(parsed.transcript),
+      deepInquiryRounds: Array.isArray(parsed.deepInquiryRounds)
+        ? parsed.deepInquiryRounds.filter(
+            (round): round is number =>
+              typeof round === "number" && Number.isFinite(round) && round > 0,
+          )
+        : undefined,
       savedAt:
         typeof parsed.savedAt === "string"
           ? parsed.savedAt

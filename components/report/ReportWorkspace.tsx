@@ -549,7 +549,10 @@ export function ReportWorkspace() {
         </Panel>
       </div>
 
-      <DefenseTranscriptReview transcript={stored.transcript} />
+      <DefenseTranscriptReview
+        transcript={stored.transcript}
+        deepInquiryRounds={stored.deepInquiryRounds}
+      />
 
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 px-1 pt-4 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-700">
         <span className="flex flex-wrap items-center gap-3">

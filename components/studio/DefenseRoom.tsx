@@ -687,6 +687,7 @@ export function DefenseRoom() {
         generated,
         toProjectContext(project),
         messagesRef.current,
+        deepInquiryStartRounds,
       );
       if (stored) void syncReportToCloud(stored);
 
@@ -708,7 +709,15 @@ export function DefenseRoom() {
         reportAbortRef.current = null;
       }
     }
-  }, [project, t, language, selectedJudges, router, clearDefenseRecord]);
+  }, [
+    project,
+    t,
+    language,
+    selectedJudges,
+    deepInquiryStartRounds,
+    router,
+    clearDefenseRecord,
+  ]);
 
   const handleOpenReport = () => {
     void handleGenerateReport();
@@ -985,6 +994,10 @@ export function DefenseRoom() {
             judges={selectedJudges}
             onRemove={(id) => {
               const next = selectedJudges.filter((judge) => judge.id !== id);
+              setSelectedJudges(next);
+              saveSelectedJudges(next);
+            }}
+            onReorder={(next) => {
               setSelectedJudges(next);
               saveSelectedJudges(next);
             }}

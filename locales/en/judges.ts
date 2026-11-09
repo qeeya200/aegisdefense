@@ -133,6 +133,7 @@ const judges = {
       single: "This judge leads every turn",
       count: "{count} judges ready",
       remove: "Remove from panel",
+      reorder: "Drag to reorder",
       limit: "A defense panel can hold up to {count} judges.",
     },
     errors: {

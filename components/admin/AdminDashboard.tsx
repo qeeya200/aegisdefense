@@ -661,11 +661,6 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                     }
                     className={FIELD_CLASS}
                   />
-                  {settings.sms.accessKeySecretSet ? (
-                    <p className="mt-1 text-[10px] text-slate-600">
-                      {t("admin.settings.secretKept")}
-                    </p>
-                  ) : null}
                 </div>
                 <div>
                   <label className={LABEL_CLASS} htmlFor="admin-sign-name">

@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { Gauge, Users, X } from "lucide-react";
+import { Gauge, GripVertical, Users, X } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { judgeName } from "@/lib/judges";
 import type { TranslationKey } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import type { JudgeProfile, JudgeStyle } from "@/types";
 
 const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
@@ -17,13 +19,45 @@ const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
 interface JudgeSquadPanelProps {
   judges: JudgeProfile[];
   onRemove: (id: string) => void;
+  onReorder: (next: JudgeProfile[]) => void;
 }
 
 export function JudgeSquadPanel({
   judges,
   onRemove,
+  onReorder,
 }: JudgeSquadPanelProps) {
   const { t, language } = useLanguage();
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+  const sortable = judges.length > 1;
+
+  const move = (id: string, direction: -1 | 1) => {
+    const index = judges.findIndex((judge) => judge.id === id);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= judges.length) return;
+
+    const next = [...judges];
+    const [entry] = next.splice(index, 1);
+    next.splice(target, 0, entry);
+    onReorder(next);
+  };
+
+  const dropOn = (targetId: string) => {
+    const sourceId = draggingId;
+    setDraggingId(null);
+    setOverId(null);
+    if (!sourceId || sourceId === targetId) return;
+
+    const from = judges.findIndex((judge) => judge.id === sourceId);
+    const to = judges.findIndex((judge) => judge.id === targetId);
+    if (from < 0 || to < 0) return;
+
+    const next = [...judges];
+    const [entry] = next.splice(from, 1);
+    next.splice(to, 0, entry);
+    onReorder(next);
+  };
 
   return (
     <div className="overflow-hidden rounded-xl border border-line/70 bg-panel">
@@ -32,6 +66,11 @@ export function JudgeSquadPanel({
         <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
           {t("judges.squad.title")}
         </span>
+        {sortable ? (
+          <span className="ml-auto font-mono text-[7px] uppercase tracking-[0.14em] text-slate-600">
+            {t("judges.squad.reorder")}
+          </span>
+        ) : null}
       </div>
 
       {judges.length === 0 ? (
@@ -50,44 +89,94 @@ export function JudgeSquadPanel({
           </div>
         </div>
       ) : (
-        <>
-          <div className="divide-y divide-white/[0.045]">
-            {judges.map((judge) => {
-              const name = judgeName(judge, language);
+        <div className="divide-y divide-white/[0.045]">
+          {judges.map((judge) => {
+            const name = judgeName(judge, language);
 
-              return (
-                <div
-                  key={judge.id}
-                  className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-white/[0.018]"
-                >
-                  <UserAvatar
-                    user={{ id: judge.id, nickname: name, avatar: judge.avatar }}
-                    size="sm"
-                    className="h-8 w-8"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12px] font-medium text-slate-100">
-                      {name}
-                    </p>
-                    <p className="mt-1 flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.1em] text-slate-500">
-                      <Gauge className="h-2.5 w-2.5" />
-                      {t(STYLE_KEYS[judge.style])} · {judge.aggressiveness}/5
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onRemove(judge.id)}
-                    aria-label={t("judges.squad.remove")}
-                    title={t("judges.squad.remove")}
-                    className="grid h-7 w-7 shrink-0 place-items-center rounded text-slate-500 opacity-0 transition-all hover:bg-elevated hover:text-slate-200 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+            return (
+              <div
+                key={judge.id}
+                draggable={sortable}
+                onDragStart={(event) => {
+                  if (!sortable) return;
+                  setDraggingId(judge.id);
+                  event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/plain", judge.id);
+                }}
+                onDragOver={(event) => {
+                  if (!draggingId || draggingId === judge.id) return;
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = "move";
+                  setOverId(judge.id);
+                }}
+                onDragLeave={() => {
+                  setOverId((current) =>
+                    current === judge.id ? null : current,
+                  );
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  dropOn(judge.id);
+                }}
+                onDragEnd={() => {
+                  setDraggingId(null);
+                  setOverId(null);
+                }}
+                className={cn(
+                  "group flex items-center gap-2.5 px-3 py-3.5 transition-colors hover:bg-white/[0.018]",
+                  sortable && "cursor-grab active:cursor-grabbing",
+                  draggingId === judge.id && "opacity-40",
+                  overId === judge.id &&
+                    "bg-[#2563eb]/[0.06] shadow-[inset_2px_0_0_0_rgba(37,99,235,0.65)]",
+                )}
+              >
+                {sortable ? (
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    aria-label={t("judges.squad.reorder")}
+                    title={t("judges.squad.reorder")}
+                    onKeyDown={(event) => {
+                      if (event.key === "ArrowUp") {
+                        event.preventDefault();
+                        move(judge.id, -1);
+                      } else if (event.key === "ArrowDown") {
+                        event.preventDefault();
+                        move(judge.id, 1);
+                      }
+                    }}
+                    className="grid h-7 w-4 shrink-0 cursor-grab place-items-center rounded text-slate-600 opacity-0 transition-opacity hover:text-slate-300 focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing [@media(hover:none)]:opacity-100"
                   >
-                    <X className="h-3 w-3" />
-                  </button>
+                    <GripVertical className="h-3.5 w-3.5" />
+                  </span>
+                ) : null}
+                <UserAvatar
+                  user={{ id: judge.id, nickname: name, avatar: judge.avatar }}
+                  size="sm"
+                  className="h-8 w-8"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[12px] font-medium text-slate-100">
+                    {name}
+                  </p>
+                  <p className="mt-1 flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.1em] text-slate-500">
+                    <Gauge className="h-2.5 w-2.5" />
+                    {t(STYLE_KEYS[judge.style])} · {judge.aggressiveness}/5
+                  </p>
                 </div>
-              );
-            })}
-          </div>
-        </>
+                <button
+                  type="button"
+                  onClick={() => onRemove(judge.id)}
+                  aria-label={t("judges.squad.remove")}
+                  title={t("judges.squad.remove")}
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded text-slate-500 opacity-0 transition-all hover:bg-elevated hover:text-slate-200 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
       )}
     </div>
   );

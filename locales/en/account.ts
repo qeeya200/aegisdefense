@@ -126,7 +126,6 @@ const account = {
       smsTitle: "Aliyun SMS",
       accessKeyId: "AccessKey ID",
       accessKeySecret: "AccessKey secret",
-      secretKept: "A secret is already stored. Leave the masked value to keep it.",
       signName: "Sign name",
       templateCode: "Template code",
       templateParam: "Template parameters",

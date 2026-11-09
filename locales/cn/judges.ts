@@ -128,6 +128,7 @@ const judges = {
       single: "该评委将全程提问",
       count: "{count} 位评委已就位",
       remove: "移出评委组",
+      reorder: "拖动调整顺序",
       limit: "答辩评委组最多 {count} 位评委。",
     },
     errors: {

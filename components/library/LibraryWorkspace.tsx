@@ -16,16 +16,25 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { CyberCard } from "@/components/CyberCard";
+import { META_TAG_CLASS } from "@/components/studio/DefenseTranscript";
 import { Badge } from "@/components/ui/Badge";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { readApiError } from "@/lib/auth-client";
 import { activateStoredReport } from "@/lib/history";
 import { persistProject, setActiveCloudFileId } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import type { TranslationKey } from "@/lib/i18n";
 import type { StoredDefenseReport } from "@/lib/report-session";
-import type { DefenseProject } from "@/types";
+import type { DefenseProject, JudgeStyle } from "@/types";
 
 type Tab = "files" | "reports" | "logs";
+
+const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
+  sharp: "judges.styles.sharp",
+  encouraging: "judges.styles.encouraging",
+  technical: "judges.styles.technical",
+};
 
 interface LibraryFile {
   id: string;
@@ -594,31 +603,81 @@ export function LibraryWorkspace() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-              {viewer.messages.map((message, index) => (
-                <div
-                  key={`${message.role}-${index}`}
-                  className={cn(
-                    "rounded-lg border px-3 py-2.5 text-[12px] leading-5",
-                    message.role === "user"
-                      ? "border-[#2563eb]/25 bg-[#2563eb]/[0.06] text-slate-200"
-                      : "border-line/60 bg-elevated/40 text-slate-300",
-                  )}
-                >
-                  <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-500">
-                    {message.role === "user"
-                      ? t("studio.transcript.candidate")
-                      : message.judgeName
-                        ? language === "cn"
-                          ? message.judgeNameZh || message.judgeName
-                          : message.judgeName
-                        : (message.agentId ?? "examiner")}
-                  </p>
-                  <p className="whitespace-pre-wrap break-words">
-                    {message.content}
-                  </p>
-                </div>
-              ))}
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+              {viewer.messages.map((message, index) => {
+                const isUser = message.role === "user";
+                const speakerName = isUser
+                  ? null
+                  : (language === "cn"
+                      ? message.judgeNameZh || message.judgeName
+                      : message.judgeName) ?? null;
+                const styleLabel =
+                  !isUser && message.judgeStyle
+                    ? t(STYLE_KEYS[message.judgeStyle])
+                    : null;
+
+                if (isUser) {
+                  return (
+                    <div
+                      key={`${message.role}-${index}`}
+                      className="flex animate-fade-up justify-end"
+                    >
+                      <div className="max-w-[88%]">
+                        <div className="mb-1.5 flex items-center justify-end">
+                          <span className="font-mono text-[7.5px] uppercase tracking-[0.18em] text-slate-600">
+                            {t("studio.transcript.candidate")}
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <div className="min-w-0 flex-1 rounded-xl rounded-tr-sm border border-cyan-400/25 bg-cyan-400/[0.065] px-4 py-3 text-[13px] leading-6 text-cyan-50/90 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+                            <p className="whitespace-pre-wrap break-words">
+                              {message.content}
+                            </p>
+                          </div>
+                          <UserAvatar
+                            user={{
+                              id: "candidate",
+                              nickname: t("studio.transcript.candidate"),
+                            }}
+                            size="md"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div
+                    key={`${message.role}-${index}`}
+                    className="flex animate-fade-up gap-3"
+                  >
+                    <UserAvatar
+                      user={{
+                        id: message.agentId ?? "judge",
+                        nickname: speakerName,
+                      }}
+                      size="md"
+                      className="mt-0.5"
+                    />
+                    <div className="min-w-0 max-w-[86%] flex-1">
+                      <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="font-mono text-[8px] font-semibold uppercase tracking-[0.18em] text-cyan-300">
+                          {speakerName ?? t("report.transcript.judge")}
+                        </span>
+                        {styleLabel ? (
+                          <span className={META_TAG_CLASS}>{styleLabel}</span>
+                        ) : null}
+                      </div>
+                      <div className="rounded-xl rounded-tl-sm border border-cyan-400/30 bg-white/[0.018] px-4 py-3 text-[13px] leading-6 text-slate-200 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03)]">
+                        <p className="whitespace-pre-wrap break-words">
+                          {message.content}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
