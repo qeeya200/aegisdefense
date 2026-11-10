@@ -66,6 +66,8 @@ const account = {
       codeInvalid: "That verification code is incorrect.",
       smsDisabled:
         "The SMS service is temporarily unavailable. Please contact the administrator.",
+      notWhitelisted:
+        "This phone number is not on the SMS allowlist. Contact the administrator.",
       accountDisabled:
         "Your account has been disabled. Please contact the administrator.",
     },
@@ -106,7 +108,7 @@ const account = {
   admin: {
     title: "Admin console",
     description:
-      "Global AI parameters, Aliyun SMS credentials, and account oversight.",
+      "Global AI parameters, Aliyun SMS credentials, SMS anti-abuse, and account oversight.",
     stats: {
       users: "Accounts",
       admins: "Administrators",
@@ -118,12 +120,14 @@ const account = {
     settings: {
       title: "Global configuration",
       aiTitle: "AI model",
+      aiHint: "Used for defense, reports, and text parsing; changes apply on save.",
       apiKey: "API key",
       model: "Model",
       baseUrl: "Base URL",
       temperature: "Temperature",
       maxTokens: "Max tokens",
       smsTitle: "Aliyun SMS",
+      smsHint: "Used to send sign-in codes; requires Aliyun credentials, sign name, and template.",
       accessKeyId: "AccessKey ID",
       accessKeySecret: "AccessKey secret",
       signName: "Sign name",
@@ -147,6 +151,11 @@ const account = {
       minDialogueChars: "Report dialogue threshold",
       minDialogueCharsHint:
         "Total dialogue characters required before a report can be generated; 0 disables the gate.",
+      smsGuardTitle: "SMS anti-abuse",
+      smsGuardHint:
+        "When enabled, only allowlisted numbers can request a code. When disabled, every number can receive codes.",
+      smsGuardToggle: "Enable SMS allowlist",
+      smsWhitelist: "Allowlisted phone numbers",
     },
     users: {
       title: "Accounts",
@@ -161,6 +170,8 @@ const account = {
       roleUser: "User",
       promote: "Make admin",
       demote: "Remove admin",
+      confirmPromote:
+        "Make this account an administrator? Admins can access all console settings and user data.",
       delete: "Delete",
       content: "View content",
       download: "Download file",
@@ -178,10 +189,10 @@ const account = {
       deleteFailed: "The account could not be deleted.",
       status: "Status",
       actions: "Actions",
-      active: "Active",
-      disabled: "Disabled",
       disable: "Disable account",
       enable: "Enable account",
+      disabledToast: "Account disabled.",
+      enabledToast: "Account enabled.",
       statusFailed: "The account status could not be changed.",
     },
   },

@@ -5,8 +5,11 @@ import {
   Download,
   FolderOpen,
   Loader2,
+  MessageSquareText,
   RefreshCw,
   Shield,
+  ShieldAlert,
+  Sparkles,
   Trash2,
   UserRound,
   X,
@@ -22,6 +25,8 @@ import {
   TableColumn,
   TableHeader,
   TableRow,
+  Textarea,
+  Tooltip,
 } from "@heroui/react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -63,6 +68,10 @@ interface AdminSettings {
   };
   defense: {
     minDialogueChars: number;
+  };
+  smsGuard: {
+    whitelistEnabled: boolean;
+    whitelist: string[];
   };
 }
 
@@ -127,6 +136,23 @@ const INPUT_CLASSES = {
 const LABEL_CLASS =
   "mb-1.5 block font-mono text-[9px] uppercase tracking-[0.12em] text-slate-500";
 
+const TOOLTIP_CLASSES = {
+  content:
+    "border border-line/70 bg-panel px-2 py-1 text-[10px] leading-4 text-slate-300 shadow-none",
+};
+
+function parsePhoneWhitelist(value: string): string[] {
+  const seen = new Set<string>();
+  for (const entry of value.split(/[\s,;，；]+/)) {
+    const digits = entry
+      .replace(/[\s-]/g, "")
+      .replace(/^\+?86/, "")
+      .trim();
+    if (/^1[3-9]\d{9}$/.test(digits)) seen.add(digits);
+  }
+  return [...seen];
+}
+
 function formatDate(value: string | null, locale: string): string {
   if (!value) return "—";
   try {
@@ -152,6 +178,8 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
   const [pendingDeleteUser, setPendingDeleteUser] = useState<AdminUser | null>(
     null,
   );
+  const [pendingPromoteUser, setPendingPromoteUser] =
+    useState<AdminUser | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<
     (ToastNotice & { tone: ToastTone }) | null
@@ -168,6 +196,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
   const [contentFiles, setContentFiles] = useState<AdminFile[]>([]);
   const [contentReports, setContentReports] = useState<AdminReport[]>([]);
   const [contentLogs, setContentLogs] = useState<AdminLog[]>([]);
+  const [guardWhitelistText, setGuardWhitelistText] = useState("");
 
   const locale = language === "cn" ? "zh-CN" : "en-US";
 
@@ -224,11 +253,13 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
         const loadedSettings = (settingsPayload as { settings: AdminSettings })
           .settings;
         setSettings(loadedSettings);
+        setGuardWhitelistText(loadedSettings.smsGuard.whitelist.join("\n"));
         savedSnapshotRef.current = JSON.stringify({
           ai: loadedSettings.ai,
           sms: loadedSettings.sms,
           guest: loadedSettings.guest,
           defense: loadedSettings.defense,
+          smsGuard: loadedSettings.smsGuard,
         });
       }
       if (
@@ -293,6 +324,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
     features?: Partial<AdminSettings["features"]>;
     guest?: Partial<AdminSettings["guest"]>;
     defense?: Partial<AdminSettings["defense"]>;
+    smsGuard?: Partial<AdminSettings["smsGuard"]>;
   }) => {
     const current = settingsRef.current;
     if (!current) return;
@@ -303,6 +335,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
       features: { ...current.features, ...(patch.features ?? {}) },
       guest: { ...current.guest, ...(patch.guest ?? {}) },
       defense: { ...current.defense, ...(patch.defense ?? {}) },
+      smsGuard: { ...current.smsGuard, ...(patch.smsGuard ?? {}) },
     };
 
     settingsRef.current = next;
@@ -350,7 +383,13 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
           )
         : current.defense.minDialogueChars,
     };
-    const snapshot = JSON.stringify({ ai, sms: current.sms, guest, defense });
+    const snapshot = JSON.stringify({
+      ai,
+      sms: current.sms,
+      guest,
+      defense,
+      smsGuard: current.smsGuard,
+    });
     if (snapshot === savedSnapshotRef.current) return;
 
     savingRef.current = true;
@@ -361,7 +400,13 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ ai, sms: current.sms, guest, defense }),
+        body: JSON.stringify({
+          ai,
+          sms: current.sms,
+          guest,
+          defense,
+          smsGuard: current.smsGuard,
+        }),
       });
 
       if (!response.ok) {
@@ -399,6 +444,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
           sms: latest.sms,
           guest: latest.guest,
           defense: latest.defense,
+          smsGuard: latest.smsGuard,
         }) !== savedSnapshotRef.current
       ) {
         scheduleAutoSave();
@@ -507,6 +553,12 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
         current.map((entry) =>
           entry.id === user.id ? { ...entry, disabled } : entry,
         ),
+      );
+      showToast(
+        disabled
+          ? t("admin.users.disabledToast")
+          : t("admin.users.enabledToast"),
+        "success",
       );
     } catch {
       setError(t("admin.users.statusFailed"));
@@ -651,9 +703,18 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
 
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
             <section>
-              <h3 className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">
-                {t("admin.settings.aiTitle")}
-              </h3>
+              <div className="flex items-center gap-2">
+                <Sparkles
+                  className="h-3.5 w-3.5 shrink-0 text-[#2563eb] dark:text-[#93c5fd]"
+                  strokeWidth={1.8}
+                />
+                <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-slate-100">
+                  {t("admin.settings.aiTitle")}
+                </h3>
+              </div>
+              <p className="mt-1.5 max-w-xl text-[11px] leading-5 text-slate-400">
+                {t("admin.settings.aiHint")}
+              </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <label className={LABEL_CLASS} htmlFor="admin-api-key">
@@ -752,9 +813,18 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
             </section>
 
             <section>
-              <h3 className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">
-                {t("admin.settings.smsTitle")}
-              </h3>
+              <div className="flex items-center gap-2">
+                <MessageSquareText
+                  className="h-3.5 w-3.5 shrink-0 text-[#2563eb] dark:text-[#93c5fd]"
+                  strokeWidth={1.8}
+                />
+                <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-slate-100">
+                  {t("admin.settings.smsTitle")}
+                </h3>
+              </div>
+              <p className="mt-1.5 max-w-xl text-[11px] leading-5 text-slate-400">
+                {t("admin.settings.smsHint")}
+              </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className={LABEL_CLASS} htmlFor="admin-ak-id">
@@ -947,6 +1017,60 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
             </section>
           </div>
 
+          <section className="mt-5 border-t border-line/50 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert
+                    className="h-3.5 w-3.5 shrink-0 text-[#2563eb] dark:text-[#93c5fd]"
+                    strokeWidth={1.8}
+                  />
+                  <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-slate-100">
+                    {t("admin.settings.smsGuardTitle")}
+                  </h3>
+                </div>
+                <p className="mt-1.5 max-w-xl text-[11px] leading-5 text-slate-400">
+                  {t("admin.settings.smsGuardHint")}
+                </p>
+              </div>
+              <Switch
+                checked={settings.smsGuard.whitelistEnabled}
+                onChange={(next) =>
+                  patchSettings({ smsGuard: { whitelistEnabled: next } })
+                }
+                label={t("admin.settings.smsGuardToggle")}
+              />
+            </div>
+
+            <div className="mt-3">
+              <label className={LABEL_CLASS} htmlFor="admin-sms-whitelist">
+                {t("admin.settings.smsWhitelist")}
+              </label>
+              <Textarea
+                id="admin-sms-whitelist"
+                value={guardWhitelistText}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setGuardWhitelistText(value);
+                  patchSettings({
+                    smsGuard: { whitelist: parsePhoneWhitelist(value) },
+                  });
+                }}
+                minRows={3}
+                maxRows={6}
+                radius="lg"
+                variant="flat"
+                aria-label={t("admin.settings.smsWhitelist")}
+                classNames={{
+                  inputWrapper:
+                    "rounded-lg border border-line/60 bg-canvas/60 px-3 py-1 shadow-none data-[hover=true]:bg-canvas/60 group-data-[focus=true]:border-cyan-400/40 group-data-[focus=true]:bg-canvas/60",
+                  input:
+                    "font-mono text-[12px] leading-5 text-slate-200 placeholder:text-slate-600",
+                }}
+              />
+            </div>
+          </section>
+
           <div className="mt-4 flex min-h-[16px] items-center gap-2 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
             {saving ? (
               <>
@@ -1043,32 +1167,17 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className={cn(
-                          "text-[11px] font-medium",
-                          user.disabled
-                            ? "text-[#e11d48] dark:text-[#fb7185]"
-                            : "text-[#059669] dark:text-[#34d399]",
-                        )}
-                      >
-                        {user.disabled
-                          ? t("admin.users.disabled")
-                          : t("admin.users.active")}
-                      </span>
-                      <Switch
-                        checked={!user.disabled}
-                        onChange={(next) => void changeDisabled(user, !next)}
-                        disabled={
-                          busyUser === user.id || user.id === currentUserId
-                        }
-                        label={
-                          user.disabled
-                            ? t("admin.users.enable")
-                            : t("admin.users.disable")
-                        }
-                      />
-                    </div>
+                    <Switch
+                      checked={!user.disabled}
+                      onChange={(next) => void changeDisabled(user, !next)}
+                      disabled={busyUser === user.id || user.id === currentUserId}
+                      label={
+                        user.disabled
+                          ? t("admin.users.enable")
+                          : t("admin.users.disable")
+                      }
+                      compact
+                    />
                   </TableCell>
                   <TableCell>
                     <span className="font-mono text-slate-400">
@@ -1083,62 +1192,81 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => void openContent(user)}
-                        title={t("admin.users.content")}
-                        aria-label={t("admin.users.content")}
-                        className="h-7 w-7 min-w-7 rounded-md border border-line/60 text-slate-500 hover:text-slate-200"
+                      <Tooltip
+                        content={t("admin.users.content")}
+                        placement="top"
+                        delay={200}
+                        classNames={TOOLTIP_CLASSES}
                       >
-                        <FolderOpen className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() =>
-                          void changeRole(
-                            user,
-                            user.role === "admin" ? "user" : "admin",
-                          )
-                        }
-                        disabled={
-                          busyUser === user.id || user.id === currentUserId
-                        }
-                        title={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => void openContent(user)}
+                          aria-label={t("admin.users.content")}
+                          className="h-7 w-7 min-w-7 rounded-md border border-line/60 text-slate-500 hover:text-slate-200"
+                        >
+                          <FolderOpen className="h-3.5 w-3.5" />
+                        </Button>
+                      </Tooltip>
+                      <Tooltip
+                        content={
                           user.role === "admin"
                             ? t("admin.users.demote")
                             : t("admin.users.promote")
                         }
-                        aria-label={
-                          user.role === "admin"
-                            ? t("admin.users.demote")
-                            : t("admin.users.promote")
-                        }
-                        className="h-7 w-7 min-w-7 rounded-md border border-line/60 text-slate-500 hover:text-slate-200"
+                        placement="top"
+                        delay={200}
+                        classNames={TOOLTIP_CLASSES}
                       >
-                        {user.role === "admin" ? (
-                          <UserRound className="h-3.5 w-3.5" />
-                        ) : (
-                          <Shield className="h-3.5 w-3.5" />
-                        )}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setPendingDeleteUser(user)}
-                        disabled={
-                          busyUser === user.id || user.id === currentUserId
-                        }
-                        title={t("admin.users.delete")}
-                        aria-label={t("admin.users.delete")}
-                        className="h-7 w-7 min-w-7 rounded-md border border-line/60 text-slate-500 hover:text-[#b45309] dark:hover:text-[#fcd34d]"
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            if (user.role === "admin") {
+                              void changeRole(user, "user");
+                            } else {
+                              setPendingPromoteUser(user);
+                            }
+                          }}
+                          disabled={
+                            busyUser === user.id || user.id === currentUserId
+                          }
+                          aria-label={
+                            user.role === "admin"
+                              ? t("admin.users.demote")
+                              : t("admin.users.promote")
+                          }
+                          className="h-7 w-7 min-w-7 rounded-md border border-line/60 text-slate-500 hover:text-slate-200"
+                        >
+                          {user.role === "admin" ? (
+                            <UserRound className="h-3.5 w-3.5" />
+                          ) : (
+                            <Shield className="h-3.5 w-3.5" />
+                          )}
+                        </Button>
+                      </Tooltip>
+                      <Tooltip
+                        content={t("admin.users.delete")}
+                        placement="top"
+                        delay={200}
+                        classNames={TOOLTIP_CLASSES}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setPendingDeleteUser(user)}
+                          disabled={
+                            busyUser === user.id || user.id === currentUserId
+                          }
+                          aria-label={t("admin.users.delete")}
+                          className="h-7 w-7 min-w-7 rounded-md border border-line/60 text-slate-500 hover:text-slate-200"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </Tooltip>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -1249,6 +1377,20 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
         }}
       />
 
+      <ConfirmDialog
+        open={pendingPromoteUser !== null}
+        title={t("admin.users.promote")}
+        description={t("admin.users.confirmPromote")}
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("admin.users.promote")}
+        onCancel={() => setPendingPromoteUser(null)}
+        onConfirm={() => {
+          const target = pendingPromoteUser;
+          setPendingPromoteUser(null);
+          if (target) void changeRole(target, "admin");
+        }}
+      />
+
       {toast ? (
         <div className="fixed bottom-5 right-5 z-[70] w-[min(92vw,22rem)]">
           <Toast
@@ -1306,9 +1448,10 @@ function AdminContentSection({
                     download
                     title={downloadLabel}
                     aria-label={downloadLabel}
-                    className="grid h-6 w-6 place-items-center rounded border border-line/60 text-slate-500 transition-colors hover:text-slate-200"
+                    className="inline-flex h-6 shrink-0 items-center gap-1 rounded border border-line/60 px-1.5 font-mono text-[9px] text-slate-500 transition-colors hover:text-slate-200"
                   >
                     <Download className="h-3 w-3" />
+                    {downloadLabel}
                   </a>
                 ) : null}
               </span>

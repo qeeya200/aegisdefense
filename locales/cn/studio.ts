@@ -20,6 +20,7 @@ const studio = {
     guestBanner:
       "访客模式 · 剩余 {remaining}/{limit} 轮 · 登录后解锁云端历史、文件管理与报告导出",
     aiMaintenance: "系统 AI 服务维护中，暂无法发起答辩",
+    guestLimitReached: "访客额度已用完，登录后即可继续答辩。",
     leaveGuard: {
       title: "答辩正在进行",
       body: "离开页面会中断当前质询；已生成的回答会保留在本地。确定要离开吗？",

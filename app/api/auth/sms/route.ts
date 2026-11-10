@@ -40,7 +40,22 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!getGlobalSettings().features.sms) {
+  const settings = getGlobalSettings();
+
+  // Anti-abuse allowlist: when enabled, reject other numbers before any code
+  // is generated or any SMS quota is consumed.
+  if (
+    settings.smsGuard.whitelistEnabled &&
+    !settings.smsGuard.whitelist.includes(phone)
+  ) {
+    return errorResponse(
+      "SMS_NOT_WHITELISTED",
+      "This phone number is not on the SMS allowlist. Contact the administrator.",
+      403,
+    );
+  }
+
+  if (!settings.features.sms) {
     // Maintenance mode: issue a local code and print it to the server console
     // so operators can still sign in, while the client keeps showing the
     // service-unavailable notice.

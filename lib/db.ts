@@ -42,6 +42,11 @@ const DEFAULT_DEFENSE_SETTINGS = {
   minDialogueChars: 120,
 };
 
+const DEFAULT_SMS_GUARD_SETTINGS = {
+  whitelistEnabled: false,
+  whitelist: [] as string[],
+};
+
 export interface AiSettings {
   apiKey: string;
   model: string;
@@ -75,13 +80,23 @@ export interface DefenseSettings {
   minDialogueChars: number;
 }
 
+export interface SmsGuardSettings {
+  /** When true, only allowlisted phone numbers may request a code. */
+  whitelistEnabled: boolean;
+  /** Normalized mainland-China mobile numbers. */
+  whitelist: string[];
+}
+
 export interface GlobalSettings {
   ai: AiSettings;
   sms: SmsSettings;
   features: FeatureSettings;
   guest: GuestSettings;
   defense: DefenseSettings;
+  smsGuard: SmsGuardSettings;
 }
+
+const SCHEMA_VERSION = 1;
 
 const globalForDb = globalThis as unknown as {
   __vetrumDb?: Database.Database;
@@ -133,6 +148,15 @@ function migrate(db: Database.Database): void {
       updated_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_files_user ON files(user_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS file_originals (
+      file_id TEXT PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,
+      file_name TEXT NOT NULL,
+      mime_type TEXT NOT NULL DEFAULT '',
+      size INTEGER NOT NULL DEFAULT 0,
+      data BLOB NOT NULL,
+      created_at TEXT NOT NULL
+    );
 
     CREATE TABLE IF NOT EXISTS reports (
       id TEXT PRIMARY KEY,
@@ -218,10 +242,25 @@ function migrate(db: Database.Database): void {
   if (!userColumns.some((column) => column.name === "disabled")) {
     db.exec("ALTER TABLE users ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0");
   }
+
+  db.pragma(`user_version = ${SCHEMA_VERSION}`);
+}
+
+/**
+ * Long-running dev servers keep the same SQLite connection across hot reloads,
+ * so schema upgrades must also run for an already-open database.
+ */
+function ensureSchema(db: Database.Database): void {
+  const version = db.pragma("user_version", { simple: true }) as number;
+  if (version >= SCHEMA_VERSION) return;
+  migrate(db);
 }
 
 export function getDb(): Database.Database {
-  if (globalForDb.__vetrumDb) return globalForDb.__vetrumDb;
+  if (globalForDb.__vetrumDb) {
+    ensureSchema(globalForDb.__vetrumDb);
+    return globalForDb.__vetrumDb;
+  }
 
   const file = databasePath();
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -247,6 +286,22 @@ function readString(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback;
 }
 
+function readPhoneWhitelist(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (typeof entry !== "string") continue;
+    const digits = entry
+      .replace(/[\s-]/g, "")
+      .replace(/^\+?86/, "")
+      .trim();
+    if (/^1[3-9]\d{9}$/.test(digits)) seen.add(digits);
+    if (seen.size >= 500) break;
+  }
+  return [...seen];
+}
+
 function mergeSettings(value: unknown): GlobalSettings {
   const source = isRecord(value) ? value : {};
   const ai = isRecord(source.ai) ? source.ai : {};
@@ -254,6 +309,7 @@ function mergeSettings(value: unknown): GlobalSettings {
   const features = isRecord(source.features) ? source.features : {};
   const guest = isRecord(source.guest) ? source.guest : {};
   const defense = isRecord(source.defense) ? source.defense : {};
+  const smsGuard = isRecord(source.smsGuard) ? source.smsGuard : {};
 
   return {
     ai: {
@@ -330,6 +386,13 @@ function mergeSettings(value: unknown): GlobalSettings {
         ),
       ),
     },
+    smsGuard: {
+      whitelistEnabled:
+        typeof smsGuard.whitelistEnabled === "boolean"
+          ? smsGuard.whitelistEnabled
+          : DEFAULT_SMS_GUARD_SETTINGS.whitelistEnabled,
+      whitelist: readPhoneWhitelist(smsGuard.whitelist),
+    },
   };
 }
 
@@ -355,6 +418,7 @@ export interface SettingsPatch {
   features?: Partial<FeatureSettings>;
   guest?: Partial<GuestSettings>;
   defense?: Partial<DefenseSettings>;
+  smsGuard?: Partial<SmsGuardSettings>;
 }
 
 export function saveGlobalSettings(patch: SettingsPatch): GlobalSettings {
@@ -365,6 +429,7 @@ export function saveGlobalSettings(patch: SettingsPatch): GlobalSettings {
     features: { ...current.features, ...(patch.features ?? {}) },
     guest: { ...current.guest, ...(patch.guest ?? {}) },
     defense: { ...current.defense, ...(patch.defense ?? {}) },
+    smsGuard: { ...current.smsGuard, ...(patch.smsGuard ?? {}) },
   };
   const sanitized = mergeSettings(next);
 
@@ -387,6 +452,7 @@ export function getAdminSettingsView(): {
   features: FeatureSettings;
   guest: GuestSettings;
   defense: DefenseSettings;
+  smsGuard: SmsGuardSettings;
 } {
   const settings = getGlobalSettings();
   const secretSet = settings.sms.accessKeySecret.length > 0;
@@ -412,5 +478,6 @@ export function getAdminSettingsView(): {
     features: settings.features,
     guest: settings.guest,
     defense: settings.defense,
+    smsGuard: settings.smsGuard,
   };
 }

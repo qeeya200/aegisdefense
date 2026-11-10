@@ -21,6 +21,8 @@ const studio = {
       "Visitor mode · {remaining}/{limit} turns left. Sign in for cloud history, file management, and report export.",
     aiMaintenance:
       "AI service is undergoing maintenance. Defense sessions cannot start right now.",
+    guestLimitReached:
+      "Visitor quota exhausted. Sign in to continue the defense.",
     leaveGuard: {
       title: "Defense in progress",
       body: "Leaving now stops the current examination; answers already generated stay saved locally. Leave anyway?",

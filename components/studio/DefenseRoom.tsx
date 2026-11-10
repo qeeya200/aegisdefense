@@ -327,6 +327,19 @@ export function DefenseRoom() {
         return;
       }
 
+      // Fail fast when the visitor quota is spent; the server still enforces
+      // the same limit, but this surfaces the reason without a network round
+      // trip (and without misreporting it as a connection failure).
+      if (
+        authState &&
+        !authState.authenticated &&
+        authState.guest.turnsUsed >= authState.guest.limit
+      ) {
+        setError(t("studio.room.guestLimitReached"));
+        setPhase("error");
+        return;
+      }
+
       const controller = new AbortController();
       const runId = ++runIdRef.current;
       const isCurrent = () => runIdRef.current === runId;
@@ -541,6 +554,10 @@ export function DefenseRoom() {
             );
             setPhase("error");
             markStreamingState({ streaming: false, failed: true });
+            // The request never streamed (quota exceeded, invalid judges,
+            // upstream rejection). Mark it handled so the "premature stream"
+            // fallback below does not overwrite this message.
+            failedLocally = true;
           }
         }
       } finally {
@@ -604,7 +621,15 @@ export function DefenseRoom() {
         }, 300);
       }
     },
-    [project, selectedJudges, deepInquiry, commitMessages, t, language],
+    [
+      project,
+      selectedJudges,
+      authState,
+      deepInquiry,
+      commitMessages,
+      t,
+      language,
+    ],
   );
 
   useEffect(() => {

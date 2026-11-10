@@ -163,6 +163,19 @@ export async function PUT(request: Request) {
     patch.defense = defense;
   }
 
+  if (isRecord(body.smsGuard)) {
+    const smsGuard: SettingsPatch["smsGuard"] = {};
+    if (typeof body.smsGuard.whitelistEnabled === "boolean") {
+      smsGuard.whitelistEnabled = body.smsGuard.whitelistEnabled;
+    }
+    if (Array.isArray(body.smsGuard.whitelist)) {
+      smsGuard.whitelist = body.smsGuard.whitelist.filter(
+        (entry): entry is string => typeof entry === "string",
+      );
+    }
+    patch.smsGuard = smsGuard;
+  }
+
   saveGlobalSettings(patch);
 
   return Response.json(

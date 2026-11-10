@@ -147,6 +147,88 @@ export function getFileExport(id: string): CloudFileExport | null {
   };
 }
 
+export function ownsFile(userId: string, id: string): boolean {
+  const row = getDb()
+    .prepare("SELECT 1 AS owned FROM files WHERE id = ? AND user_id = ?")
+    .get(id, userId) as { owned: number } | undefined;
+  return Boolean(row);
+}
+
+export interface FileOriginalInput {
+  fileName: string;
+  mimeType: string;
+  data: Buffer;
+}
+
+/** Stores the uploaded binary alongside its parsed dossier (owner-scoped). */
+export function saveFileOriginal(
+  userId: string,
+  fileId: string,
+  input: FileOriginalInput,
+): boolean {
+  if (!ownsFile(userId, fileId)) return false;
+
+  getDb()
+    .prepare(
+      `INSERT INTO file_originals (file_id, file_name, mime_type, size, data, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(file_id) DO UPDATE SET
+         file_name = excluded.file_name,
+         mime_type = excluded.mime_type,
+         size = excluded.size,
+         data = excluded.data,
+         created_at = excluded.created_at`,
+    )
+    .run(
+      fileId,
+      input.fileName,
+      input.mimeType,
+      input.data.length,
+      input.data,
+      nowIso(),
+    );
+
+  return true;
+}
+
+export interface CloudFileOriginal {
+  fileId: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  data: Buffer;
+}
+
+/**
+ * Admin-only read of the uploaded binary. Like `getFileExport`, callers must
+ * verify administrator privileges before returning this to a client.
+ */
+export function getFileOriginal(fileId: string): CloudFileOriginal | null {
+  const row = getDb()
+    .prepare(
+      "SELECT file_id, file_name, mime_type, size, data FROM file_originals WHERE file_id = ?",
+    )
+    .get(fileId) as
+    | {
+        file_id: string;
+        file_name: string;
+        mime_type: string;
+        size: number;
+        data: Buffer;
+      }
+    | undefined;
+
+  if (!row) return null;
+
+  return {
+    fileId: row.file_id,
+    fileName: row.file_name,
+    mimeType: row.mime_type,
+    size: row.size,
+    data: row.data,
+  };
+}
+
 export function getFileProject(
   userId: string,
   id: string,

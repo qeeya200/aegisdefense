@@ -34,6 +34,7 @@ export function IngestionWorkspace() {
   const [parseStage, setParseStage] = useState(0);
   const [pendingFileName, setPendingFileName] = useState("");
   const navigationTimer = useRef<number | null>(null);
+  const originalFileRef = useRef<File | null>(null);
 
   useEffect(() => {
     router.prefetch("/studio");
@@ -46,11 +47,13 @@ export function IngestionWorkspace() {
 
   const ingestFile = async (file: File) => {
     if (phase === "parsing" || phase === "starting") return;
+    originalFileRef.current = file;
     await runIngestion(file.name, () => parseUploadedFile(file));
   };
 
   const ingestText = async (text: string) => {
     if (phase === "parsing" || phase === "starting") return;
+    originalFileRef.current = null;
     await runIngestion("raw-brief.txt", () => Promise.resolve(parsePastedText(text)));
   };
 
@@ -122,6 +125,24 @@ export function IngestionWorkspace() {
             ? (payload as { file: { id: string } }).file.id
             : null;
         setActiveCloudFileId(id);
+
+        // Keep the uploaded binary so administrators can retrieve the actual
+        // source document later, not just the parsed dossier.
+        const original = originalFileRef.current;
+        if (id && original) {
+          void fetch(`/api/files/${encodeURIComponent(id)}/original`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/octet-stream",
+              "X-File-Name": encodeURIComponent(original.name),
+              "X-File-Type": original.type || "application/octet-stream",
+            },
+            credentials: "same-origin",
+            body: original,
+          }).catch(() => {
+            // The parsed dossier is already archived; the binary is best-effort.
+          });
+        }
       } catch {
         setActiveCloudFileId(null);
       }
@@ -133,6 +154,7 @@ export function IngestionWorkspace() {
   };
 
   const handleReset = () => {
+    originalFileRef.current = null;
     setProject(null);
     setPhase("idle");
     setError(null);

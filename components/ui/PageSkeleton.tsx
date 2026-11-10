@@ -263,6 +263,13 @@ export function AdminSkeleton() {
             </div>
           </div>
         </div>
+        <div className="mt-5 border-t border-line/50 pt-4">
+          <div className="flex items-center justify-between gap-3">
+            <SkeletonBlock className="h-3 w-24 rounded" />
+            <SkeletonBlock className="h-6 w-11 rounded-full" />
+          </div>
+          <SkeletonBlock className="mt-3 h-[86px] rounded-xl" />
+        </div>
         <SkeletonBlock className="mt-5 h-9 w-32 rounded-lg" />
       </div>
 

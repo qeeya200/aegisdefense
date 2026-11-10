@@ -23,6 +23,7 @@ const WARNING_CODES = new Set([
   "SMS_COOLDOWN",
   "SMS_RATE_LIMITED",
   "SMS_DISABLED",
+  "SMS_NOT_WHITELISTED",
 ]);
 
 function toneForCode(code: string | null): ToastTone {
@@ -34,6 +35,7 @@ const AUTH_ERROR_KEYS: Record<string, TranslationKey> = {
   SMS_COOLDOWN: "auth.errors.cooldown",
   SMS_RATE_LIMITED: "auth.errors.rateLimited",
   SMS_DISABLED: "auth.errors.smsDisabled",
+  SMS_NOT_WHITELISTED: "auth.errors.notWhitelisted",
   SMS_SEND_FAILED: "auth.errors.sendFailed",
   SMS_CLIENT_FAILED: "auth.errors.sendFailed",
   SMS_UNAVAILABLE: "auth.errors.sendFailed",

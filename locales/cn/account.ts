@@ -61,6 +61,7 @@ const account = {
       tooManyAttempts: "尝试次数过多，请重新获取验证码。",
       codeInvalid: "验证码不正确。",
       smsDisabled: "短信服务暂不可用，请联系管理员",
+      notWhitelisted: "该手机号暂未加入短信白名单，请联系管理员。",
       accountDisabled: "您的账号已被禁用，请联系管理员",
     },
   },
@@ -98,7 +99,8 @@ const account = {
   },
   admin: {
     title: "管理后台",
-    description: "管理全局 AI 参数、阿里云短信凭证与账号使用情况。",
+    description:
+      "管理全局 AI 参数、阿里云短信凭证、短信防盗刷与账号使用情况。",
     stats: {
       users: "账号总数",
       admins: "管理员",
@@ -110,12 +112,14 @@ const account = {
     settings: {
       title: "全局配置",
       aiTitle: "AI 模型",
+      aiHint: "用于答辩、报告与文本解析；保存后立即生效。",
       apiKey: "API Key",
       model: "模型",
       baseUrl: "接口地址",
       temperature: "采样温度",
       maxTokens: "最大 Token",
       smsTitle: "阿里云短信",
+      smsHint: "用于下发登录验证码，需填写阿里云短信凭证、签名与模板。",
       accessKeyId: "AccessKey ID",
       accessKeySecret: "AccessKey Secret",
       signName: "短信签名",
@@ -137,6 +141,11 @@ const account = {
       minDialogueChars: "报告生成字数门槛",
       minDialogueCharsHint:
         "对话总字数达到该值后才可结束答辩并生成报告；0 表示不限制。",
+      smsGuardTitle: "短信防盗刷",
+      smsGuardHint:
+        "开启后仅白名单内的手机号可以请求验证码；关闭后所有手机号均可接收。",
+      smsGuardToggle: "启用短信白名单",
+      smsWhitelist: "白名单手机号",
     },
     users: {
       title: "账号管理",
@@ -151,6 +160,7 @@ const account = {
       roleUser: "普通用户",
       promote: "设为管理员",
       demote: "取消管理员",
+      confirmPromote: "确认将该账号设为管理员？管理员可访问全部后台配置与用户数据。",
       delete: "删除",
       content: "查看内容",
       download: "下载文件",
@@ -168,10 +178,10 @@ const account = {
       deleteFailed: "账号删除失败。",
       status: "状态",
       actions: "操作",
-      active: "正常",
-      disabled: "已禁用",
       disable: "禁用账号",
       enable: "解除禁用",
+      disabledToast: "账号已禁用。",
+      enabledToast: "账号已解除禁用。",
       statusFailed: "账号状态修改失败。",
     },
   },
