@@ -6,7 +6,7 @@ import {
   FolderOpen,
   Loader2,
   MessageSquareText,
-  RefreshCw,
+  Search,
   Shield,
   ShieldAlert,
   Sparkles,
@@ -127,6 +127,12 @@ interface AdminLog {
   fileId: string | null;
 }
 
+interface AdminLogin {
+  id: number;
+  loginAt: string;
+  ip: string;
+}
+
 const INPUT_CLASSES = {
   inputWrapper:
     "h-9 min-h-9 w-full rounded-lg border border-line/60 bg-canvas/60 px-3 shadow-none data-[hover=true]:bg-canvas/60 group-data-[focus=true]:border-cyan-400/40 group-data-[focus=true]:bg-canvas/60",
@@ -196,6 +202,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
   const [contentFiles, setContentFiles] = useState<AdminFile[]>([]);
   const [contentReports, setContentReports] = useState<AdminReport[]>([]);
   const [contentLogs, setContentLogs] = useState<AdminLog[]>([]);
+  const [contentLogins, setContentLogins] = useState<AdminLogin[]>([]);
   const [guardWhitelistText, setGuardWhitelistText] = useState("");
 
   const locale = language === "cn" ? "zh-CN" : "en-US";
@@ -595,6 +602,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
     setContentFiles([]);
     setContentReports([]);
     setContentLogs([]);
+    setContentLogins([]);
 
     try {
       const response = await fetch(`/api/admin/users/${user.id}/content`, {
@@ -614,9 +622,11 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
       const files = (payload as { files?: unknown }).files;
       const reports = (payload as { reports?: unknown }).reports;
       const logs = (payload as { logs?: unknown }).logs;
+      const logins = (payload as { logins?: unknown }).logins;
       setContentFiles(Array.isArray(files) ? (files as AdminFile[]) : []);
       setContentReports(Array.isArray(reports) ? (reports as AdminReport[]) : []);
       setContentLogs(Array.isArray(logs) ? (logs as AdminLog[]) : []);
+      setContentLogins(Array.isArray(logins) ? (logins as AdminLogin[]) : []);
     } catch {
       setContentError(t("admin.users.contentFailed"));
     } finally {
@@ -855,7 +865,10 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                     }
                     radius="lg"
                     variant="flat"
-                    classNames={INPUT_CLASSES}
+                    classNames={{
+                      ...INPUT_CLASSES,
+                      input: cn(INPUT_CLASSES.input, "font-mono"),
+                    }}
                   />
                 </div>
                 <div>
@@ -1110,7 +1123,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
               aria-label={t("admin.users.search")}
               className="h-8 w-8 min-w-8 rounded-lg border border-line/60 text-slate-500 hover:text-slate-200"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <Search className="h-3.5 w-3.5" />
             </Button>
           </div>
         </div>
@@ -1355,6 +1368,15 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                       key: log.id,
                       title: log.title,
                       meta: `${t("library.messages").replace("{count}", String(log.messageCount))} · ${formatDate(log.createdAt, locale)}`,
+                    }))}
+                  />
+                  <AdminContentSection
+                    title={t("admin.users.contentLogins")}
+                    empty={t("admin.users.contentEmpty")}
+                    rows={contentLogins.map((record) => ({
+                      key: String(record.id),
+                      title: formatDate(record.loginAt, locale),
+                      meta: record.ip || "—",
                     }))}
                   />
                 </>

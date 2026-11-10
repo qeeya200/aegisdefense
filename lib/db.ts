@@ -96,7 +96,7 @@ export interface GlobalSettings {
   smsGuard: SmsGuardSettings;
 }
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 const globalForDb = globalThis as unknown as {
   __vetrumDb?: Database.Database;
@@ -137,6 +137,15 @@ function migrate(db: Database.Database): void {
       consumed INTEGER NOT NULL DEFAULT 0
     );
     CREATE INDEX IF NOT EXISTS idx_sms_phone ON sms_codes(phone, id);
+
+    CREATE TABLE IF NOT EXISTS login_records (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      login_at TEXT NOT NULL,
+      ip TEXT NOT NULL DEFAULT '',
+      user_agent TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS idx_login_records_user ON login_records(user_id, id DESC);
 
     CREATE TABLE IF NOT EXISTS files (
       id TEXT PRIMARY KEY,

@@ -3,6 +3,7 @@ import {
   ensureUser,
   isUserDisabledByPhone,
   normalizePhone,
+  recordLogin,
 } from "@/lib/auth";
 import { SmsError, verifyCode } from "@/lib/sms";
 
@@ -62,6 +63,17 @@ export async function POST(request: Request) {
 
     const user = ensureUser(phone);
     createSession(user.id);
+    try {
+      recordLogin(user.id, {
+        ip:
+          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+          request.headers.get("x-real-ip"),
+        userAgent: request.headers.get("user-agent"),
+      });
+    } catch (auditError) {
+      // A failed audit insert must never block a valid sign-in.
+      console.error("[auth] failed to record login", auditError);
+    }
 
     return Response.json(
       { ok: true, authenticated: true, user },

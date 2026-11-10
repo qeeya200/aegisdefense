@@ -9,6 +9,7 @@ import {
   FileText,
   FolderOpen,
   Loader2,
+  LogIn,
   MessagesSquare,
   Pencil,
   Trash2,
@@ -30,7 +31,7 @@ import type { TranslationKey } from "@/lib/i18n";
 import type { StoredDefenseReport } from "@/lib/report-session";
 import type { DefenseProject, JudgeStyle } from "@/types";
 
-type LibraryTab = "files" | "reports" | "logs";
+type LibraryTab = "files" | "reports" | "logs" | "logins";
 
 const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
   sharp: "judges.styles.sharp",
@@ -65,6 +66,12 @@ interface LibraryLog {
   fileId: string | null;
 }
 
+interface LibraryLogin {
+  id: number;
+  loginAt: string;
+  ip: string;
+}
+
 interface LogMessage {
   role: "user" | "assistant";
   content: string;
@@ -91,6 +98,7 @@ export function LibraryWorkspace() {
   const [files, setFiles] = useState<LibraryFile[]>([]);
   const [reports, setReports] = useState<LibraryReport[]>([]);
   const [logs, setLogs] = useState<LibraryLog[]>([]);
+  const [logins, setLogins] = useState<LibraryLogin[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -111,13 +119,26 @@ export function LibraryWorkspace() {
     setLoading(true);
     setError(null);
     try {
-      const [filesResponse, reportsResponse, logsResponse] = await Promise.all([
-        fetch("/api/files", { cache: "no-store", credentials: "same-origin" }),
-        fetch("/api/reports", { cache: "no-store", credentials: "same-origin" }),
-        fetch("/api/logs", { cache: "no-store", credentials: "same-origin" }),
-      ]);
+      const [filesResponse, reportsResponse, logsResponse, loginsResponse] =
+        await Promise.all([
+          fetch("/api/files", { cache: "no-store", credentials: "same-origin" }),
+          fetch("/api/reports", {
+            cache: "no-store",
+            credentials: "same-origin",
+          }),
+          fetch("/api/logs", { cache: "no-store", credentials: "same-origin" }),
+          fetch("/api/auth/logins", {
+            cache: "no-store",
+            credentials: "same-origin",
+          }),
+        ]);
 
-      if (!filesResponse.ok || !reportsResponse.ok || !logsResponse.ok) {
+      if (
+        !filesResponse.ok ||
+        !reportsResponse.ok ||
+        !logsResponse.ok ||
+        !loginsResponse.ok
+      ) {
         setError(t("library.loadFailed"));
         return;
       }
@@ -125,6 +146,7 @@ export function LibraryWorkspace() {
       const filesPayload: unknown = await filesResponse.json();
       const reportsPayload: unknown = await reportsResponse.json();
       const logsPayload: unknown = await logsResponse.json();
+      const loginsPayload: unknown = await loginsResponse.json();
 
       if (
         typeof filesPayload === "object" &&
@@ -146,6 +168,13 @@ export function LibraryWorkspace() {
         Array.isArray((logsPayload as { logs?: unknown }).logs)
       ) {
         setLogs((logsPayload as { logs: LibraryLog[] }).logs);
+      }
+      if (
+        typeof loginsPayload === "object" &&
+        loginsPayload !== null &&
+        Array.isArray((loginsPayload as { logins?: unknown }).logins)
+      ) {
+        setLogins((loginsPayload as { logins: LibraryLogin[] }).logins);
       }
     } catch {
       setError(t("library.loadFailed"));
@@ -535,6 +564,46 @@ export function LibraryWorkspace() {
                           }
                           openLabel={t("library.view")}
                         />
+                      </div>
+                    ))
+                  )}
+          </Tab>
+
+          <Tab
+            key="logins"
+            title={
+              <div className="flex items-center gap-2">
+                <LogIn className="h-4 w-4" />
+                <span>{t("library.tabs.logins")}</span>
+                <span className="rounded-full bg-elevated px-1.5 py-0.5 font-mono text-[7px] tracking-normal text-slate-500">
+                  {logins.length}
+                </span>
+              </div>
+            }
+          >
+            {errorNode}
+            {loading
+              ? loadingNode
+              : logins.length === 0
+                ? (
+                    <EmptyRow icon={<LogIn className="h-5 w-5" />} text={t("library.empty.logins")} />
+                  )
+                : (
+                    logins.map((record) => (
+                      <div key={record.id} className={ROW_CLASS}>
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line/60 text-[#2563eb] dark:text-[#93c5fd]">
+                            <LogIn className="h-4 w-4" strokeWidth={1.7} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[12.5px] font-medium text-slate-100">
+                              {formatDate(record.loginAt)}
+                            </p>
+                            <p className="mt-0.5 font-mono text-[10px] text-slate-500">
+                              {record.ip || "—"}
+                            </p>
+                          </div>
+                        </div>
                       </div>
                     ))
                   )}

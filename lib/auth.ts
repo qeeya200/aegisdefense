@@ -262,6 +262,53 @@ export function touchUserLogin(userId: string): void {
     .run(new Date().toISOString(), userId);
 }
 
+export interface LoginRecord {
+  id: number;
+  loginAt: string;
+  ip: string;
+  userAgent: string;
+}
+
+/** Appends an audit row for a completed sign-in. */
+export function recordLogin(
+  userId: string,
+  meta: { ip?: string | null; userAgent?: string | null } = {},
+): void {
+  getDb()
+    .prepare(
+      "INSERT INTO login_records (user_id, login_at, ip, user_agent) VALUES (?, ?, ?, ?)",
+    )
+    .run(
+      userId,
+      new Date().toISOString(),
+      (meta.ip ?? "").trim().slice(0, 64),
+      (meta.userAgent ?? "").trim().slice(0, 300),
+    );
+}
+
+/** Most recent sign-ins for one account, newest first. */
+export function listLoginRecords(userId: string, limit = 50): LoginRecord[] {
+  const capped = Math.min(200, Math.max(1, Math.round(limit)));
+  const rows = getDb()
+    .prepare(
+      `SELECT id, login_at, ip, user_agent FROM login_records
+       WHERE user_id = ? ORDER BY id DESC LIMIT ?`,
+    )
+    .all(userId, capped) as Array<{
+    id: number;
+    login_at: string;
+    ip: string;
+    user_agent: string;
+  }>;
+
+  return rows.map((row) => ({
+    id: row.id,
+    loginAt: row.login_at,
+    ip: row.ip,
+    userAgent: row.user_agent,
+  }));
+}
+
 /**
  * Finds or creates the user behind a verified phone number. The first account
  * and any number listed in `VETRUM_ADMIN_PHONES` become administrators.

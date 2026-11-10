@@ -324,16 +324,12 @@ export function LoginForm({ guestLimit = 5 }: { guestLimit?: number }) {
           ) : (
             <div className="animate-fade-up space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="relative flex h-1.5 w-1.5 shrink-0">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-300 opacity-60" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-cyan-300" />
-                  </span>
-                  <span className="truncate font-mono text-[12px] tracking-[0.06em] text-slate-200">
-                    +86 {maskedPhone}
-                  </span>
-                  <span className="shrink-0 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
-                    {t("auth.codeLabel")}
+                <div className="min-w-0">
+                  <span className="truncate text-[13px] tracking-[0.02em] text-slate-200">
+                    {t("auth.codeSentTo").replace(
+                      "{phone}",
+                      `+86 ${maskedPhone}`,
+                    )}
                   </span>
                 </div>
                 <Button
@@ -399,12 +395,16 @@ export function LoginForm({ guestLimit = 5 }: { guestLimit?: number }) {
                     <Loader2 className="h-3 w-3 animate-spin" />
                     {t("auth.verifying")}
                   </span>
-                ) : (
-                  <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
-                    {t("auth.codePlaceholder")}
-                  </span>
-                )}
+                ) : null}
               </div>
+
+              <p className="flex items-start gap-1.5 text-[10px] leading-5 text-slate-500">
+                <Check
+                  className="mt-[3px] h-3 w-3 shrink-0 text-[#2563eb] dark:text-[#93c5fd]"
+                  strokeWidth={2}
+                />
+                {t("auth.agreement")}
+              </p>
             </div>
           )}
         </div>

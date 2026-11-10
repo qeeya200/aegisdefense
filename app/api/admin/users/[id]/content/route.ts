@@ -1,4 +1,4 @@
-import { getSessionUser, isAdmin } from "@/lib/auth";
+import { getSessionUser, isAdmin, listLoginRecords } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { listDefenseLogs, listFiles, listReports } from "@/lib/cloud";
 
@@ -35,6 +35,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
       files: listFiles(params.id),
       reports: listReports(params.id),
       logs: listDefenseLogs(params.id),
+      logins: listLoginRecords(params.id),
     },
     { headers: { "Cache-Control": "no-store" } },
   );
