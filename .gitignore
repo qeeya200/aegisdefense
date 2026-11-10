@@ -25,8 +25,8 @@ yarn-error.log*
 # local env files
 .env*.local
 
-# local sqlite store
-/data/
+# local Netlify emulator (database files)
+/.netlify/
 
 # typescript
 *.tsbuildinfo

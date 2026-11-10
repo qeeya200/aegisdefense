@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * The browser posts `{ away: true }` when the tab is hidden or idle.
  */
 export async function POST(request: Request) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) {
     return Response.json(
       { error: { code: "UNAUTHORIZED", message: "Sign in to send a heartbeat." } },
@@ -33,14 +33,14 @@ export async function POST(request: Request) {
   }
 
   if (offline) {
-    markUserOffline(user.id);
+    await markUserOffline(user.id);
     return Response.json(
       { ok: true, status: "offline", lastSeenAt: null },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
 
-  const lastSeenAt = touchUserPresence(user.id, away);
+  const lastSeenAt = await touchUserPresence(user.id, away);
 
   return Response.json(
     { ok: true, status: away ? "away" : "online", lastSeenAt },

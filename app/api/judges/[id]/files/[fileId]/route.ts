@@ -20,13 +20,13 @@ function jsonError(code: string, message: string, status: number) {
 
 /** DELETE /api/judges/[id]/files/[fileId] — creator-only file removal. */
 export async function DELETE(_request: Request, { params }: RouteContext) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) {
     return jsonError("GUEST_FORBIDDEN", "Sign in to manage knowledge files.", 403);
   }
 
   try {
-    const deleted = deleteJudgeFile(user.id, params.id, params.fileId);
+    const deleted = await deleteJudgeFile(user.id, params.id, params.fileId);
     if (!deleted) {
       return jsonError("FILE_NOT_FOUND", "Knowledge file not found.", 404);
     }

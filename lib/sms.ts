@@ -5,7 +5,12 @@ import Dypnsapi20170525, {
   SendSmsVerifyCodeRequest,
 } from "@alicloud/dypnsapi20170525";
 import { Config } from "@alicloud/openapi-client";
-import { getDb, getGlobalSettings, type SmsSettings } from "@/lib/db";
+import {
+  execute,
+  getGlobalSettings,
+  queryOne,
+  type SmsSettings,
+} from "@/lib/db";
 
 /**
  * Aliyun SMS verification-code delivery (Dypnsapi `SendSmsVerifyCode`).
@@ -58,8 +63,7 @@ function generateCode(): string {
   return String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
 }
 
-export function isSmsConfigured(settings?: SmsSettings): boolean {
-  const sms = settings ?? getGlobalSettings().sms;
+export function isSmsConfigured(sms: SmsSettings): boolean {
   return Boolean(
     sms.accessKeyId && sms.accessKeySecret && sms.signName && sms.templateCode,
   );
@@ -86,15 +90,13 @@ export interface IssueCodeResult {
 }
 
 /** Enforces the resend cooldown and the hourly send ceiling. */
-function assertRateLimits(phone: string): void {
-  const db = getDb();
+async function assertRateLimits(phone: string): Promise<void> {
   const now = Date.now();
 
-  const latest = db
-    .prepare(
-      "SELECT created_at FROM sms_codes WHERE phone = ? ORDER BY id DESC LIMIT 1",
-    )
-    .get(phone) as { created_at: string } | undefined;
+  const latest = await queryOne<{ created_at: string }>(
+    "SELECT created_at FROM sms_codes WHERE phone = ? ORDER BY id DESC LIMIT 1",
+    [phone],
+  );
 
   if (latest) {
     const elapsed = now - new Date(latest.created_at).getTime();
@@ -109,20 +111,16 @@ function assertRateLimits(phone: string): void {
   }
 
   const hourAgo = new Date(now - 60 * 60 * 1000).toISOString();
-  const perHour = (
-    db
-      .prepare(
-        "SELECT COUNT(*) AS count FROM sms_codes WHERE phone = ? AND created_at > ?",
-      )
-      .get(phone, hourAgo) as { count: number }
-  ).count;
+  const perHourRow = await queryOne<{ count: string }>(
+    "SELECT COUNT(*) AS count FROM sms_codes WHERE phone = ? AND created_at > ?",
+    [phone, hourAgo],
+  );
 
-  if (perHour >= SMS_MAX_PER_HOUR) {
-    const oldest = db
-      .prepare(
-        "SELECT created_at FROM sms_codes WHERE phone = ? AND created_at > ? ORDER BY id ASC LIMIT 1",
-      )
-      .get(phone, hourAgo) as { created_at: string } | undefined;
+  if (Number(perHourRow?.count ?? 0) >= SMS_MAX_PER_HOUR) {
+    const oldest = await queryOne<{ created_at: string }>(
+      "SELECT created_at FROM sms_codes WHERE phone = ? AND created_at > ? ORDER BY id ASC LIMIT 1",
+      [phone, hourAgo],
+    );
     const retryAfter = oldest
       ? Math.max(
           1,
@@ -144,18 +142,17 @@ function assertRateLimits(phone: string): void {
   }
 }
 
-function storeCode(phone: string, code: string): void {
+async function storeCode(phone: string, code: string): Promise<void> {
   const now = Date.now();
-  getDb()
-    .prepare(
-      "INSERT INTO sms_codes (phone, code_hash, created_at, expires_at, attempts, consumed) VALUES (?, ?, ?, ?, 0, 0)",
-    )
-    .run(
+  await execute(
+    "INSERT INTO sms_codes (phone, code_hash, created_at, expires_at, attempts, consumed) VALUES (?, ?, ?, ?, 0, 0)",
+    [
       phone,
       hashCode(phone, code),
       new Date(now).toISOString(),
       new Date(now + SMS_CODE_TTL_MS).toISOString(),
-    );
+    ],
+  );
 }
 
 /**
@@ -244,8 +241,8 @@ export async function sendLoginCode(
   phone: string,
   options: SendLoginCodeOptions = {},
 ): Promise<IssueCodeResult> {
-  const settings = getGlobalSettings().sms;
-  assertRateLimits(phone);
+  const settings = (await getGlobalSettings()).sms;
+  await assertRateLimits(phone);
 
   let code: string;
   let delivery: "aliyun" | "console";
@@ -255,9 +252,13 @@ export async function sendLoginCode(
     code = generateCode();
     delivery = "console";
     console.info(`[sms] maintenance verification code for ${phone}: ${code}`);
+    // Bracket access keeps this a runtime lookup. A static
+    // `process.env.VETRUM_SMS_DEBUG` reference can be replaced by webpack with
+    // the value present at build time, which would ignore variables added in
+    // the Netlify dashboard after the build.
     const canReveal =
       process.env.NODE_ENV !== "production" ||
-      process.env.VETRUM_SMS_DEBUG === "1";
+      process.env["VETRUM_SMS_DEBUG"] === "1";
     if (canReveal) debugCode = code;
   } else {
     if (!isSmsConfigured(settings)) {
@@ -271,7 +272,7 @@ export async function sendLoginCode(
     delivery = "aliyun";
   }
 
-  storeCode(phone, code);
+  await storeCode(phone, code);
 
   return {
     phone,
@@ -281,16 +282,17 @@ export async function sendLoginCode(
   };
 }
 
-export function verifyCode(phone: string, code: string): boolean {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT id, code_hash, created_at, expires_at, attempts
-       FROM sms_codes
-       WHERE phone = ? AND consumed = 0
-       ORDER BY id DESC LIMIT 1`,
-    )
-    .get(phone) as SmsCodeRow | undefined;
+export async function verifyCode(
+  phone: string,
+  code: string,
+): Promise<boolean> {
+  const row = await queryOne<SmsCodeRow>(
+    `SELECT id, code_hash, created_at, expires_at, attempts
+     FROM sms_codes
+     WHERE phone = ? AND consumed = 0
+     ORDER BY id DESC LIMIT 1`,
+    [phone],
+  );
 
   if (!row) {
     throw new SmsError(
@@ -301,7 +303,7 @@ export function verifyCode(phone: string, code: string): boolean {
   }
 
   if (new Date(row.expires_at).getTime() <= Date.now()) {
-    db.prepare("UPDATE sms_codes SET consumed = 1 WHERE id = ?").run(row.id);
+    await execute("UPDATE sms_codes SET consumed = 1 WHERE id = ?", [row.id]);
     throw new SmsError(
       "SMS_CODE_EXPIRED",
       "This verification code expired. Request a new one.",
@@ -310,7 +312,7 @@ export function verifyCode(phone: string, code: string): boolean {
   }
 
   if (row.attempts >= SMS_MAX_ATTEMPTS) {
-    db.prepare("UPDATE sms_codes SET consumed = 1 WHERE id = ?").run(row.id);
+    await execute("UPDATE sms_codes SET consumed = 1 WHERE id = ?", [row.id]);
     throw new SmsError(
       "SMS_TOO_MANY_ATTEMPTS",
       "Too many incorrect attempts. Request a new verification code.",
@@ -327,9 +329,9 @@ export function verifyCode(phone: string, code: string): boolean {
     );
 
   if (!matches) {
-    db.prepare("UPDATE sms_codes SET attempts = attempts + 1 WHERE id = ?").run(
+    await execute("UPDATE sms_codes SET attempts = attempts + 1 WHERE id = ?", [
       row.id,
-    );
+    ]);
     throw new SmsError(
       "SMS_CODE_INVALID",
       "That verification code is incorrect.",
@@ -337,6 +339,6 @@ export function verifyCode(phone: string, code: string): boolean {
     );
   }
 
-  db.prepare("UPDATE sms_codes SET consumed = 1 WHERE id = ?").run(row.id);
+  await execute("UPDATE sms_codes SET consumed = 1 WHERE id = ?", [row.id]);
   return true;
 }

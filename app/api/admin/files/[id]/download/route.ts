@@ -25,7 +25,7 @@ function contentDisposition(fileName: string, fallbackName: string): string {
  * before original storage existed fall back to the parsed dossier JSON.
  */
 export async function GET(_request: Request, { params }: RouteContext) {
-  const admin = getSessionUser();
+  const admin = await getSessionUser();
   if (!isAdmin(admin)) {
     return Response.json(
       {
@@ -38,7 +38,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     );
   }
 
-  const file = getFileExport(params.id);
+  const file = await getFileExport(params.id);
   if (!file) {
     return Response.json(
       { error: { code: "NOT_FOUND", message: "File not found." } },
@@ -46,7 +46,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     );
   }
 
-  const original = getFileOriginal(params.id);
+  const original = await getFileOriginal(params.id);
   if (original) {
     return new Response(new Uint8Array(original.data), {
       headers: {

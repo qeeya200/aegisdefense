@@ -56,11 +56,11 @@ function scoreChunk(chunk: string, tokens: string[]): number {
   return score;
 }
 
-export function retrieveJudgeKnowledge(
+export async function retrieveJudgeKnowledge(
   judgeId: string,
   query: string,
-): { text: string; chunkCount: number; fileCount: number } | null {
-  const files = getJudgeKnowledgeCorpus(judgeId);
+): Promise<{ text: string; chunkCount: number; fileCount: number } | null> {
+  const files = await getJudgeKnowledgeCorpus(judgeId);
   if (files.length === 0) return null;
 
   const tokens = queryTokens(query);

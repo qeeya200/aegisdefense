@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const settings = getGlobalSettings();
+  const settings = await getGlobalSettings();
 
   // Anti-abuse allowlist: when enabled, reject other numbers before any code
   // is generated or any SMS quota is consumed.

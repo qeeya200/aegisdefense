@@ -25,10 +25,10 @@ interface RouteContext {
 
 /** GET /api/reports/:id — the archived report plus transcript. */
 export async function GET(_request: Request, { params }: RouteContext) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) return failure(401, "UNAUTHORIZED", "Sign in to read cloud reports.");
 
-  const payload = getReportPayload(user.id, params.id);
+  const payload = await getReportPayload(user.id, params.id);
   if (!payload) return failure(404, "NOT_FOUND", "Report not found.");
 
   return Response.json(
@@ -39,7 +39,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
 /** PATCH /api/reports/:id — renames an owned report. */
 export async function PATCH(request: Request, { params }: RouteContext) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) return failure(401, "UNAUTHORIZED", "Sign in to rename cloud reports.");
 
   let body: unknown;
@@ -52,7 +52,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   const title = isRecord(body) ? String(body.title ?? "").trim() : "";
   if (!title) return failure(400, "INVALID_TITLE", "A new title is required.");
 
-  const renamed = renameReport(user.id, params.id, title);
+  const renamed = await renameReport(user.id, params.id, title);
   if (!renamed) return failure(404, "NOT_FOUND", "Report not found.");
 
   return Response.json(
@@ -63,10 +63,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
 /** DELETE /api/reports/:id — removes the report from cloud history. */
 export async function DELETE(_request: Request, { params }: RouteContext) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) return failure(401, "UNAUTHORIZED", "Sign in to delete cloud reports.");
 
-  const deleted = deleteReport(user.id, params.id);
+  const deleted = await deleteReport(user.id, params.id);
   if (!deleted) return failure(404, "NOT_FOUND", "Report not found.");
 
   return Response.json(

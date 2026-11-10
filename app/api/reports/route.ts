@@ -36,18 +36,18 @@ function isStoredReport(value: unknown): value is StoredDefenseReport {
 
 /** GET /api/reports — cloud history for the signed-in account. */
 export async function GET() {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) return unauthorized();
 
   return Response.json(
-    { reports: listReports(user.id) },
+    { reports: await listReports(user.id) },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
 
 /** POST /api/reports — archives a generated report with its transcript. */
 export async function POST(request: Request) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) return unauthorized();
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
       ? (body as { fileId: string }).fileId
       : null;
 
-  const report = createReport(user.id, payload, fileId);
+  const report = await createReport(user.id, payload, fileId);
   return Response.json(
     { report },
     { status: 201, headers: { "Cache-Control": "no-store" } },

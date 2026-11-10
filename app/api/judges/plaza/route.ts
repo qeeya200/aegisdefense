@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /** GET /api/judges/plaza — shared judges from other creators. */
 export async function GET(request: Request) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) {
     return Response.json(
       {
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   const tag = url.searchParams.get("tag");
 
   return Response.json(
-    { judges: listPlaza(user.id, query, tag) },
+    { judges: await listPlaza(user.id, query, tag) },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

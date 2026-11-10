@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 /** GET /api/auth/logins — the signed-in account's recent sign-ins. */
 export async function GET() {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) {
     return Response.json(
       {
@@ -19,7 +19,7 @@ export async function GET() {
   }
 
   return Response.json(
-    { logins: listLoginRecords(user.id) },
+    { logins: await listLoginRecords(user.id) },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

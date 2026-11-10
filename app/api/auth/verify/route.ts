@@ -51,9 +51,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    verifyCode(phone, code);
+    await verifyCode(phone, code);
 
-    if (isUserDisabledByPhone(phone)) {
+    if (await isUserDisabledByPhone(phone)) {
       return errorResponse(
         "ACCOUNT_DISABLED",
         "Your account has been disabled. Please contact the administrator.",
@@ -61,10 +61,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const user = ensureUser(phone);
-    createSession(user.id);
+    const user = await ensureUser(phone);
+    await createSession(user.id);
     try {
-      recordLogin(user.id, {
+      await recordLogin(user.id, {
         ip:
           request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
           request.headers.get("x-real-ip"),

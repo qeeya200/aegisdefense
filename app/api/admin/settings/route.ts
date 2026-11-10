@@ -25,18 +25,18 @@ function readString(value: unknown): string | undefined {
 
 /** GET /api/admin/settings — masked global configuration. */
 export async function GET() {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!isAdmin(user)) return forbidden();
 
   return Response.json(
-    { settings: getAdminSettingsView() },
+    { settings: await getAdminSettingsView() },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
 
 /** PUT /api/admin/settings — updates AI model parameters or SMS credentials. */
 export async function PUT(request: Request) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!isAdmin(user)) return forbidden();
 
   let body: unknown;
@@ -176,10 +176,10 @@ export async function PUT(request: Request) {
     patch.smsGuard = smsGuard;
   }
 
-  saveGlobalSettings(patch);
+  await saveGlobalSettings(patch);
 
   return Response.json(
-    { settings: getAdminSettingsView() },
+    { settings: await getAdminSettingsView() },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

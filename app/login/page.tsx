@@ -11,14 +11,16 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const guestLimit = await getGuestTurnLimit();
+
   return (
     <>
       <PageHeader
         titleKey="auth.title"
         descriptionKey="auth.pageDescription"
       />
-      <LoginForm guestLimit={getGuestTurnLimit()} />
+      <LoginForm guestLimit={guestLimit} />
     </>
   );
 }

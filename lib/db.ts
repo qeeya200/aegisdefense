@@ -1,15 +1,14 @@
 import "server-only";
 
-import fs from "node:fs";
-import path from "node:path";
-import Database from "better-sqlite3";
+import pg from "pg";
 
 /**
- * Server-only SQLite store.
+ * Server-only PostgreSQL store (Netlify Database).
  *
- * The database is an embedded file so the project stays self-contained on
- * Windows. Every query is scoped by `user_id` at the call site, which gives the
- * data-isolation guarantee requested by the account system.
+ * The connection string is injected as `NETLIFY_DB_URL` by the Netlify runtime
+ * and by the local emulator started in `scripts/dev.mjs`. Every query is scoped
+ * by `user_id` at the call site, which gives the data-isolation guarantee
+ * requested by the account system.
  */
 
 const DEFAULT_AI_SETTINGS = {
@@ -30,7 +29,7 @@ const DEFAULT_SMS_SETTINGS = {
 
 const DEFAULT_FEATURE_SETTINGS = {
   ai: true,
-  sms: true,
+  sms: false,
 };
 
 const DEFAULT_GUEST_SETTINGS = {
@@ -96,191 +95,134 @@ export interface GlobalSettings {
   smsGuard: SmsGuardSettings;
 }
 
-const SCHEMA_VERSION = 2;
+type Row = pg.QueryResultRow;
 
-const globalForDb = globalThis as unknown as {
-  __vetrumDb?: Database.Database;
-};
-
-function databasePath(): string {
-  const configured = process.env.VETRUM_DB_PATH?.trim();
-  if (configured) return configured;
-  return path.join(process.cwd(), "data", "vetrum.db");
+interface Queryable {
+  query: <T extends Row>(text: string, values: unknown[]) => Promise<pg.QueryResult<T>>;
 }
 
-function migrate(db: Database.Database): void {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS users (
-      id TEXT PRIMARY KEY,
-      phone TEXT NOT NULL UNIQUE,
-      nickname TEXT,
-      role TEXT NOT NULL DEFAULT 'user',
-      created_at TEXT NOT NULL,
-      last_login_at TEXT
-    );
+const globalForDb = globalThis as unknown as {
+  __vetrumPool?: pg.Pool;
+};
 
-    CREATE TABLE IF NOT EXISTS sessions (
-      token_hash TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      created_at TEXT NOT NULL,
-      expires_at TEXT NOT NULL
+function connectionString(): string {
+  const configured = process.env.NETLIFY_DB_URL?.trim();
+  if (!configured) {
+    throw new Error(
+      "NETLIFY_DB_URL is not configured. Run `npm run dev` for the local database or deploy on Netlify.",
     );
-    CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
-
-    CREATE TABLE IF NOT EXISTS sms_codes (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      phone TEXT NOT NULL,
-      code_hash TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      expires_at TEXT NOT NULL,
-      attempts INTEGER NOT NULL DEFAULT 0,
-      consumed INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE INDEX IF NOT EXISTS idx_sms_phone ON sms_codes(phone, id);
-
-    CREATE TABLE IF NOT EXISTS login_records (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      login_at TEXT NOT NULL,
-      ip TEXT NOT NULL DEFAULT '',
-      user_agent TEXT NOT NULL DEFAULT ''
-    );
-    CREATE INDEX IF NOT EXISTS idx_login_records_user ON login_records(user_id, id DESC);
-
-    CREATE TABLE IF NOT EXISTS files (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      title TEXT NOT NULL,
-      domain TEXT NOT NULL DEFAULT '',
-      project_json TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_files_user ON files(user_id, created_at DESC);
-
-    CREATE TABLE IF NOT EXISTS file_originals (
-      file_id TEXT PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,
-      file_name TEXT NOT NULL,
-      mime_type TEXT NOT NULL DEFAULT '',
-      size INTEGER NOT NULL DEFAULT 0,
-      data BLOB NOT NULL,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS reports (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      file_id TEXT,
-      title TEXT NOT NULL,
-      score INTEGER NOT NULL,
-      verdict TEXT NOT NULL,
-      payload_json TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_reports_user ON reports(user_id, created_at DESC);
-
-    CREATE TABLE IF NOT EXISTS defense_logs (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      file_id TEXT,
-      title TEXT NOT NULL,
-      messages_json TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_logs_user ON defense_logs(user_id, created_at DESC);
-
-    CREATE TABLE IF NOT EXISTS judges (
-      id TEXT PRIMARY KEY,
-      creator_id TEXT REFERENCES users(id) ON DELETE CASCADE,
-      name TEXT NOT NULL,
-      avatar TEXT,
-      bio TEXT NOT NULL DEFAULT '',
-      tags_json TEXT NOT NULL DEFAULT '[]',
-      aggressiveness INTEGER NOT NULL DEFAULT 3,
-      style TEXT NOT NULL DEFAULT 'sharp',
-      criteria TEXT NOT NULL DEFAULT '',
-      focus_metrics TEXT NOT NULL DEFAULT '',
-      test_triggers TEXT NOT NULL DEFAULT '',
-      is_shared INTEGER NOT NULL DEFAULT 0,
-      usage_count INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_judges_creator ON judges(creator_id, created_at DESC);
-    CREATE INDEX IF NOT EXISTS idx_judges_shared ON judges(is_shared, usage_count DESC);
-
-    CREATE TABLE IF NOT EXISTS judge_files (
-      id TEXT PRIMARY KEY,
-      judge_id TEXT NOT NULL REFERENCES judges(id) ON DELETE CASCADE,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      title TEXT NOT NULL,
-      mime_type TEXT NOT NULL DEFAULT '',
-      size INTEGER NOT NULL DEFAULT 0,
-      status TEXT NOT NULL DEFAULT 'indexed',
-      content TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_judge_files_judge ON judge_files(judge_id, created_at DESC);
-
-    CREATE TABLE IF NOT EXISTS judge_usage (
-      judge_id TEXT PRIMARY KEY,
-      usage_count INTEGER NOT NULL DEFAULT 0
-    );
-
-    CREATE TABLE IF NOT EXISTS settings (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL
-    );
-  `);
-
-  // Additive migrations for existing installations.
-  const userColumns = db.prepare("PRAGMA table_info(users)").all() as Array<{
-    name: string;
-  }>;
-  if (!userColumns.some((column) => column.name === "avatar")) {
-    db.exec("ALTER TABLE users ADD COLUMN avatar TEXT");
   }
-  if (!userColumns.some((column) => column.name === "last_seen_at")) {
-    db.exec("ALTER TABLE users ADD COLUMN last_seen_at TEXT");
-  }
-  if (!userColumns.some((column) => column.name === "presence")) {
-    db.exec("ALTER TABLE users ADD COLUMN presence TEXT");
-  }
-  if (!userColumns.some((column) => column.name === "disabled")) {
-    db.exec("ALTER TABLE users ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0");
-  }
+  return configured;
+}
 
-  db.pragma(`user_version = ${SCHEMA_VERSION}`);
+export function getPool(): pg.Pool {
+  if (!globalForDb.__vetrumPool) {
+    globalForDb.__vetrumPool = new pg.Pool({
+      connectionString: connectionString(),
+      max: 5,
+    });
+  }
+  return globalForDb.__vetrumPool;
 }
 
 /**
- * Long-running dev servers keep the same SQLite connection across hot reloads,
- * so schema upgrades must also run for an already-open database.
+ * Converts the familiar `?` placeholders to PostgreSQL's `$1..$n` form while
+ * leaving question marks inside single-quoted string literals untouched.
  */
-function ensureSchema(db: Database.Database): void {
-  const version = db.pragma("user_version", { simple: true }) as number;
-  if (version >= SCHEMA_VERSION) return;
-  migrate(db);
-}
+export function toPgPlaceholders(sql: string): string {
+  let index = 0;
+  let quoted = false;
+  let output = "";
 
-export function getDb(): Database.Database {
-  if (globalForDb.__vetrumDb) {
-    ensureSchema(globalForDb.__vetrumDb);
-    return globalForDb.__vetrumDb;
+  for (const char of sql) {
+    if (char === "'") {
+      quoted = !quoted;
+      output += char;
+      continue;
+    }
+    if (char === "?" && !quoted) {
+      index += 1;
+      output += `$${index}`;
+      continue;
+    }
+    output += char;
   }
 
-  const file = databasePath();
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+  return output;
+}
 
-  const db = new Database(file);
-  db.pragma("journal_mode = WAL");
-  db.pragma("foreign_keys = ON");
-  migrate(db);
+async function select<T extends Row>(
+  db: Queryable,
+  sql: string,
+  params: unknown[],
+): Promise<T[]> {
+  const result = await db.query<T>(toPgPlaceholders(sql), params);
+  return result.rows;
+}
 
-  globalForDb.__vetrumDb = db;
-  return db;
+async function mutate(
+  db: Queryable,
+  sql: string,
+  params: unknown[],
+): Promise<number> {
+  const result = await db.query(toPgPlaceholders(sql), params);
+  return result.rowCount ?? 0;
+}
+
+export async function query<T extends Row = Row>(
+  sql: string,
+  params: unknown[] = [],
+): Promise<T[]> {
+  return select<T>(getPool(), sql, params);
+}
+
+export async function queryOne<T extends Row = Row>(
+  sql: string,
+  params: unknown[] = [],
+): Promise<T | null> {
+  const rows = await query<T>(sql, params);
+  return rows[0] ?? null;
+}
+
+export async function execute(
+  sql: string,
+  params: unknown[] = [],
+): Promise<number> {
+  return mutate(getPool(), sql, params);
+}
+
+export interface DbTransaction {
+  query: (sql: string, params?: unknown[]) => Promise<Row[]>;
+  queryOne: (sql: string, params?: unknown[]) => Promise<Row | null>;
+  execute: (sql: string, params?: unknown[]) => Promise<number>;
+}
+
+/** Runs `fn` inside BEGIN/COMMIT so multi-statement writes stay atomic. */
+export async function withTransaction<T>(
+  fn: (tx: DbTransaction) => Promise<T>,
+): Promise<T> {
+  const client = await getPool().connect();
+
+  try {
+    await client.query("BEGIN");
+    const tx: DbTransaction = {
+      query: (sql, params = []) => select(client, sql, params),
+      queryOne: async (sql, params = []) => {
+        const rows = await select(client, sql, params);
+        return rows[0] ?? null;
+      },
+      execute: (sql, params = []) => mutate(client, sql, params),
+    };
+
+    const result = await fn(tx);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -407,10 +349,11 @@ function mergeSettings(value: unknown): GlobalSettings {
 
 const SETTINGS_KEY = "global";
 
-export function getGlobalSettings(): GlobalSettings {
-  const row = getDb()
-    .prepare("SELECT value FROM settings WHERE key = ?")
-    .get(SETTINGS_KEY) as { value: string } | undefined;
+export async function getGlobalSettings(): Promise<GlobalSettings> {
+  const row = await queryOne<{ value: string }>(
+    "SELECT value FROM settings WHERE key = ?",
+    [SETTINGS_KEY],
+  );
 
   if (!row) return mergeSettings({});
 
@@ -430,8 +373,10 @@ export interface SettingsPatch {
   smsGuard?: Partial<SmsGuardSettings>;
 }
 
-export function saveGlobalSettings(patch: SettingsPatch): GlobalSettings {
-  const current = getGlobalSettings();
+export async function saveGlobalSettings(
+  patch: SettingsPatch,
+): Promise<GlobalSettings> {
+  const current = await getGlobalSettings();
   const next: GlobalSettings = {
     ai: { ...current.ai, ...(patch.ai ?? {}) },
     sms: { ...current.sms, ...(patch.sms ?? {}) },
@@ -442,17 +387,16 @@ export function saveGlobalSettings(patch: SettingsPatch): GlobalSettings {
   };
   const sanitized = mergeSettings(next);
 
-  getDb()
-    .prepare(
-      "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-    )
-    .run(SETTINGS_KEY, JSON.stringify(sanitized));
+  await execute(
+    "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    [SETTINGS_KEY, JSON.stringify(sanitized)],
+  );
 
   return sanitized;
 }
 
 /** Settings payload safe to return to the admin UI (secrets are masked). */
-export function getAdminSettingsView(): {
+export async function getAdminSettingsView(): Promise<{
   ai: AiSettings & { apiKeySet: boolean };
   sms: SmsSettings & {
     accessKeySecretSet: boolean;
@@ -462,8 +406,8 @@ export function getAdminSettingsView(): {
   guest: GuestSettings;
   defense: DefenseSettings;
   smsGuard: SmsGuardSettings;
-} {
-  const settings = getGlobalSettings();
+}> {
+  const settings = await getGlobalSettings();
   const secretSet = settings.sms.accessKeySecret.length > 0;
   const aiKeySet = settings.ai.apiKey.length > 0;
 

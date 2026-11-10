@@ -4,7 +4,7 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: [
       "unpdf",
-      "better-sqlite3",
+      "pg",
       "@alicloud/dypnsapi20170525",
       "@alicloud/openapi-client",
     ],

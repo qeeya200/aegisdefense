@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function AdminPage() {
-  const user = getSessionUser();
+export default async function AdminPage() {
+  const user = await getSessionUser();
   if (!user) redirect("/login?next=/admin");
   if (user.role !== "admin") redirect("/");
 

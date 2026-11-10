@@ -8,7 +8,7 @@ import type {
 
 /**
  * Official, code-defined judges. They are available to every account, including
- * visitors, and are never stored in SQLite.
+ * visitors, and are never stored in the database.
  */
 
 export const JUDGE_STYLES: readonly JudgeStyle[] = [

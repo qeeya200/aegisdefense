@@ -2,7 +2,7 @@ import "server-only";
 
 import crypto from "node:crypto";
 import { computePresence } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { execute, query, queryOne } from "@/lib/db";
 import { isValidAvatarValue } from "@/lib/avatars";
 import {
   MAX_JUDGE_FILE_BYTES,
@@ -121,20 +121,35 @@ function parseFileStatus(raw: string): JudgeFileStatus {
   return "indexed";
 }
 
-function fileCount(judgeId: string): number {
-  const row = getDb()
-    .prepare("SELECT COUNT(*) AS count FROM judge_files WHERE judge_id = ?")
-    .get(judgeId) as { count: number };
-  return row.count;
+async function fileCount(judgeId: string): Promise<number> {
+  const row = await queryOne<{ count: string }>(
+    "SELECT COUNT(*) AS count FROM judge_files WHERE judge_id = ?",
+    [judgeId],
+  );
+  return Number(row?.count ?? 0);
 }
 
-function mapRow(
+/** File counts for a batch of judges, avoiding one round trip per row. */
+async function fileCountsFor(judgeIds: string[]): Promise<Map<string, number>> {
+  if (judgeIds.length === 0) return new Map();
+
+  const rows = await query<{ judge_id: string; count: string }>(
+    `SELECT judge_id, COUNT(*) AS count FROM judge_files
+     WHERE judge_id = ANY(?)
+     GROUP BY judge_id`,
+    [judgeIds],
+  );
+
+  return new Map(rows.map((row) => [row.judge_id, Number(row.count)]));
+}
+
+async function mapRow(
   row: JudgeRow,
   extra?: {
     fileCount?: number;
     creator?: CreatorRow | null;
   },
-): JudgeProfile {
+): Promise<JudgeProfile> {
   const style = parseStyle(row.style);
   const creator = extra?.creator;
 
@@ -158,7 +173,7 @@ function mapRow(
     isSystem: false,
     isShared: row.is_shared === 1,
     knowledgeBaseId: row.id,
-    fileCount: extra?.fileCount ?? fileCount(row.id),
+    fileCount: extra?.fileCount ?? (await fileCount(row.id)),
     usageCount: row.usage_count,
     accent: JUDGE_ACCENTS[style],
     createdAt: row.created_at,
@@ -166,10 +181,8 @@ function mapRow(
   };
 }
 
-function readJudgeRow(id: string): JudgeRow | undefined {
-  return getDb()
-    .prepare("SELECT * FROM judges WHERE id = ?")
-    .get(id) as JudgeRow | undefined;
+async function readJudgeRow(id: string): Promise<JudgeRow | null> {
+  return queryOne<JudgeRow>("SELECT * FROM judges WHERE id = ?", [id]);
 }
 
 export function normalizeJudgeInput(value: unknown): JudgeInput {
@@ -233,10 +246,10 @@ export function normalizeJudgeInput(value: unknown): JudgeInput {
   };
 }
 
-function readSystemUsageDeltas(): Map<string, number> {
-  const rows = getDb()
-    .prepare("SELECT judge_id, usage_count FROM judge_usage")
-    .all() as Array<{ judge_id: string; usage_count: number }>;
+async function readSystemUsageDeltas(): Promise<Map<string, number>> {
+  const rows = await query<{ judge_id: string; usage_count: number }>(
+    "SELECT judge_id, usage_count FROM judge_usage",
+  );
   return new Map(rows.map((row) => [row.judge_id, row.usage_count]));
 }
 
@@ -248,104 +261,104 @@ function withSystemUsage(
   return delta > 0 ? { ...judge, usageCount: judge.usageCount + delta } : judge;
 }
 
-export function listSystemAndMine(userId: string | null): {
+export async function listSystemAndMine(userId: string | null): Promise<{
   system: JudgeProfile[];
   mine: JudgeProfile[];
-} {
+}> {
   const mine: JudgeProfile[] = [];
   if (userId) {
-    const rows = getDb()
-      .prepare(
-        "SELECT * FROM judges WHERE creator_id = ? ORDER BY updated_at DESC LIMIT 100",
-      )
-      .all(userId) as JudgeRow[];
+    const rows = await query<JudgeRow>(
+      "SELECT * FROM judges WHERE creator_id = ? ORDER BY updated_at DESC LIMIT 100",
+      [userId],
+    );
+    const counts = await fileCountsFor(rows.map((row) => row.id));
     for (const row of rows) {
-      mine.push(mapRow(row));
+      mine.push(await mapRow(row, { fileCount: counts.get(row.id) ?? 0 }));
     }
   }
 
-  const deltas = readSystemUsageDeltas();
+  const deltas = await readSystemUsageDeltas();
   return {
     system: SYSTEM_JUDGES.map((judge) => withSystemUsage(judge, deltas)),
     mine,
   };
 }
 
-export function getJudgeForViewer(
+export async function getJudgeForViewer(
   userId: string | null,
   id: string,
-): JudgeProfile | null {
+): Promise<JudgeProfile | null> {
   if (isSystemJudge(id)) {
     const judge = getSystemJudge(id);
     if (!judge) return null;
-    return withSystemUsage(judge, readSystemUsageDeltas());
+    return withSystemUsage(judge, await readSystemUsageDeltas());
   }
 
-  const row = readJudgeRow(id);
+  const row = await readJudgeRow(id);
   if (!row) return null;
   if (!userId) return null;
   if (row.creator_id !== userId && row.is_shared !== 1) return null;
 
   let creator: CreatorRow | null = null;
   if (row.creator_id) {
-    creator =
-      (getDb()
-        .prepare(
-          "SELECT nickname, avatar, last_seen_at, presence FROM users WHERE id = ?",
-        )
-        .get(row.creator_id) as CreatorRow | undefined) ?? null;
+    creator = await queryOne<CreatorRow>(
+      "SELECT nickname, avatar, last_seen_at, presence FROM users WHERE id = ?",
+      [row.creator_id],
+    );
   }
 
   return mapRow(row, { creator });
 }
 
-export function getOwnedJudge(userId: string, id: string): JudgeProfile | null {
+export async function getOwnedJudge(
+  userId: string,
+  id: string,
+): Promise<JudgeProfile | null> {
   if (isSystemJudge(id)) return null;
-  const row = readJudgeRow(id);
+  const row = await readJudgeRow(id);
   if (!row || row.creator_id !== userId) return null;
   return mapRow(row);
 }
 
-export function createJudge(
+export async function createJudge(
   userId: string,
   input: JudgeInput,
-): JudgeProfile {
-  const db = getDb();
+): Promise<JudgeProfile> {
   const id = crypto.randomUUID();
   const iso = nowIso();
 
-  db.prepare(
+  await execute(
     `INSERT INTO judges (
       id, creator_id, name, avatar, bio, tags_json, aggressiveness, style,
       criteria, focus_metrics, test_triggers, is_shared, usage_count,
       created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-  ).run(
-    id,
-    userId,
-    input.name,
-    input.avatar,
-    input.bio,
-    JSON.stringify(input.tags),
-    input.aggressiveness,
-    input.style,
-    input.criteria,
-    input.focusMetrics,
-    input.testTriggers,
-    input.isShared ? 1 : 0,
-    iso,
-    iso,
+    [
+      id,
+      userId,
+      input.name,
+      input.avatar,
+      input.bio,
+      JSON.stringify(input.tags),
+      input.aggressiveness,
+      input.style,
+      input.criteria,
+      input.focusMetrics,
+      input.testTriggers,
+      input.isShared ? 1 : 0,
+      iso,
+      iso,
+    ],
   );
 
-  return mapRow(readJudgeRow(id)!);
+  return mapRow((await readJudgeRow(id))!);
 }
 
-export function updateJudge(
+export async function updateJudge(
   userId: string,
   id: string,
   input: JudgeInput,
-): JudgeProfile {
-  const db = getDb();
+): Promise<JudgeProfile> {
   if (isSystemJudge(id)) {
     throw new JudgeError(
       "SYSTEM_JUDGE_LOCKED",
@@ -353,37 +366,41 @@ export function updateJudge(
       403,
     );
   }
-  const row = readJudgeRow(id);
+  const row = await readJudgeRow(id);
   if (!row || row.creator_id !== userId) {
     throw new JudgeError("JUDGE_NOT_FOUND", "Judge not found.", 404);
   }
 
-  db.prepare(
+  await execute(
     `UPDATE judges SET
       name = ?, avatar = ?, bio = ?, tags_json = ?, aggressiveness = ?,
       style = ?, criteria = ?, focus_metrics = ?, test_triggers = ?,
       is_shared = ?, updated_at = ?
      WHERE id = ? AND creator_id = ?`,
-  ).run(
-    input.name,
-    input.avatar,
-    input.bio,
-    JSON.stringify(input.tags),
-    input.aggressiveness,
-    input.style,
-    input.criteria,
-    input.focusMetrics,
-    input.testTriggers,
-    input.isShared ? 1 : 0,
-    nowIso(),
-    id,
-    userId,
+    [
+      input.name,
+      input.avatar,
+      input.bio,
+      JSON.stringify(input.tags),
+      input.aggressiveness,
+      input.style,
+      input.criteria,
+      input.focusMetrics,
+      input.testTriggers,
+      input.isShared ? 1 : 0,
+      nowIso(),
+      id,
+      userId,
+    ],
   );
 
-  return mapRow(readJudgeRow(id)!);
+  return mapRow((await readJudgeRow(id))!);
 }
 
-export function deleteJudge(userId: string, id: string): boolean {
+export async function deleteJudge(
+  userId: string,
+  id: string,
+): Promise<boolean> {
   if (isSystemJudge(id)) {
     throw new JudgeError(
       "SYSTEM_JUDGE_LOCKED",
@@ -391,59 +408,62 @@ export function deleteJudge(userId: string, id: string): boolean {
       403,
     );
   }
-  const result = getDb()
-    .prepare("DELETE FROM judges WHERE id = ? AND creator_id = ?")
-    .run(id, userId);
-  return result.changes > 0;
+  const deleted = await execute(
+    "DELETE FROM judges WHERE id = ? AND creator_id = ?",
+    [id, userId],
+  );
+  return deleted > 0;
 }
 
-export function listPlaza(
+export async function listPlaza(
   userId: string,
-  query: string,
+  search: string,
   tag: string | null,
-): JudgeProfile[] {
-  const db = getDb();
-  const trimmed = query.trim().slice(0, 80);
+): Promise<JudgeProfile[]> {
+  const trimmed = search.trim().slice(0, 80);
   const clauses = ["j.is_shared = 1", "j.creator_id <> ?"];
-  const params: Array<string | number> = [userId];
+  const params: Array<string | number | string[]> = [userId];
 
   if (trimmed) {
-    clauses.push("(j.name LIKE ? OR j.bio LIKE ? OR j.tags_json LIKE ?)");
+    clauses.push("(j.name ILIKE ? OR j.bio ILIKE ? OR j.tags_json ILIKE ?)");
     params.push(`%${trimmed}%`, `%${trimmed}%`, `%${trimmed}%`);
   }
   if (tag && isJudgeTag(tag)) {
-    clauses.push("j.tags_json LIKE ?");
+    clauses.push("j.tags_json ILIKE ?");
     params.push(`%"${tag}"%`);
   }
 
-  const rows = db
-    .prepare(
-      `SELECT j.*, u.nickname AS creator_nickname, u.avatar AS creator_avatar,
-              u.last_seen_at AS creator_last_seen_at, u.presence AS creator_presence
-       FROM judges j
-       LEFT JOIN users u ON u.id = j.creator_id
-       WHERE ${clauses.join(" AND ")}
-       ORDER BY j.usage_count DESC, j.updated_at DESC
-       LIMIT 100`,
-    )
-    .all(...params) as JudgeRowWithCreator[];
+  const rows = await query<JudgeRowWithCreator>(
+    `SELECT j.*, u.nickname AS creator_nickname, u.avatar AS creator_avatar,
+            u.last_seen_at AS creator_last_seen_at, u.presence AS creator_presence
+     FROM judges j
+     LEFT JOIN users u ON u.id = j.creator_id
+     WHERE ${clauses.join(" AND ")}
+     ORDER BY j.usage_count DESC, j.updated_at DESC
+     LIMIT 100`,
+    params,
+  );
 
-  return rows.map((row) =>
-    mapRow(row, {
-      creator: {
-        nickname: row.creator_nickname,
-        avatar: row.creator_avatar,
-        last_seen_at: row.creator_last_seen_at,
-        presence: row.creator_presence,
-      },
-    }),
+  const counts = await fileCountsFor(rows.map((row) => row.id));
+  return Promise.all(
+    rows.map((row) =>
+      mapRow(row, {
+        fileCount: counts.get(row.id) ?? 0,
+        creator: {
+          nickname: row.creator_nickname,
+          avatar: row.creator_avatar,
+          last_seen_at: row.creator_last_seen_at,
+          presence: row.creator_presence,
+        },
+      }),
+    ),
   );
 }
 
-export function importSharedJudge(
+export async function importSharedJudge(
   userId: string,
   sourceId: string,
-): JudgeProfile {
+): Promise<JudgeProfile> {
   if (isSystemJudge(sourceId)) {
     throw new JudgeError(
       "SYSTEM_JUDGE_ALREADY_AVAILABLE",
@@ -451,41 +471,44 @@ export function importSharedJudge(
       400,
     );
   }
-  const source = readJudgeRow(sourceId);
+  const source = await readJudgeRow(sourceId);
   if (!source || source.is_shared !== 1) {
     throw new JudgeError("JUDGE_NOT_FOUND", "Shared judge not found.", 404);
   }
 
-  const db = getDb();
   const id = crypto.randomUUID();
   const iso = nowIso();
 
-  db.prepare(
+  await execute(
     `INSERT INTO judges (
       id, creator_id, name, avatar, bio, tags_json, aggressiveness, style,
       criteria, focus_metrics, test_triggers, is_shared, usage_count,
       created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)`,
-  ).run(
-    id,
-    userId,
-    source.name,
-    source.avatar,
-    source.bio,
-    source.tags_json,
-    source.aggressiveness,
-    source.style,
-    source.criteria,
-    source.focus_metrics,
-    source.test_triggers,
-    iso,
-    iso,
+    [
+      id,
+      userId,
+      source.name,
+      source.avatar,
+      source.bio,
+      source.tags_json,
+      source.aggressiveness,
+      source.style,
+      source.criteria,
+      source.focus_metrics,
+      source.test_triggers,
+      iso,
+      iso,
+    ],
   );
 
-  return mapRow(readJudgeRow(id)!);
+  return mapRow((await readJudgeRow(id))!);
 }
 
-function assertJudgeOwner(userId: string, judgeId: string): void {
+async function assertJudgeOwner(
+  userId: string,
+  judgeId: string,
+): Promise<void> {
   if (isSystemJudge(judgeId)) {
     throw new JudgeError(
       "SYSTEM_JUDGE_LOCKED",
@@ -493,9 +516,10 @@ function assertJudgeOwner(userId: string, judgeId: string): void {
       403,
     );
   }
-  const row = getDb()
-    .prepare("SELECT id FROM judges WHERE id = ? AND creator_id = ?")
-    .get(judgeId, userId);
+  const row = await queryOne(
+    "SELECT id FROM judges WHERE id = ? AND creator_id = ?",
+    [judgeId, userId],
+  );
   if (!row) {
     throw new JudgeError(
       "JUDGE_FORBIDDEN",
@@ -505,17 +529,16 @@ function assertJudgeOwner(userId: string, judgeId: string): void {
   }
 }
 
-export function listJudgeFiles(
+export async function listJudgeFiles(
   userId: string,
   judgeId: string,
-): JudgeFileSummary[] {
-  assertJudgeOwner(userId, judgeId);
-  const rows = getDb()
-    .prepare(
-      `SELECT id, judge_id, title, mime_type, size, status, created_at
-       FROM judge_files WHERE judge_id = ? ORDER BY created_at DESC`,
-    )
-    .all(judgeId) as JudgeFileRow[];
+): Promise<JudgeFileSummary[]> {
+  await assertJudgeOwner(userId, judgeId);
+  const rows = await query<JudgeFileRow>(
+    `SELECT id, judge_id, title, mime_type, size, status, created_at
+     FROM judge_files WHERE judge_id = ? ORDER BY created_at DESC`,
+    [judgeId],
+  );
 
   return rows.map((row) => ({
     id: row.id,
@@ -529,7 +552,7 @@ export function listJudgeFiles(
   }));
 }
 
-export function addJudgeFile(
+export async function addJudgeFile(
   userId: string,
   judgeId: string,
   input: {
@@ -538,10 +561,10 @@ export function addJudgeFile(
     size: unknown;
     content: unknown;
   },
-): JudgeFileSummary {
-  assertJudgeOwner(userId, judgeId);
+): Promise<JudgeFileSummary> {
+  await assertJudgeOwner(userId, judgeId);
 
-  const existing = fileCount(judgeId);
+  const existing = await fileCount(judgeId);
   if (existing >= MAX_JUDGE_FILES) {
     throw new JudgeError(
       "FILE_LIMIT",
@@ -572,13 +595,12 @@ export function addJudgeFile(
   const id = crypto.randomUUID();
   const iso = nowIso();
 
-  getDb()
-    .prepare(
-      `INSERT INTO judge_files (
-        id, judge_id, user_id, title, mime_type, size, status, content, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 'indexed', ?, ?)`,
-    )
-    .run(id, judgeId, userId, title, mimeType, size, content, iso);
+  await execute(
+    `INSERT INTO judge_files (
+      id, judge_id, user_id, title, mime_type, size, status, content, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, 'indexed', ?, ?)`,
+    [id, judgeId, userId, title, mimeType, size, content, iso],
+  );
 
   return {
     id,
@@ -592,42 +614,43 @@ export function addJudgeFile(
   };
 }
 
-export function deleteJudgeFile(
+export async function deleteJudgeFile(
   userId: string,
   judgeId: string,
   fileId: string,
-): boolean {
-  assertJudgeOwner(userId, judgeId);
-  const result = getDb()
-    .prepare("DELETE FROM judge_files WHERE id = ? AND judge_id = ?")
-    .run(fileId, judgeId);
-  return result.changes > 0;
+): Promise<boolean> {
+  await assertJudgeOwner(userId, judgeId);
+  const deleted = await execute(
+    "DELETE FROM judge_files WHERE id = ? AND judge_id = ?",
+    [fileId, judgeId],
+  );
+  return deleted > 0;
 }
 
-export function getJudgeKnowledgeCorpus(judgeId: string): Array<{
-  id: string;
-  title: string;
-  content: string;
-}> {
-  return getDb()
-    .prepare(
-      "SELECT id, title, content FROM judge_files WHERE judge_id = ? AND status = 'indexed'",
-    )
-    .all(judgeId) as Array<{ id: string; title: string; content: string }>;
+export async function getJudgeKnowledgeCorpus(judgeId: string): Promise<
+  Array<{
+    id: string;
+    title: string;
+    content: string;
+  }>
+> {
+  return query<{ id: string; title: string; content: string }>(
+    "SELECT id, title, content FROM judge_files WHERE judge_id = ? AND status = 'indexed'",
+    [judgeId],
+  );
 }
 
-export function incrementJudgeUsage(judgeId: string): void {
+export async function incrementJudgeUsage(judgeId: string): Promise<void> {
   if (isSystemJudge(judgeId)) {
-    getDb()
-      .prepare(
-        `INSERT INTO judge_usage (judge_id, usage_count) VALUES (?, 1)
-         ON CONFLICT(judge_id) DO UPDATE SET usage_count = usage_count + 1`,
-      )
-      .run(judgeId);
+    await execute(
+      `INSERT INTO judge_usage (judge_id, usage_count) VALUES (?, 1)
+       ON CONFLICT(judge_id) DO UPDATE SET usage_count = usage_count + 1`,
+      [judgeId],
+    );
     return;
   }
 
-  getDb()
-    .prepare("UPDATE judges SET usage_count = usage_count + 1 WHERE id = ?")
-    .run(judgeId);
+  await execute("UPDATE judges SET usage_count = usage_count + 1 WHERE id = ?", [
+    judgeId,
+  ]);
 }

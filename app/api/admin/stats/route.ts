@@ -1,12 +1,12 @@
 import { getSessionUser, isAdmin } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { queryOne } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** GET /api/admin/stats — platform-wide usage counters. */
 export async function GET() {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!isAdmin(user)) {
     return Response.json(
       { error: { code: "FORBIDDEN", message: "Administrator privileges are required." } },
@@ -14,37 +14,40 @@ export async function GET() {
     );
   }
 
-  const db = getDb();
-  const total = (table: string) =>
-    (
-      db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as {
-        count: number;
-      }
-    ).count;
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-  const recent = (table: string) =>
-    (
-      db
-        .prepare(`SELECT COUNT(*) AS count FROM ${table} WHERE created_at > ?`)
-        .get(since) as { count: number }
-    ).count;
+  const count = async (sql: string, params: unknown[] = []) => {
+    const row = await queryOne<{ count: string }>(sql, params);
+    return Number(row?.count ?? 0);
+  };
+
+  const [users, admins, files, reports, logs, newUsers7d, newReports7d, newLogs7d] =
+    await Promise.all([
+      count("SELECT COUNT(*) AS count FROM users"),
+      count("SELECT COUNT(*) AS count FROM users WHERE role = 'admin'"),
+      count("SELECT COUNT(*) AS count FROM files"),
+      count("SELECT COUNT(*) AS count FROM reports"),
+      count("SELECT COUNT(*) AS count FROM defense_logs"),
+      count("SELECT COUNT(*) AS count FROM users WHERE created_at > ?", [since]),
+      count("SELECT COUNT(*) AS count FROM reports WHERE created_at > ?", [
+        since,
+      ]),
+      count("SELECT COUNT(*) AS count FROM defense_logs WHERE created_at > ?", [
+        since,
+      ]),
+    ]);
 
   return Response.json(
     {
       stats: {
-        users: total("users"),
-        admins: (
-          db
-            .prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'admin'")
-            .get() as { count: number }
-        ).count,
-        files: total("files"),
-        reports: total("reports"),
-        logs: total("defense_logs"),
-        newUsers7d: recent("users"),
-        newReports7d: recent("reports"),
-        newLogs7d: recent("defense_logs"),
+        users,
+        admins,
+        files,
+        reports,
+        logs,
+        newUsers7d,
+        newReports7d,
+        newLogs7d,
       },
     },
     { headers: { "Cache-Control": "no-store" } },

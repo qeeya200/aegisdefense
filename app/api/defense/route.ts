@@ -175,20 +175,20 @@ function ensureHandoff(
 }
 
 /** Resolves the selected judges and enforces visitor / ownership access. */
-function resolveJudges(
+async function resolveJudges(
   judgeIds: string[],
   userId: string | null,
   project: DefenseProjectContext,
   messages: Array<{ role: string; content: string }>,
   language: ContentLanguage | undefined,
-): JudgeRuntime[] {
+): Promise<JudgeRuntime[]> {
   const unique: string[] = [];
   for (const id of judgeIds) {
     if (!unique.includes(id)) unique.push(id);
     if (unique.length >= 5) break;
   }
 
-  return unique.map((judgeId) => {
+  return Promise.all(unique.map(async (judgeId) => {
     if (isSystemJudge(judgeId)) {
       const profile = getSystemJudge(judgeId);
       const prompt = getSystemJudgePrompt(judgeId);
@@ -217,7 +217,7 @@ function resolveJudges(
       );
     }
 
-    const profile = getOwnedJudge(userId, judgeId);
+    const profile = await getOwnedJudge(userId, judgeId);
     if (!profile) {
       throw new DefenseError(
         "JUDGE_FORBIDDEN",
@@ -228,7 +228,7 @@ function resolveJudges(
       );
     }
 
-    const knowledge = retrieveJudgeKnowledge(
+    const knowledge = await retrieveJudgeKnowledge(
       profile.id,
       buildRetrievalQuery(project, messages),
     );
@@ -239,7 +239,7 @@ function resolveJudges(
       knowledgeBlock: knowledge?.text ?? null,
       personaId: judgePersonaId(profile),
     };
-  });
+  }));
 }
 
 /**
@@ -287,7 +287,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const settings = getGlobalSettings();
+  const settings = await getGlobalSettings();
   if (!settings.features.ai) {
     return jsonError(
       503,
@@ -306,7 +306,7 @@ export async function POST(request: Request) {
     request.signal.addEventListener("abort", abortUpstream, { once: true });
   }
 
-  const user = getSessionUser();
+  const user = await getSessionUser();
 
   const judgeIds =
     payload.judgeIds && payload.judgeIds.length > 0
@@ -318,7 +318,7 @@ export async function POST(request: Request) {
   let judgeRuntimes: JudgeRuntime[] | undefined;
   if (judgeIds.length > 0) {
     try {
-      judgeRuntimes = resolveJudges(
+      judgeRuntimes = await resolveJudges(
         judgeIds,
         user?.id ?? null,
         payload.project,
@@ -341,6 +341,7 @@ export async function POST(request: Request) {
   if (!user) {
     const guestLimit = settings.guest.turnLimit;
     const used = getGuestTurnsUsed();
+
     if (guestLimit <= 0 || used >= guestLimit) {
       request.signal.removeEventListener("abort", abortUpstream);
       return jsonError(
@@ -355,7 +356,7 @@ export async function POST(request: Request) {
             : `Visitor mode allows ${guestLimit} turns. Sign in to continue the defense.`,
       );
     }
-    setGuestTurnsUsed(used + 1);
+    await setGuestTurnsUsed(used + 1);
   }
 
   let orchestration: Awaited<ReturnType<typeof orchestrateDefenseStream>>;
@@ -367,7 +368,7 @@ export async function POST(request: Request) {
       deepInquiry: payload.deepInquiry,
       language: payload.language,
       abortSignal: abortController.signal,
-      provider: getEffectiveProviderConfig() ?? undefined,
+      provider: (await getEffectiveProviderConfig()) ?? undefined,
     });
   } catch (error) {
     request.signal.removeEventListener("abort", abortUpstream);
@@ -384,7 +385,7 @@ export async function POST(request: Request) {
 
   const { agent, model, turn, judge, deepInquiry, wrapUp, nextJudgeName, stream } =
     orchestration;
-  if (judge) incrementJudgeUsage(judge.id);
+  if (judge) await incrementJudgeUsage(judge.id);
   const encoder = new TextEncoder();
 
   const body = new ReadableStream<Uint8Array>({
@@ -470,7 +471,7 @@ export async function POST(request: Request) {
             // content at all (all budget spent on hidden reasoning). Retry once
             // with a tighter nudge and a larger answer budget before giving up.
             for (let attempt = 0; attempt < 2 && !closed; attempt += 1) {
-              const baseProvider = getEffectiveProviderConfig();
+              const baseProvider = await getEffectiveProviderConfig();
               const followProvider =
                 attempt === 0 || !baseProvider
                   ? baseProvider ?? undefined
@@ -490,7 +491,7 @@ export async function POST(request: Request) {
                 provider: followProvider,
               });
 
-              if (followUp.judge) incrementJudgeUsage(followUp.judge.id);
+              if (followUp.judge) await incrementJudgeUsage(followUp.judge.id);
               speakerId = followUp.agent.id;
               finalTurn = followUp.turn;
 

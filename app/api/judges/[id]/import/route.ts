@@ -13,7 +13,7 @@ interface RouteContext {
 
 /** POST /api/judges/[id]/import — clone a plaza judge into my collection. */
 export async function POST(_request: Request, { params }: RouteContext) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) {
     return Response.json(
       {
@@ -27,7 +27,7 @@ export async function POST(_request: Request, { params }: RouteContext) {
   }
 
   try {
-    const judge = importSharedJudge(user.id, params.id);
+    const judge = await importSharedJudge(user.id, params.id);
     return Response.json(
       { ok: true, judge },
       { headers: { "Cache-Control": "no-store" } },

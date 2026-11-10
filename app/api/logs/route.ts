@@ -21,18 +21,18 @@ function unauthorized() {
 
 /** GET /api/logs — defense session records of the signed-in account. */
 export async function GET() {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) return unauthorized();
 
   return Response.json(
-    { logs: listDefenseLogs(user.id) },
+    { logs: await listDefenseLogs(user.id) },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
 
 /** POST /api/logs — archives the transcript of a completed defense session. */
 export async function POST(request: Request) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) return unauthorized();
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");
@@ -112,7 +112,7 @@ export async function POST(request: Request) {
   const fileId =
     typeof body.fileId === "string" && body.fileId ? body.fileId : null;
 
-  const log = createDefenseLog(user.id, { fileId, title, messages });
+  const log = await createDefenseLog(user.id, { fileId, title, messages });
   return Response.json(
     { log },
     { status: 201, headers: { "Cache-Control": "no-store" } },

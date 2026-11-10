@@ -32,18 +32,18 @@ function isProject(value: unknown): value is DefenseProject {
 
 /** GET /api/files — the signed-in user's uploaded dossiers. */
 export async function GET() {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) return unauthorized();
 
   return Response.json(
-    { files: listFiles(user.id) },
+    { files: await listFiles(user.id) },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
 
 /** POST /api/files — persists the parsed project of a signed-in user. */
 export async function POST(request: Request) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) return unauthorized();
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const file = createFile(user.id, project);
+  const file = await createFile(user.id, project);
   return Response.json(
     { file },
     { status: 201, headers: { "Cache-Control": "no-store" } },

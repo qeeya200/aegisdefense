@@ -16,15 +16,17 @@ export const dynamic = "force-dynamic";
 const MAX_BODY_BYTES = 4_000_000;
 
 /** Same ownership rules as the defense stream: system presets or owned judges. */
-function resolveReportJudges(judgeIds: string[]): DefenseReportJudge[] {
-  const user = getSessionUser();
+async function resolveReportJudges(
+  judgeIds: string[],
+): Promise<DefenseReportJudge[]> {
+  const user = await getSessionUser();
   const judges: DefenseReportJudge[] = [];
 
   for (const id of judgeIds.slice(0, 5)) {
     const profile = isSystemJudge(id)
       ? getSystemJudge(id)
       : user
-        ? getOwnedJudge(user.id, id)
+        ? await getOwnedJudge(user.id, id)
         : null;
     if (!profile || judges.some((judge) => judge.id === profile.id)) continue;
 
@@ -135,7 +137,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const settings = getGlobalSettings();
+  const settings = await getGlobalSettings();
   if (!settings.features.ai) {
     return jsonError(
       503,
@@ -168,9 +170,9 @@ export async function POST(request: Request) {
       project: payload.project,
       messages: payload.messages,
       language: payload.language,
-      judges: resolveReportJudges(payload.judgeIds ?? []),
+      judges: await resolveReportJudges(payload.judgeIds ?? []),
       abortSignal: request.signal,
-      provider: getEffectiveProviderConfig() ?? undefined,
+      provider: (await getEffectiveProviderConfig()) ?? undefined,
     });
 
     return Response.json(

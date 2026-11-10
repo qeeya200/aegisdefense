@@ -23,8 +23,8 @@ interface RouteContext {
 
 /** GET /api/judges/[id] — system, owned, or shared judge metadata. */
 export async function GET(_request: Request, { params }: RouteContext) {
-  const user = getSessionUser();
-  const judge = getJudgeForViewer(user?.id ?? null, params.id);
+  const user = await getSessionUser();
+  const judge = await getJudgeForViewer(user?.id ?? null, params.id);
   if (!judge) {
     return jsonError("JUDGE_NOT_FOUND", "Judge not found.", 404);
   }
@@ -36,7 +36,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
 /** PATCH /api/judges/[id] — creator-only edit. */
 export async function PATCH(request: Request, { params }: RouteContext) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) {
     return jsonError("GUEST_FORBIDDEN", "Sign in to edit judges.", 403);
   }
@@ -49,7 +49,11 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   }
 
   try {
-    const judge = updateJudge(user.id, params.id, normalizeJudgeInput(body));
+    const judge = await updateJudge(
+      user.id,
+      params.id,
+      normalizeJudgeInput(body),
+    );
     return Response.json(
       { ok: true, judge },
       { headers: { "Cache-Control": "no-store" } },
@@ -65,13 +69,13 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
 /** DELETE /api/judges/[id] — creator-only delete (files cascade). */
 export async function DELETE(_request: Request, { params }: RouteContext) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) {
     return jsonError("GUEST_FORBIDDEN", "Sign in to delete judges.", 403);
   }
 
   try {
-    const deleted = deleteJudge(user.id, params.id);
+    const deleted = await deleteJudge(user.id, params.id);
     if (!deleted) {
       return jsonError("JUDGE_NOT_FOUND", "Judge not found.", 404);
     }

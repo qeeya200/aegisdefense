@@ -1,4 +1,4 @@
-import { getDb } from "@/lib/db";
+import { execute } from "@/lib/db";
 import {
   getAuthContext,
   getSessionUser,
@@ -11,10 +11,10 @@ export const dynamic = "force-dynamic";
 
 /** GET /api/auth/me — current session + guest quota. */
 export async function GET() {
-  const context = getAuthContext();
+  const context = await getAuthContext();
 
   if (context.user) {
-    const seenAt = touchUserPresence(context.user.id);
+    const seenAt = await touchUserPresence(context.user.id);
     context.user = {
       ...context.user,
       status: "online",
@@ -29,7 +29,7 @@ export async function GET() {
 
 /** PATCH /api/auth/me — update the signed-in user's nickname and avatar. */
 export async function PATCH(request: Request) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) {
     return Response.json(
       { error: { code: "UNAUTHORIZED", message: "Sign in to update your profile." } },
@@ -82,13 +82,12 @@ export async function PATCH(request: Request) {
     }
   }
 
-  const db = getDb();
-  db.prepare("UPDATE users SET nickname = ?, avatar = ? WHERE id = ?").run(
+  await execute("UPDATE users SET nickname = ?, avatar = ? WHERE id = ?", [
     nickname,
     avatar,
     user.id,
-  );
-  const seenAt = touchUserPresence(user.id);
+  ]);
+  const seenAt = await touchUserPresence(user.id);
 
   return Response.json(
     {

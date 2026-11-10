@@ -37,12 +37,12 @@ function decodeFileName(raw: string | null): string {
 
 /** POST /api/files/:id/original — stores the owner's uploaded binary. */
 export async function POST(request: Request, { params }: RouteContext) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) {
     return failure(401, "UNAUTHORIZED", "Sign in to upload files.");
   }
 
-  if (!ownsFile(user.id, params.id)) {
+  if (!(await ownsFile(user.id, params.id))) {
     return failure(404, "NOT_FOUND", "File not found.");
   }
 
@@ -73,7 +73,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     );
   }
 
-  const saved = saveFileOriginal(user.id, params.id, {
+  const saved = await saveFileOriginal(user.id, params.id, {
     fileName: decodeFileName(request.headers.get("x-file-name")),
     mimeType:
       (request.headers.get("x-file-type") ?? "").trim().slice(0, 120) ||

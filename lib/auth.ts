@@ -2,14 +2,15 @@ import "server-only";
 
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
-import { getDb, getGlobalSettings } from "@/lib/db";
+import { execute, getGlobalSettings, query, queryOne } from "@/lib/db";
 import type { OnlineStatus } from "@/types";
 
 /**
  * Cookie session + guest accounting.
  *
- * Sessions live in SQLite and only a SHA-256 hash of the cookie token is stored,
- * so a leaked database cannot be replayed as a valid browser session.
+ * Sessions live in Netlify Database and only a SHA-256 hash of the cookie token
+ * is stored, so a leaked database cannot be replayed as a valid browser
+ * session.
  */
 
 export const SESSION_COOKIE = "vetrum_session";
@@ -128,47 +129,41 @@ function setSessionCookie(token: string, expiresAt: Date): void {
   });
 }
 
-export function createSession(userId: string): Date {
-  const db = getDb();
+export async function createSession(userId: string): Promise<Date> {
   const token = crypto.randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
 
-  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(
+  await execute("DELETE FROM sessions WHERE expires_at < ?", [
     new Date().toISOString(),
-  );
-  db.prepare(
+  ]);
+  await execute(
     "INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-  ).run(
-    hashToken(token),
-    userId,
-    new Date().toISOString(),
-    expiresAt.toISOString(),
+    [hashToken(token), userId, new Date().toISOString(), expiresAt.toISOString()],
   );
 
   setSessionCookie(token, expiresAt);
   return expiresAt;
 }
 
-export function getSessionUser(): AuthUser | null {
+export async function getSessionUser(): Promise<AuthUser | null> {
   const token = cookies().get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
-  const row = getDb()
-    .prepare(
-      `SELECT u.id, u.phone, u.nickname, u.role, u.avatar, u.last_seen_at, u.presence,
-              u.disabled, u.created_at, u.last_login_at
-       FROM sessions s
-       JOIN users u ON u.id = s.user_id
-       WHERE s.token_hash = ? AND s.expires_at > ?
-       LIMIT 1`,
-    )
-    .get(hashToken(token), new Date().toISOString()) as UserRow | undefined;
+  const row = await queryOne<UserRow>(
+    `SELECT u.id, u.phone, u.nickname, u.role, u.avatar, u.last_seen_at, u.presence,
+            u.disabled, u.created_at, u.last_login_at
+     FROM sessions s
+     JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ? AND s.expires_at > ?
+     LIMIT 1`,
+    [hashToken(token), new Date().toISOString()],
+  );
 
   if (!row) return null;
 
   // A disabled account loses every active session immediately.
   if (row.disabled === 1) {
-    getDb().prepare("DELETE FROM sessions WHERE user_id = ?").run(row.id);
+    await execute("DELETE FROM sessions WHERE user_id = ?", [row.id]);
     return null;
   }
 
@@ -176,10 +171,11 @@ export function getSessionUser(): AuthUser | null {
 }
 
 /** Used by the SMS sign-in flow before a session is created. */
-export function isUserDisabledByPhone(phone: string): boolean {
-  const row = getDb()
-    .prepare("SELECT disabled FROM users WHERE phone = ? LIMIT 1")
-    .get(phone) as { disabled: number } | undefined;
+export async function isUserDisabledByPhone(phone: string): Promise<boolean> {
+  const row = await queryOne<{ disabled: number }>(
+    "SELECT disabled FROM users WHERE phone = ? LIMIT 1",
+    [phone],
+  );
   return row?.disabled === 1;
 }
 
@@ -189,24 +185,27 @@ export function getGuestTurnsUsed(): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
-export function getGuestTurnLimit(): number {
-  return getGlobalSettings().guest.turnLimit;
+export async function getGuestTurnLimit(): Promise<number> {
+  return (await getGlobalSettings()).guest.turnLimit;
 }
 
-export function setGuestTurnsUsed(turns: number): void {
+export async function setGuestTurnsUsed(turns: number): Promise<void> {
+  const settings = await getGlobalSettings();
   cookies().set(GUEST_COOKIE, String(Math.max(0, turns)), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: getGlobalSettings().guest.windowHours * 60 * 60,
+    maxAge: settings.guest.windowHours * 60 * 60,
   });
 }
 
-export function getAuthContext(): AuthContext {
-  const user = getSessionUser();
+export async function getAuthContext(): Promise<AuthContext> {
+  const [user, settings] = await Promise.all([
+    getSessionUser(),
+    getGlobalSettings(),
+  ]);
   const turnsUsed = getGuestTurnsUsed();
-  const settings = getGlobalSettings();
 
   return {
     authenticated: Boolean(user),
@@ -216,50 +215,53 @@ export function getAuthContext(): AuthContext {
   };
 }
 
-export function clearSession(): void {
+export async function clearSession(): Promise<void> {
   const token = cookies().get(SESSION_COOKIE)?.value;
   if (token) {
-    const db = getDb();
-    const row = db
-      .prepare(
-        `SELECT u.id FROM sessions s
-         JOIN users u ON u.id = s.user_id
-         WHERE s.token_hash = ?
-         LIMIT 1`,
-      )
-      .get(hashToken(token)) as { id: string } | undefined;
-
-    db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(
-      hashToken(token),
+    const row = await queryOne<{ id: string }>(
+      `SELECT u.id FROM sessions s
+       JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = ?
+       LIMIT 1`,
+      [hashToken(token)],
     );
-    if (row) markUserOffline(row.id);
+
+    await execute("DELETE FROM sessions WHERE token_hash = ?", [
+      hashToken(token),
+    ]);
+    if (row) await markUserOffline(row.id);
   }
   cookies().delete(SESSION_COOKIE);
 }
 
 /** Clears presence immediately (explicit sign-out or a closing browser tab). */
-export function markUserOffline(userId: string): void {
-  getDb()
-    .prepare("UPDATE users SET last_seen_at = NULL, presence = NULL WHERE id = ?")
-    .run(userId);
+export async function markUserOffline(userId: string): Promise<void> {
+  await execute(
+    "UPDATE users SET last_seen_at = NULL, presence = NULL WHERE id = ?",
+    [userId],
+  );
 }
 
 /** Records activity for presence; `away` reflects a hidden/idle browser tab. */
-export function touchUserPresence(userId: string, away = false): string {
+export async function touchUserPresence(
+  userId: string,
+  away = false,
+): Promise<string> {
   const now = new Date().toISOString();
-  getDb()
-    .prepare(
-      "UPDATE users SET last_seen_at = ?, presence = ? WHERE id = ?",
-    )
-    .run(now, away ? "away" : null, userId);
+  await execute("UPDATE users SET last_seen_at = ?, presence = ? WHERE id = ?", [
+    now,
+    away ? "away" : null,
+    userId,
+  ]);
   return now;
 }
 
-export function touchUserLogin(userId: string): void {
-  touchUserPresence(userId);
-  getDb()
-    .prepare("UPDATE users SET last_login_at = ? WHERE id = ?")
-    .run(new Date().toISOString(), userId);
+export async function touchUserLogin(userId: string): Promise<void> {
+  await touchUserPresence(userId);
+  await execute("UPDATE users SET last_login_at = ? WHERE id = ?", [
+    new Date().toISOString(),
+    userId,
+  ]);
 }
 
 export interface LoginRecord {
@@ -270,39 +272,40 @@ export interface LoginRecord {
 }
 
 /** Appends an audit row for a completed sign-in. */
-export function recordLogin(
+export async function recordLogin(
   userId: string,
   meta: { ip?: string | null; userAgent?: string | null } = {},
-): void {
-  getDb()
-    .prepare(
-      "INSERT INTO login_records (user_id, login_at, ip, user_agent) VALUES (?, ?, ?, ?)",
-    )
-    .run(
+): Promise<void> {
+  await execute(
+    "INSERT INTO login_records (user_id, login_at, ip, user_agent) VALUES (?, ?, ?, ?)",
+    [
       userId,
       new Date().toISOString(),
       (meta.ip ?? "").trim().slice(0, 64),
       (meta.userAgent ?? "").trim().slice(0, 300),
-    );
+    ],
+  );
 }
 
 /** Most recent sign-ins for one account, newest first. */
-export function listLoginRecords(userId: string, limit = 50): LoginRecord[] {
+export async function listLoginRecords(
+  userId: string,
+  limit = 50,
+): Promise<LoginRecord[]> {
   const capped = Math.min(200, Math.max(1, Math.round(limit)));
-  const rows = getDb()
-    .prepare(
-      `SELECT id, login_at, ip, user_agent FROM login_records
-       WHERE user_id = ? ORDER BY id DESC LIMIT ?`,
-    )
-    .all(userId, capped) as Array<{
+  const rows = await query<{
     id: number;
     login_at: string;
     ip: string;
     user_agent: string;
-  }>;
+  }>(
+    `SELECT id, login_at, ip, user_agent FROM login_records
+     WHERE user_id = ? ORDER BY id DESC LIMIT ?`,
+    [userId, capped],
+  );
 
   return rows.map((row) => ({
-    id: row.id,
+    id: Number(row.id),
     loginAt: row.login_at,
     ip: row.ip,
     userAgent: row.user_agent,
@@ -313,52 +316,30 @@ export function listLoginRecords(userId: string, limit = 50): LoginRecord[] {
  * Finds or creates the user behind a verified phone number. The first account
  * and any number listed in `VETRUM_ADMIN_PHONES` become administrators.
  */
-export function ensureUser(phone: string): AuthUser {
-  const db = getDb();
-  const existing = db
-    .prepare(
-      `SELECT id, phone, nickname, role, avatar, last_seen_at, presence,
-              disabled, created_at, last_login_at
-       FROM users WHERE phone = ?`,
-    )
-    .get(phone) as UserRow | undefined;
-
+export async function ensureUser(phone: string): Promise<AuthUser> {
   const now = new Date().toISOString();
-
-  if (existing) {
-    db.prepare(
-      "UPDATE users SET last_login_at = ?, last_seen_at = ?, presence = NULL WHERE id = ?",
-    ).run(now, now, existing.id);
-    return toAuthUser({
-      ...existing,
-      last_login_at: now,
-      last_seen_at: now,
-      presence: null,
-    });
-  }
-
-  const totalUsers = (
-    db.prepare("SELECT COUNT(*) AS count FROM users").get() as { count: number }
-  ).count;
+  const total = await queryOne<{ count: string }>(
+    "SELECT COUNT(*) AS count FROM users",
+  );
   const role: UserRole =
-    totalUsers === 0 || isAdminPhone(phone) ? "admin" : "user";
+    Number(total?.count ?? 0) === 0 || isAdminPhone(phone) ? "admin" : "user";
   const id = crypto.randomUUID();
 
-  db.prepare(
-    "INSERT INTO users (id, phone, nickname, role, created_at, last_login_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-  ).run(id, phone, null, role, now, now, now);
+  const row = await queryOne<UserRow>(
+    `INSERT INTO users (id, phone, nickname, role, created_at, last_login_at, last_seen_at)
+     VALUES (?, ?, NULL, ?, ?, ?, ?)
+     ON CONFLICT (phone) DO UPDATE SET
+       last_login_at = excluded.last_login_at,
+       last_seen_at = excluded.last_seen_at,
+       presence = NULL
+     RETURNING id, phone, nickname, role, avatar, last_seen_at, presence,
+               disabled, created_at, last_login_at`,
+    [id, phone, role, now, now, now],
+  );
 
-  return {
-    id,
-    phone,
-    nickname: null,
-    role,
-    avatar: null,
-    status: "online",
-    lastSeenAt: now,
-    createdAt: now,
-    lastLoginAt: now,
-  };
+  if (!row) throw new Error("The account could not be created.");
+
+  return toAuthUser(row);
 }
 
 export function isAdmin(user: AuthUser | null): boolean {

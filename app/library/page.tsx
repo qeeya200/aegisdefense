@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function LibraryPage() {
-  const user = getSessionUser();
+export default async function LibraryPage() {
+  const user = await getSessionUser();
   if (!user) redirect("/login?next=/library");
 
   return (

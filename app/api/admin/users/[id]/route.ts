@@ -1,5 +1,5 @@
 import { getSessionUser, isAdmin } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { execute, queryOne, withTransaction } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ function failure(status: number, code: string, message: string) {
 
 /** PATCH /api/admin/users/:id — change a role or enable/disable an account. */
 export async function PATCH(request: Request, { params }: RouteContext) {
-  const admin = getSessionUser();
+  const admin = await getSessionUser();
   if (!isAdmin(admin)) {
     return failure(403, "FORBIDDEN", "Administrator privileges are required.");
   }
@@ -69,37 +69,43 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
   }
 
-  const db = getDb();
-  const exists = db
-    .prepare("SELECT id FROM users WHERE id = ?")
-    .get(params.id) as { id: string } | undefined;
+  const exists = await queryOne<{ id: string }>(
+    "SELECT id FROM users WHERE id = ?",
+    [params.id],
+  );
   if (!exists) return failure(404, "NOT_FOUND", "Account not found.");
 
-  if (role) {
-    db.prepare("UPDATE users SET role = ? WHERE id = ?").run(role, params.id);
-  }
-
-  if (disabled !== null) {
-    db.prepare("UPDATE users SET disabled = ? WHERE id = ?").run(
-      disabled ? 1 : 0,
-      params.id,
-    );
-
-    if (disabled) {
-      // Drop every live session and presence record for the banned account.
-      db.prepare("DELETE FROM sessions WHERE user_id = ?").run(params.id);
-      db.prepare(
-        "UPDATE users SET last_seen_at = NULL, presence = NULL WHERE id = ?",
-      ).run(params.id);
+  await withTransaction(async (tx) => {
+    if (role) {
+      await tx.execute("UPDATE users SET role = ? WHERE id = ?", [
+        role,
+        params.id,
+      ]);
     }
-  }
+
+    if (disabled !== null) {
+      await tx.execute("UPDATE users SET disabled = ? WHERE id = ?", [
+        disabled ? 1 : 0,
+        params.id,
+      ]);
+
+      if (disabled) {
+        // Drop every live session and presence record for the banned account.
+        await tx.execute("DELETE FROM sessions WHERE user_id = ?", [params.id]);
+        await tx.execute(
+          "UPDATE users SET last_seen_at = NULL, presence = NULL WHERE id = ?",
+          [params.id],
+        );
+      }
+    }
+  });
 
   return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }
 
 /** DELETE /api/admin/users/:id — removes an account and all of its cloud data. */
 export async function DELETE(_request: Request, { params }: RouteContext) {
-  const admin = getSessionUser();
+  const admin = await getSessionUser();
   if (!isAdmin(admin)) {
     return failure(403, "FORBIDDEN", "Administrator privileges are required.");
   }
@@ -108,11 +114,9 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
     return failure(400, "SELF_DELETE", "You cannot delete your own account.");
   }
 
-  const result = getDb()
-    .prepare("DELETE FROM users WHERE id = ?")
-    .run(params.id);
+  const deleted = await execute("DELETE FROM users WHERE id = ?", [params.id]);
 
-  if (result.changes === 0) return failure(404, "NOT_FOUND", "Account not found.");
+  if (deleted === 0) return failure(404, "NOT_FOUND", "Account not found.");
 
   return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }

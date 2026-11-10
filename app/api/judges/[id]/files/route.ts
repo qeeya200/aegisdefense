@@ -21,14 +21,14 @@ interface RouteContext {
 
 /** GET /api/judges/[id]/files — creator-only knowledge-base listing. */
 export async function GET(_request: Request, { params }: RouteContext) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) {
     return jsonError("GUEST_FORBIDDEN", "Sign in to view knowledge bases.", 403);
   }
 
   try {
     return Response.json(
-      { files: listJudgeFiles(user.id, params.id) },
+      { files: await listJudgeFiles(user.id, params.id) },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
@@ -42,7 +42,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
 /** POST /api/judges/[id]/files — store extracted text for a judge. */
 export async function POST(request: Request, { params }: RouteContext) {
-  const user = getSessionUser();
+  const user = await getSessionUser();
   if (!user) {
     return jsonError("GUEST_FORBIDDEN", "Sign in to manage knowledge files.", 403);
   }
@@ -75,7 +75,7 @@ export async function POST(request: Request, { params }: RouteContext) {
   };
 
   try {
-    const file = addJudgeFile(user.id, params.id, {
+    const file = await addJudgeFile(user.id, params.id, {
       title: payload.title,
       mimeType: payload.mimeType,
       size: payload.size,

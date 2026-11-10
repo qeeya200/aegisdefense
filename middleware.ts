@@ -4,7 +4,7 @@ const SESSION_COOKIE = "vetrum_session";
 
 /**
  * Fast edge gate for private pages. It only checks whether a session cookie is
- * present; the pages themselves re-validate the session against SQLite.
+ * present; the pages themselves re-validate the session against the database.
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
