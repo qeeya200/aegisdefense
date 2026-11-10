@@ -30,10 +30,11 @@ export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 4_000_000;
 
+// Hop-by-hop headers such as `Connection` are not allowed in HTTP/2 and are
+// rejected by some serverless edges, turning a valid stream into a 500.
 const SSE_HEADERS = {
   "Content-Type": "text/event-stream; charset=utf-8",
   "Cache-Control": "no-cache, no-transform",
-  Connection: "keep-alive",
   "X-Accel-Buffering": "no",
 } as const;
 
@@ -255,6 +256,19 @@ async function resolveJudges(
  * The provider key is only read on the server and is never echoed back.
  */
 export async function POST(request: Request) {
+  try {
+    return await handleDefense(request);
+  } catch (error) {
+    console.error("[defense] unhandled error", error);
+    return jsonError(
+      500,
+      "DEFENSE_FAILED",
+      "答辩服务暂时不可用，请稍后重试。",
+    );
+  }
+}
+
+async function handleDefense(request: Request) {
   const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (contentLength > MAX_BODY_BYTES) {
     return jsonError(
@@ -385,7 +399,14 @@ export async function POST(request: Request) {
 
   const { agent, model, turn, judge, deepInquiry, wrapUp, nextJudgeName, stream } =
     orchestration;
-  if (judge) await incrementJudgeUsage(judge.id);
+  if (judge) {
+    try {
+      await incrementJudgeUsage(judge.id);
+    } catch (error) {
+      // Usage counters are telemetry only; never fail a defense over them.
+      console.error("[defense] usage counter update failed", error);
+    }
+  }
   const encoder = new TextEncoder();
 
   const body = new ReadableStream<Uint8Array>({
@@ -491,7 +512,13 @@ export async function POST(request: Request) {
                 provider: followProvider,
               });
 
-              if (followUp.judge) await incrementJudgeUsage(followUp.judge.id);
+              if (followUp.judge) {
+                try {
+                  await incrementJudgeUsage(followUp.judge.id);
+                } catch (error) {
+                  console.error("[defense] usage counter update failed", error);
+                }
+              }
               speakerId = followUp.agent.id;
               finalTurn = followUp.turn;
 

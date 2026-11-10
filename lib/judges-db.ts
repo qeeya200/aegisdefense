@@ -644,7 +644,8 @@ export async function incrementJudgeUsage(judgeId: string): Promise<void> {
   if (isSystemJudge(judgeId)) {
     await execute(
       `INSERT INTO judge_usage (judge_id, usage_count) VALUES (?, 1)
-       ON CONFLICT(judge_id) DO UPDATE SET usage_count = usage_count + 1`,
+       ON CONFLICT(judge_id) DO UPDATE
+         SET usage_count = judge_usage.usage_count + 1`,
       [judgeId],
     );
     return;
