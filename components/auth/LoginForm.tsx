@@ -252,22 +252,21 @@ export function LoginForm({ guestLimit = 5 }: { guestLimit?: number }) {
 
   return (
     <div className="grid w-full max-w-4xl gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:py-10">
-      <CyberCard accent="cyan" className="p-5 sm:p-7">
-        <div className="flex items-center gap-3">
-          <span className="grid h-9 w-9 place-items-center rounded-lg border border-line/60 bg-elevated text-[#2563eb] dark:text-[#93c5fd]">
-            <Smartphone className="h-4 w-4" strokeWidth={1.7} />
-          </span>
-          <div>
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-slate-100">
-              {t("auth.title")}
-            </h2>
-            <p className="mt-1 text-[11.5px] leading-5 text-slate-500">
-              {t("auth.subtitle")}
-            </p>
-          </div>
+      <CyberCard accent="cyan" className="p-5 sm:p-6">
+        <div className="flex items-center gap-2">
+          <Smartphone
+            className="h-3.5 w-3.5 shrink-0 text-[#2563eb] dark:text-[#93c5fd]"
+            strokeWidth={1.8}
+          />
+          <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-slate-100">
+            {t("auth.title")}
+          </h2>
         </div>
+        <p className="mt-1.5 max-w-xl text-[11px] leading-5 text-slate-400">
+          {t("auth.subtitle")}
+        </p>
 
-        <div className="mt-6 space-y-4">
+        <div className="mt-5 space-y-4">
           {step === "phone" ? (
             <div className="animate-fade-up">
               <label
