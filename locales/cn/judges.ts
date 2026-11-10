@@ -60,6 +60,7 @@ const judges = {
     editor: {
       titleCreate: "创建评委",
       titleEdit: "编辑评委",
+      tabsLabel: "评委编辑器分区",
       tabProfile: "基本信息",
       tabKnowledge: "知识库",
       name: "名称",

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { Card } from "@heroui/react";
 import { Button } from "@/components/ui/Button";
 
 const ONBOARDING_KEY = "vetrum_first_visit_completed";
@@ -115,11 +116,15 @@ export function OnboardingHint() {
   if (!visible || !position) return null;
 
   return (
-    <div
+    <Card
       role="dialog"
       aria-label={t("onboarding.title")}
-      className="fixed z-[85] w-[300px] rounded-xl border border-line/50 bg-panel p-4 shadow-lg"
+      shadow="none"
+      radius="lg"
       style={{ top: position.top, left: position.left }}
+      classNames={{
+        base: "fixed z-[85] w-[300px] border border-line/50 bg-panel p-4",
+      }}
     >
       <div className="flex items-start gap-2.5">
         <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[#2563eb]/10 text-[#2563eb] dark:text-[#93c5fd]">
@@ -140,6 +145,6 @@ export function OnboardingHint() {
           {t("onboarding.start")}
         </Button>
       </div>
-    </div>
+    </Card>
   );
 }

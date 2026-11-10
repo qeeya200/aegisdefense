@@ -1,5 +1,6 @@
 "use client";
 
+import { Avatar } from "@heroui/react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import {
   avatarInitial,
@@ -29,10 +30,17 @@ interface UserAvatarProps {
 }
 
 const SIZE_CLASSES: Record<UserAvatarSize, string> = {
-  xs: "h-5 w-5 text-[8px]",
-  sm: "h-7 w-7 text-[10px]",
-  md: "h-9 w-9 text-[12px]",
-  lg: "h-14 w-14 text-[17px]",
+  xs: "h-5 w-5",
+  sm: "h-7 w-7",
+  md: "h-9 w-9",
+  lg: "h-14 w-14",
+};
+
+const FALLBACK_FONT_SIZES: Record<UserAvatarSize, number> = {
+  xs: 8,
+  sm: 10,
+  md: 12,
+  lg: 17,
 };
 
 const DOT_SIZE_CLASSES: Record<UserAvatarSize, string> = {
@@ -71,6 +79,7 @@ export function UserAvatar({
   const seed = user?.id || phone || nickname || "vetrum";
   const initial = avatarInitial(nickname, phone);
   const gradient = presetGradient(avatar) ?? fallbackGradient(seed);
+  const hasDataAvatar = isDataAvatar(avatar);
   const displayName =
     nickname?.trim() || (phone ? `+86 ${phone}` : "Vetrum");
   const statusLabel = status ? t(STATUS_LABEL_KEYS[status]) : null;
@@ -86,25 +95,29 @@ export function UserAvatar({
         className,
       )}
     >
-      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-line/60 bg-elevated font-normal text-[#ffffff] transition-[border-color,box-shadow] duration-200 hover:border-[#2563eb]/50 hover:shadow-[0_0_0_2px_rgba(37,99,235,0.12)]">
-        {isDataAvatar(avatar) ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={avatar}
-            alt=""
-            aria-hidden="true"
-            className="h-full w-full object-cover"
-          />
-        ) : (
+      <Avatar
+        src={hasDataAvatar ? avatar : undefined}
+        alt={displayName}
+        showFallback
+        radius="full"
+        classNames={{
+          base: "h-full w-full border border-line/60 bg-elevated text-[#ffffff] font-normal transition-[border-color,box-shadow] duration-200 hover:border-[#2563eb]/50 hover:shadow-[0_0_0_2px_rgba(37,99,235,0.12)]",
+          img: "h-full w-full object-cover",
+          fallback: "h-full w-full",
+        }}
+        fallback={
           <span
             aria-hidden="true"
             className="flex h-full w-full items-center justify-center leading-none"
-            style={{ backgroundImage: gradient }}
+            style={{
+              backgroundImage: gradient,
+              fontSize: FALLBACK_FONT_SIZES[size],
+            }}
           >
             {initial}
           </span>
-        )}
-      </span>
+        }
+      />
 
       {showStatus && status ? (
         <span

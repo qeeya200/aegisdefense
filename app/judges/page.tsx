@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Swords } from "lucide-react";
 import { JudgeCreateButton } from "@/components/judges/JudgeCreateButton";
 import { JudgeHub } from "@/components/judges/JudgeHub";
-import { buttonVariants } from "@/components/ui/Button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { T } from "@/components/ui/T";
 

@@ -5,6 +5,7 @@ const upload = {
       awaiting: "等待输入",
     },
     tabs: {
+      mode: "输入方式",
       fileUplink: "文件上传",
       rawBrief: "粘贴文本",
     },

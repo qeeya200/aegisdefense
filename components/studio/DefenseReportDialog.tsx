@@ -3,6 +3,11 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { CircleAlert, RefreshCw, X } from "lucide-react";
+import {
+  Modal,
+  ModalContent,
+  Progress,
+} from "@heroui/react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/Button";
 import type { TranslationKey } from "@/lib/i18n";
@@ -34,75 +39,49 @@ export function DefenseReportDialog({
 }: DefenseReportDialogProps) {
   const { t } = useLanguage();
 
-  useEffect(() => {
-    if (!open) return;
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [open, onClose]);
-
-  if (!open) return null;
-
   return (
-    <div
-      className={cn(
-        "fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-3 sm:p-6",
-        status === "loading"
-          ? "bg-[#f8fafc]/80 backdrop-blur-xl dark:bg-[#020617]/85"
-          : "modal-scrim backdrop-blur-md",
-      )}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="report-dialog-title"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+    <Modal
+      isOpen={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose();
       }}
-    >
-      <div
-        className={cn(
-          "relative w-full overflow-hidden rounded-xl border",
+      hideCloseButton
+      size="xl"
+      placement="center"
+      backdrop="blur"
+      classNames={{
+        base: cn(
+          "overflow-hidden border",
           status === "loading"
             ? "max-w-xl border-[#bfdbfe]/80 bg-[#ffffff]/80 shadow-[0_28px_80px_-32px_rgba(37,99,235,0.45)] backdrop-blur-2xl dark:border-[#1e3a8a]/70 dark:bg-[#020617]/70 dark:shadow-[0_28px_90px_-30px_rgba(37,99,235,0.5)]"
-            : "card-elevation max-w-lg border-line/60 bg-panel",
-        )}
-      >
-        {status === "loading" ? (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-40 dark:opacity-25"
-          />
-        ) : null}
-
+            : "max-w-lg border-line/60 bg-panel",
+        ),
+        backdrop:
+          status === "loading"
+            ? "bg-[#f8fafc]/80 backdrop-blur-xl dark:bg-[#020617]/85"
+            : "modal-scrim backdrop-blur-md",
+      }}
+    >
+      <ModalContent className="p-0">
         <div className="relative flex items-center justify-between gap-3 border-b border-line/50 px-4 py-3 sm:px-6">
           <div className="min-w-0">
-            <p
-              id="report-dialog-title"
-              className="truncate font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400"
-            >
+            <p className="truncate font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">
               {status === "loading"
                 ? t("studio.report.compilingTitle")
                 : `${t("studio.report.title")} · ${t("studio.report.subtitle")}`}
             </p>
           </div>
 
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={onClose}
             aria-label={t("studio.report.close")}
-            className="grid h-7 w-7 shrink-0 place-items-center rounded border border-white/[0.07] bg-white/[0.02] text-slate-500 transition-colors hover:border-white/15 hover:text-slate-200"
+            className="h-7 w-7 min-w-7 shrink-0 rounded border border-white/[0.07] bg-white/[0.02] text-slate-500 hover:border-white/15 hover:text-slate-200"
           >
             <X className="h-3.5 w-3.5" />
-          </button>
+          </Button>
         </div>
 
         <div className="relative max-h-[calc(100dvh-140px)] overflow-y-auto">
@@ -111,7 +90,10 @@ export function DefenseReportDialog({
           {status === "error" ? (
             <div className="flex flex-col items-center justify-center gap-4 p-6 text-center">
               <span className="grid h-14 w-14 place-items-center rounded-full border border-fuchsia-400/25 bg-fuchsia-400/[0.07]">
-                <CircleAlert className="h-6 w-6 text-fuchsia-300" strokeWidth={1.5} />
+                <CircleAlert
+                  className="h-6 w-6 text-fuchsia-300"
+                  strokeWidth={1.5}
+                />
               </span>
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-fuchsia-200/80">
@@ -128,8 +110,8 @@ export function DefenseReportDialog({
             </div>
           ) : null}
         </div>
-      </div>
-    </div>
+      </ModalContent>
+    </Modal>
   );
 }
 
@@ -209,19 +191,17 @@ function CompilingState() {
           </span>
         </div>
 
-        <div className="mt-4 flex items-center gap-1.5">
-          {LOADING_STEP_KEYS.map((key, index) => (
-            <span
-              key={key}
-              className={cn(
-                "h-0.5 flex-1 rounded-full transition-colors duration-500",
-                index <= step
-                  ? "bg-[#2563eb] dark:bg-[#60a5fa]"
-                  : "bg-[#bfdbfe]/70 dark:bg-white/[0.08]",
-              )}
-            />
-          ))}
-        </div>
+        <Progress
+          aria-label={t(currentKey)}
+          value={((step + 1) / LOADING_STEP_KEYS.length) * 100}
+          size="sm"
+          color="primary"
+          className="mt-4"
+          classNames={{
+            track: "h-0.5 bg-[#bfdbfe]/70 dark:bg-white/[0.08]",
+            indicator: "bg-[#2563eb] dark:bg-[#60a5fa]",
+          }}
+        />
       </div>
     </div>
   );

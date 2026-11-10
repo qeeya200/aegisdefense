@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { Progress } from "@heroui/react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -20,6 +21,7 @@ import { CyberCard } from "@/components/CyberCard";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { SkeletonBlock } from "@/components/ui/PageSkeleton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { HISTORY_REPORT_LOADED_EVENT } from "@/lib/history";
 import type { TranslationKey } from "@/lib/i18n";
@@ -107,7 +109,6 @@ function SectionHeading({
           {note}
         </span>
       ) : null}
-      <span className="h-px flex-1 bg-gradient-to-r from-white/[0.09] to-transparent" />
     </div>
   );
 }
@@ -163,13 +164,25 @@ export function ReportWorkspace() {
 
   if (!loaded) {
     return (
-      <div className="space-y-4" role="status" aria-live="polite">
+      <div className="space-y-5" role="status" aria-live="polite">
         <div className="flex items-center gap-2 px-1 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" />
           {t("report.loading")}
         </div>
-        <div className="h-48 animate-pulse rounded-xl border border-line/60 bg-elevated/40" />
-        <div className="h-80 animate-pulse rounded-xl border border-line/60 bg-elevated/40" />
+        <SkeletonBlock className="h-[280px] rounded-xl" />
+        <div className="grid gap-5 xl:grid-cols-[1.02fr_0.98fr]">
+          <SkeletonBlock className="h-[360px] rounded-xl" />
+          <SkeletonBlock className="h-[360px] rounded-xl" />
+        </div>
+        <div className="grid gap-5 lg:grid-cols-3">
+          <SkeletonBlock className="h-[280px] rounded-xl" />
+          <SkeletonBlock className="h-[280px] rounded-xl" />
+          <SkeletonBlock className="h-[280px] rounded-xl" />
+        </div>
+        <div className="grid gap-5 lg:grid-cols-2">
+          <SkeletonBlock className="h-[240px] rounded-xl" />
+          <SkeletonBlock className="h-[240px] rounded-xl" />
+        </div>
       </div>
     );
   }
@@ -346,7 +359,6 @@ export function ReportWorkspace() {
             />
             <div className="mx-1 grid grid-cols-2 gap-2 border-t border-line/60 pt-3">
               {REPORT_DIMENSION_ORDER.map((id) => {
-                const meta = REPORT_DIMENSIONS[id];
                 const dimension = report.dimensions.find(
                   (item) => item.id === id,
                 );
@@ -356,13 +368,7 @@ export function ReportWorkspace() {
                     key={id}
                     className="flex items-center gap-2 rounded border border-line/60 bg-elevated/45 px-2 py-1.5"
                   >
-                    <span
-                      className="h-1.5 w-1.5 shrink-0 rounded-full"
-                      style={{
-                        backgroundColor: meta.hex,
-                        boxShadow: "0 0 8px rgba(34,211,238,0.45)",
-                      }}
-                    />
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563eb] shadow-[0_0_8px_rgba(37,99,235,0.45)] dark:bg-[#60a5fa] dark:shadow-[0_0_8px_rgba(96,165,250,0.45)]" />
                     <span className="min-w-0 truncate font-mono text-[8px] uppercase tracking-[0.1em] text-slate-400">
                       {dictionary.dimensions[id].label}
                     </span>
@@ -408,16 +414,15 @@ export function ReportWorkspace() {
                       </span>
                     </span>
                   </div>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line/60">
-                    <span
-                      className="block h-full rounded-full transition-[width] duration-700"
-                      style={{
-                        width: `${Math.max(2, score)}%`,
-                        background: `linear-gradient(90deg, color-mix(in srgb, ${meta.hex} 34%, transparent), ${meta.hex})`,
-                        boxShadow: "0 0 10px rgba(34,211,238,0.3)",
-                      }}
-                    />
-                  </div>
+                  <Progress
+                    aria-label={dictionary.dimensions[id].label}
+                    value={Math.max(2, score)}
+                    size="sm"
+                    classNames={{
+                      track: "mt-1.5 h-1.5 bg-line/60",
+                      indicator: "rounded-full bg-[#2563eb] dark:bg-[#60a5fa]",
+                    }}
+                  />
                   <p className="mt-1.5 text-[10.5px] leading-[1.6] text-slate-600">
                     {dimension?.rationale ?? dictionary.dimensions[id].summary}
                   </p>
@@ -447,8 +452,7 @@ export function ReportWorkspace() {
           <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
             {t("report.vulnerabilities.note")}
           </span>
-          <span className="h-px flex-1 bg-gradient-to-r from-white/[0.09] to-transparent" />
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
             {severityCounts.map(({ severity, count }) => (
               <Badge key={severity} tone={SEVERITY_TONE[severity]} size="xs">
                 {dictionary.severity[severity].label} {count}
@@ -681,7 +685,7 @@ function VulnerabilityCard({
     : null;
 
   return (
-    <article className="group relative overflow-hidden rounded-xl border border-line/60 bg-elevated/45 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#2563eb]/30 hover:bg-elevated/70 hover:shadow-[0_10px_30px_-18px_rgba(37,99,235,0.5)] print:break-inside-avoid">
+    <article className="group relative overflow-hidden rounded-xl border border-line/60 bg-panel p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#2563eb]/30 hover:bg-elevated/70 hover:shadow-[0_10px_30px_-18px_rgba(37,99,235,0.5)] print:break-inside-avoid">
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge
           tone={SEVERITY_TONE[vulnerability.severity]}

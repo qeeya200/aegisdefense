@@ -62,6 +62,7 @@ const judges = {
     editor: {
       titleCreate: "Create judge",
       titleEdit: "Edit judge",
+      tabsLabel: "Judge editor sections",
       tabProfile: "Profile",
       tabKnowledge: "Knowledge base",
       name: "Name",

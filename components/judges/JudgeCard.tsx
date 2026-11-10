@@ -7,6 +7,11 @@ import {
   ScrollText,
   Trash2,
 } from "lucide-react";
+import {
+  Card,
+  CardBody,
+  CardHeader,
+} from "@heroui/react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -65,17 +70,21 @@ export function JudgeCard({
   );
 
   return (
-    <article
-      className={cn(
-        "group relative flex h-full flex-col overflow-hidden rounded-xl border bg-panel transition-[border-color,box-shadow,background-color] duration-200",
-        selected
-          ? "border-line bg-panel shadow-soft"
-          : "border-line/50 hover:border-[#2563eb]/35 hover:shadow-soft",
-      )}
+    <Card
+      shadow="none"
+      radius="lg"
+      classNames={{
+        base: cn(
+          "group relative flex h-full flex-col overflow-hidden border bg-panel transition-[border-color,box-shadow,background-color] duration-200",
+          selected
+            ? "border-line shadow-soft"
+            : "border-line/50 hover:border-[#2563eb]/35 hover:shadow-soft",
+        ),
+      }}
     >
       <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#2563eb]/30 to-transparent" />
 
-      <div className="flex items-start gap-3 px-4 pb-3 pt-4">
+      <CardHeader className="flex items-start gap-3 px-4 pb-3 pt-4">
         <UserAvatar
           user={{ id: judge.id, nickname: name, avatar: judge.avatar }}
           size="md"
@@ -122,29 +131,33 @@ export function JudgeCard({
 
         {mode === "mine" && canEdit ? (
           <div className="flex shrink-0 items-center gap-1">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={onEdit}
               aria-label={t("judges.hub.edit")}
               title={t("judges.hub.edit")}
-              className="grid h-7 w-7 place-items-center rounded-md border border-transparent text-slate-500 transition-colors hover:border-line/60 hover:text-[#2563eb] dark:hover:text-[#93c5fd]"
+              className="h-7 w-7 min-w-7 rounded-md border border-transparent text-slate-500 hover:border-line/60 hover:text-[#2563eb] dark:hover:text-[#93c5fd]"
             >
               <Pencil className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={onDelete}
               aria-label={t("judges.hub.delete")}
               title={t("judges.hub.delete")}
-              className="grid h-7 w-7 place-items-center rounded-md border border-transparent text-slate-500 transition-colors hover:border-line/60 hover:text-[#b45309] dark:hover:text-[#fcd34d]"
+              className="h-7 w-7 min-w-7 rounded-md border border-transparent text-slate-500 hover:border-line/60 hover:text-[#b45309] dark:hover:text-[#fcd34d]"
             >
               <Trash2 className="h-3.5 w-3.5" />
-            </button>
+            </Button>
           </div>
         ) : null}
-      </div>
+      </CardHeader>
 
-      <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
+      <CardBody className="flex flex-1 flex-col gap-3 px-4 pb-4 pt-0">
         <p className="line-clamp-3 min-h-[60px] text-[11.5px] leading-5 text-slate-500">
           {bio || t("judges.editor.bioPlaceholder")}
         </p>
@@ -238,7 +251,7 @@ export function JudgeCard({
             </Button>
           )}
         </div>
-      </div>
-    </article>
+      </CardBody>
+    </Card>
   );
 }

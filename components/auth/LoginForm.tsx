@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowRight,
+  ArrowLeft,
   Check,
   Loader2,
   ShieldCheck,
   Smartphone,
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { Input, InputOtp } from "@heroui/react";
 import { CyberCard } from "@/components/CyberCard";
+import { Button } from "@/components/ui/Button";
 import { Toast, type ToastNotice, type ToastTone } from "@/components/ui/Toast";
 import { notifyAuthChanged } from "@/lib/auth-client";
 import type { TranslationKey } from "@/lib/i18n";
@@ -92,6 +94,7 @@ export function LoginForm() {
 
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
+  const [step, setStep] = useState<"phone" | "code">("phone");
   const [phase, setPhase] = useState<"idle" | "sending" | "verifying">("idle");
   const [countdown, setCountdown] = useState(0);
   const [toast, setToast] = useState<
@@ -112,6 +115,7 @@ export function LoginForm() {
   );
   const phoneValid = /^1[3-9]\d{9}$/.test(digits);
   const busy = phase !== "idle";
+  const maskedPhone = digits.replace(/^(\d{3})\d{4}(\d{4})$/, "$1 **** $2");
 
   const resolveAuthError = (
     detail: ApiErrorDetail,
@@ -165,6 +169,11 @@ export function LoginForm() {
         if (detail.retryAfter > 0) setCountdown(detail.retryAfter);
         if (detail.debugCode) {
           console.info("[vetrum] SMS verification code:", detail.debugCode);
+          // Maintenance mode: the server still issued a local code, keep the
+          // operator login path available while the warning toast is shown.
+          setCountdown(DEFAULT_COOLDOWN);
+          setCode("");
+          setStep("code");
         }
         showToast(
           resolveAuthError(detail, "auth.errors.sendFailed"),
@@ -189,6 +198,8 @@ export function LoginForm() {
           : null;
 
       setCountdown(cooldown);
+      setCode("");
+      setStep("code");
       if (debug) {
         console.info("[vetrum] SMS verification code:", debug);
       }
@@ -199,8 +210,9 @@ export function LoginForm() {
     }
   };
 
-  const verify = async () => {
-    if (!phoneValid || !/^\d{6}$/.test(code) || busy) return;
+  const verify = async (valueOverride?: string) => {
+    const candidate = (valueOverride ?? code).trim();
+    if (!phoneValid || !/^\d{6}$/.test(candidate) || busy) return;
 
     setToast(null);
     setPhase("verifying");
@@ -208,7 +220,7 @@ export function LoginForm() {
       const response = await fetch("/api/auth/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: digits, code }),
+        body: JSON.stringify({ phone: digits, code: candidate }),
       });
 
       if (!response.ok) {
@@ -254,87 +266,145 @@ export function LoginForm() {
         </div>
 
         <div className="mt-6 space-y-4">
-          <div>
-            <label
-              htmlFor="login-phone"
-              className="mb-1.5 block font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500"
-            >
-              {t("auth.phoneLabel")}
-            </label>
-            <div className="flex items-center gap-2">
-              <div className="flex h-10 flex-1 items-center overflow-hidden rounded-lg border border-line/60 bg-canvas/60 focus-within:border-cyan-400/40">
-                <span className="flex h-full items-center border-r border-line/60 px-3 font-mono text-[11px] text-slate-500">
-                  +86
-                </span>
-                <input
+          {step === "phone" ? (
+            <div className="animate-fade-up">
+              <label
+                htmlFor="login-phone"
+                className="mb-1.5 block font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500"
+              >
+                {t("auth.phoneLabel")}
+              </label>
+              <div className="flex items-center gap-2">
+                <Input
                   id="login-phone"
                   inputMode="numeric"
                   autoComplete="tel-national"
+                  autoFocus
                   value={digits}
                   onChange={(event) => {
                     setPhone(event.target.value);
                     setToast(null);
                   }}
-                  className="h-full w-full bg-transparent px-3 font-mono text-[13px] tracking-[0.04em] text-slate-200 placeholder:text-slate-600 focus:outline-none"
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") void sendCode();
+                  }}
+                  startContent={
+                    <span className="border-r border-line/60 pr-3 font-mono text-[11px] text-slate-500">
+                      +86
+                    </span>
+                  }
+                  radius="lg"
+                  variant="flat"
+                  className="flex-1"
+                  classNames={{
+                    inputWrapper:
+                      "h-10 min-h-10 rounded-lg border border-line/60 bg-canvas/60 px-3 shadow-none data-[hover=true]:bg-canvas/60 group-data-[focus=true]:border-cyan-400/40 group-data-[focus=true]:bg-canvas/60",
+                    input:
+                      "font-mono text-[13px] tracking-[0.04em] text-slate-200 placeholder:text-slate-600",
+                  }}
                 />
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void sendCode()}
+                  disabled={!phoneValid || busy || countdown > 0}
+                  className="h-10 shrink-0 gap-1.5 px-4 font-mono text-[10px] uppercase tracking-[0.1em]"
+                >
+                  {phase === "sending" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : null}
+                  {countdown > 0
+                    ? t("auth.resendIn").replace("{seconds}", String(countdown))
+                    : t("auth.sendCode")}
+                </Button>
               </div>
-              <button
-                type="button"
-                onClick={() => void sendCode()}
-                disabled={!phoneValid || busy || countdown > 0}
-                className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-line/60 px-3 font-mono text-[10px] uppercase tracking-[0.1em] text-slate-400 transition-colors hover:border-cyan-400/40 hover:text-cyan-200 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {phase === "sending" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : null}
-                {countdown > 0
-                  ? t("auth.resendIn").replace("{seconds}", String(countdown))
-                  : t("auth.sendCode")}
-              </button>
             </div>
-          </div>
+          ) : (
+            <div className="animate-fade-up space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="relative flex h-1.5 w-1.5 shrink-0">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-300 opacity-60" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-cyan-300" />
+                  </span>
+                  <span className="truncate font-mono text-[12px] tracking-[0.06em] text-slate-200">
+                    +86 {maskedPhone}
+                  </span>
+                  <span className="shrink-0 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+                    {t("auth.codeLabel")}
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => {
+                    setStep("phone");
+                    setCode("");
+                    setToast(null);
+                  }}
+                  aria-label={t("auth.phoneLabel")}
+                  title={t("auth.phoneLabel")}
+                  className="h-7 w-7 min-w-7 shrink-0 rounded-md border border-line/60 text-slate-500 hover:border-line hover:text-slate-200"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                </Button>
+              </div>
 
-          <div>
-            <label
-              htmlFor="login-code"
-              className="mb-1.5 block font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500"
-            >
-              {t("auth.codeLabel")}
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                id="login-code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={code}
-                onChange={(event) => {
-                  setCode(event.target.value.replace(/\D/g, "").slice(0, 6));
-                  setToast(null);
-                }}
+              <div
                 onKeyDown={(event) => {
                   if (event.key === "Enter") void verify();
                 }}
-                placeholder={t("auth.codePlaceholder")}
-                className="h-10 flex-1 rounded-lg border border-line/60 bg-canvas/60 px-3 font-mono text-[13px] tracking-[0.28em] text-slate-200 placeholder:tracking-normal placeholder:text-slate-600 focus:border-cyan-400/40 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => void verify()}
-                disabled={!phoneValid || !/^\d{6}$/.test(code) || busy}
-                className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[#2563eb] px-4 text-[12px] font-medium text-[#ffffff] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
+                <InputOtp
+                  length={6}
+                  value={code}
+                  onValueChange={(value) => {
+                    const next = value.slice(0, 6);
+                    setCode(next);
+                    setToast(null);
+                    if (next.length === 6) void verify(next);
+                  }}
+                  autoFocus
+                  aria-label={t("auth.codeLabel")}
+                  radius="md"
+                  variant="flat"
+                  size="md"
+                  className="w-full"
+                  classNames={{
+                    segmentWrapper: "gap-x-2 py-0",
+                    segment:
+                      "border border-line/60 bg-canvas/60 font-mono !text-[14px] text-slate-200 transition-[border-color,box-shadow] data-[active=true]:border-cyan-400/50 data-[active=true]:bg-canvas/60 data-[active=true]:shadow-[0_0_0_3px_rgba(34,211,238,0.10)]",
+                  }}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void sendCode()}
+                  disabled={countdown > 0 || busy}
+                  className="h-7 px-2 font-mono text-[9px] uppercase tracking-[0.1em]"
+                >
+                  {countdown > 0
+                    ? t("auth.resendIn").replace("{seconds}", String(countdown))
+                    : t("auth.sendCode")}
+                </Button>
                 {phase === "verifying" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-cyan-300/80">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    {t("auth.verifying")}
+                  </span>
                 ) : (
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+                    {t("auth.codePlaceholder")}
+                  </span>
                 )}
-                {phase === "verifying"
-                  ? t("auth.verifying")
-                  : t("auth.verify")}
-              </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </CyberCard>
 

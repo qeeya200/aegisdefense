@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { Input, Textarea } from "@heroui/react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import type { TranslationKey } from "@/lib/i18n";
@@ -37,8 +38,11 @@ interface ProfileDraft {
   innovations: string;
 }
 
-const fieldClassName =
-  "w-full rounded-md border border-white/[0.08] bg-black/25 px-3 py-2.5 text-[12px] leading-5 text-slate-200 outline-none transition-colors placeholder:text-slate-600 focus:border-cyan-400/40 focus:bg-cyan-400/[0.025]";
+const FIELD_CLASSES = {
+  inputWrapper:
+    "rounded-md border border-white/[0.08] bg-black/25 px-3 shadow-none data-[hover=true]:bg-black/25 group-data-[focus=true]:border-cyan-400/40 group-data-[focus=true]:bg-cyan-400/[0.025]",
+  input: "text-[12px] leading-5 text-slate-200 placeholder:text-slate-600",
+};
 
 export function ProjectDossier({
   project,
@@ -121,22 +125,26 @@ export function ProjectDossier({
           </Badge>
           {!editing ? (
             <>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={enterEdit}
                 aria-label={t("upload.dossier.header.edit")}
-                className="grid h-7 w-7 place-items-center rounded border border-white/[0.07] text-slate-500 transition-colors hover:border-cyan-400/30 hover:bg-cyan-400/[0.05] hover:text-cyan-200"
+                className="h-7 w-7 min-w-7 rounded border border-white/[0.07] text-slate-500 hover:border-cyan-400/30 hover:bg-cyan-400/[0.05] hover:text-cyan-200"
               >
                 <PenLine className="h-3 w-3" />
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={onReset}
                 aria-label={t("upload.dossier.header.replace")}
-                className="grid h-7 w-7 place-items-center rounded border border-white/[0.07] text-slate-500 transition-colors hover:border-white/15 hover:bg-white/[0.04] hover:text-slate-200"
+                className="h-7 w-7 min-w-7 rounded border border-white/[0.07] text-slate-500 hover:border-white/15 hover:bg-white/[0.04] hover:text-slate-200"
               >
                 <RefreshCw className="h-3 w-3" />
-              </button>
+              </Button>
             </>
           ) : null}
         </div>
@@ -166,7 +174,7 @@ export function ProjectDossier({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("upload.dossier.edit.title")}>
-                <input
+                <Input
                   value={draft.title}
                   onChange={(event) =>
                     setDraft((current) => ({
@@ -174,12 +182,14 @@ export function ProjectDossier({
                       title: event.target.value,
                     }))
                   }
-                  className={fieldClassName}
                   placeholder={t("upload.dossier.edit.titlePlaceholder")}
+                  radius="md"
+                  variant="flat"
+                  classNames={FIELD_CLASSES}
                 />
               </Field>
               <Field label={t("upload.dossier.edit.domain")}>
-                <input
+                <Input
                   value={draft.domain}
                   onChange={(event) =>
                     setDraft((current) => ({
@@ -187,8 +197,10 @@ export function ProjectDossier({
                       domain: event.target.value,
                     }))
                   }
-                  className={fieldClassName}
                   placeholder={t("upload.dossier.edit.domainPlaceholder")}
+                  radius="md"
+                  variant="flat"
+                  classNames={FIELD_CLASSES}
                 />
               </Field>
             </div>
@@ -197,7 +209,7 @@ export function ProjectDossier({
               label={t("upload.dossier.edit.techStack")}
               hint={t("upload.dossier.edit.techStackHint")}
             >
-              <input
+              <Input
                 value={draft.techStack}
                 onChange={(event) =>
                   setDraft((current) => ({
@@ -205,13 +217,15 @@ export function ProjectDossier({
                     techStack: event.target.value,
                   }))
                 }
-                className={fieldClassName}
                 placeholder={t("upload.dossier.edit.techStackPlaceholder")}
+                radius="md"
+                variant="flat"
+                classNames={FIELD_CLASSES}
               />
             </Field>
 
             <Field label={t("upload.dossier.edit.abstract")}>
-              <textarea
+              <Textarea
                 value={draft.abstract}
                 onChange={(event) =>
                   setDraft((current) => ({
@@ -219,8 +233,17 @@ export function ProjectDossier({
                     abstract: event.target.value,
                   }))
                 }
-                className={cn(fieldClassName, "min-h-[128px] resize-y")}
                 placeholder={t("upload.dossier.edit.abstractPlaceholder")}
+                radius="md"
+                variant="flat"
+                minRows={4}
+                classNames={{
+                  ...FIELD_CLASSES,
+                  inputWrapper: cn(
+                    FIELD_CLASSES.inputWrapper,
+                    "min-h-[128px] py-2.5",
+                  ),
+                }}
               />
             </Field>
 
@@ -228,7 +251,7 @@ export function ProjectDossier({
               label={t("upload.dossier.edit.innovations")}
               hint={t("upload.dossier.edit.innovationsHint")}
             >
-              <textarea
+              <Textarea
                 value={draft.innovations}
                 onChange={(event) =>
                   setDraft((current) => ({
@@ -236,8 +259,18 @@ export function ProjectDossier({
                     innovations: event.target.value,
                   }))
                 }
-                className={cn(fieldClassName, "min-h-[110px] resize-y font-mono text-[11px]")}
                 placeholder={t("upload.dossier.edit.innovationsPlaceholder")}
+                radius="md"
+                variant="flat"
+                minRows={3}
+                classNames={{
+                  ...FIELD_CLASSES,
+                  inputWrapper: cn(
+                    FIELD_CLASSES.inputWrapper,
+                    "min-h-[110px] py-2.5",
+                  ),
+                  input: cn(FIELD_CLASSES.input, "font-mono text-[11px]"),
+                }}
               />
             </Field>
 

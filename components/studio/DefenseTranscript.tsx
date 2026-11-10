@@ -134,12 +134,10 @@ export function DefenseTranscript({
           <h3 className="mt-5 max-w-sm text-balance text-lg font-semibold leading-tight tracking-[-0.02em] text-slate-100">
             {t("studio.transcript.emptyTitle")}
           </h3>
-          <p className="mt-2 flex max-w-sm items-center justify-center gap-1.5 text-xs leading-5 text-slate-400">
-            <FileText className="h-3.5 w-3.5 shrink-0 text-slate-300" />
-            <span>
-              <span className="font-medium text-slate-300">{projectTitle}</span>{" "}
-              {t("studio.transcript.emptyBody")}
-            </span>
+          <p className="mt-2 max-w-sm text-pretty text-xs leading-5 text-slate-400">
+            <FileText className="mr-1.5 inline-block h-3.5 w-3.5 shrink-0 align-[-2px] text-slate-300" />
+            <span className="font-medium text-slate-300">{projectTitle}</span>{" "}
+            {t("studio.transcript.emptyBody")}
           </p>
 
           <Button
@@ -210,15 +208,17 @@ export function DefenseTranscript({
             </p>
             <p className="mt-1 text-xs leading-5 text-rose-100/70">{error}</p>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={onRetry}
             disabled={busy}
-            className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded border border-rose-300/25 bg-rose-400/[0.08] px-2 font-mono text-[8px] uppercase tracking-[0.14em] text-rose-200 transition-colors hover:bg-rose-400/[0.16] disabled:opacity-40"
+            className="h-7 min-w-0 shrink-0 gap-1.5 rounded border border-rose-300/25 bg-rose-400/[0.08] px-2 font-mono text-[8px] uppercase tracking-[0.14em] text-rose-200 hover:bg-rose-400/[0.16] disabled:opacity-40"
           >
             <RotateCcw className="h-3 w-3" />
             {t("studio.transcript.retry")}
-          </button>
+          </Button>
         </div>
       ) : null}
       </div>

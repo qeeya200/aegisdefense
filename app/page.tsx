@@ -14,7 +14,7 @@ import {
 import { DefenseDialogue } from "@/components/dashboard/DefenseDialogue";
 import { DimensionList } from "@/components/dashboard/DimensionList";
 import { Badge } from "@/components/ui/Badge";
-import { buttonVariants } from "@/components/ui/Button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { T } from "@/components/ui/T";
 import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";

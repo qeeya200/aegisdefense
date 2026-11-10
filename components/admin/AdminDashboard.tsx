@@ -2,20 +2,30 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Ban,
   FolderOpen,
   Loader2,
   RefreshCw,
   Shield,
   Trash2,
-  UserCheck,
   UserRound,
   X,
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import {
+  Input,
+  Modal,
+  ModalContent,
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableRow,
+} from "@heroui/react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { AdminSkeleton } from "@/components/ui/PageSkeleton";
 import { Switch } from "@/components/ui/Switch";
 import { Toast, type ToastNotice, type ToastTone } from "@/components/ui/Toast";
 import { UserAvatar } from "@/components/ui/UserAvatar";
@@ -100,8 +110,11 @@ interface AdminLog {
   fileId: string | null;
 }
 
-const FIELD_CLASS =
-  "h-9 w-full rounded-lg border border-line/60 bg-canvas/60 px-3 text-[12px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-400/40 focus:outline-none";
+const INPUT_CLASSES = {
+  inputWrapper:
+    "h-9 min-h-9 w-full rounded-lg border border-line/60 bg-canvas/60 px-3 shadow-none data-[hover=true]:bg-canvas/60 group-data-[focus=true]:border-cyan-400/40 group-data-[focus=true]:bg-canvas/60",
+  input: "text-[12px] text-slate-200 placeholder:text-slate-600",
+};
 
 const LABEL_CLASS =
   "mb-1.5 block font-mono text-[9px] uppercase tracking-[0.12em] text-slate-500";
@@ -136,6 +149,11 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
     (ToastNotice & { tone: ToastTone }) | null
   >(null);
   const toastIdRef = useRef(0);
+  const savingRef = useRef(false);
+  const settingsRef = useRef<AdminSettings | null>(null);
+  const savedSnapshotRef = useRef<string | null>(null);
+  const autoSaveTimerRef = useRef<number | null>(null);
+  const saveSettingsRef = useRef<() => Promise<void>>(async () => {});
   const [contentUser, setContentUser] = useState<AdminUser | null>(null);
   const [contentLoading, setContentLoading] = useState(false);
   const [contentError, setContentError] = useState<string | null>(null);
@@ -195,7 +213,13 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
         settingsPayload !== null &&
         (settingsPayload as { settings?: unknown }).settings
       ) {
-        setSettings((settingsPayload as { settings: AdminSettings }).settings);
+        const loadedSettings = (settingsPayload as { settings: AdminSettings })
+          .settings;
+        setSettings(loadedSettings);
+        savedSnapshotRef.current = JSON.stringify({
+          ai: loadedSettings.ai,
+          sms: loadedSettings.sms,
+        });
       }
       if (
         typeof statsPayload === "object" &&
@@ -258,19 +282,48 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
     sms?: Partial<AdminSettings["sms"]>;
     features?: Partial<AdminSettings["features"]>;
   }) => {
-    setSettings((current) =>
-      current
-        ? {
-            ai: { ...current.ai, ...(patch.ai ?? {}) },
-            sms: { ...current.sms, ...(patch.sms ?? {}) },
-            features: { ...current.features, ...(patch.features ?? {}) },
-          }
-        : current,
-    );
+    const current = settingsRef.current;
+    if (!current) return;
+
+    const next: AdminSettings = {
+      ai: { ...current.ai, ...(patch.ai ?? {}) },
+      sms: { ...current.sms, ...(patch.sms ?? {}) },
+      features: { ...current.features, ...(patch.features ?? {}) },
+    };
+
+    settingsRef.current = next;
+    setSettings(next);
+    scheduleAutoSave();
   };
 
+  const scheduleAutoSave = useCallback(() => {
+    if (autoSaveTimerRef.current) {
+      window.clearTimeout(autoSaveTimerRef.current);
+    }
+    autoSaveTimerRef.current = window.setTimeout(() => {
+      autoSaveTimerRef.current = null;
+      void saveSettingsRef.current();
+    }, 700);
+  }, []);
+
   const saveSettings = async () => {
-    if (!settings || saving) return;
+    const current = settingsRef.current;
+    if (!current || savingRef.current) return;
+
+    // Guard the debounced write against half-typed numbers (empty -> 0, etc.).
+    const ai = {
+      ...current.ai,
+      temperature: Number.isFinite(current.ai.temperature)
+        ? Math.min(2, Math.max(0, current.ai.temperature))
+        : current.ai.temperature,
+      maxTokens: Number.isFinite(current.ai.maxTokens)
+        ? Math.min(8000, Math.max(128, Math.round(current.ai.maxTokens)))
+        : current.ai.maxTokens,
+    };
+    const snapshot = JSON.stringify({ ai, sms: current.sms });
+    if (snapshot === savedSnapshotRef.current) return;
+
+    savingRef.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -278,7 +331,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ ai: settings.ai, sms: settings.sms }),
+        body: JSON.stringify({ ai, sms: current.sms }),
       });
 
       if (!response.ok) {
@@ -289,21 +342,44 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
         return;
       }
 
-      const payload: unknown = await response.json();
+      savedSnapshotRef.current = snapshot;
       if (
-        typeof payload === "object" &&
-        payload !== null &&
-        (payload as { settings?: unknown }).settings
+        ai.maxTokens !== current.ai.maxTokens ||
+        ai.temperature !== current.ai.temperature
       ) {
-        setSettings((payload as { settings: AdminSettings }).settings);
+        const clamped = { ...current, ai };
+        settingsRef.current = clamped;
+        setSettings(clamped);
       }
       showToast(t("admin.settings.saved"), "success");
     } catch {
       showToast(t("admin.settings.failed"), "error");
     } finally {
+      savingRef.current = false;
       setSaving(false);
+
+      const latest = settingsRef.current;
+      if (
+        latest &&
+        JSON.stringify({ ai: latest.ai, sms: latest.sms }) !==
+          savedSnapshotRef.current
+      ) {
+        scheduleAutoSave();
+      }
     }
   };
+
+  saveSettingsRef.current = saveSettings;
+  settingsRef.current = settings;
+
+  useEffect(
+    () => () => {
+      if (autoSaveTimerRef.current) {
+        window.clearTimeout(autoSaveTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const toggleFeature = async (key: "ai" | "sms") => {
     if (!settings || savingFeature) return;
@@ -465,11 +541,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
   };
 
   if (loading && !settings) {
-    return (
-      <CyberCard className="grid h-64 place-items-center">
-        <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
-      </CyberCard>
-    );
+    return <AdminSkeleton />;
   }
 
   return (
@@ -520,7 +592,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
               return (
                 <div
                   key={key}
-                  className="flex items-center justify-between gap-4 rounded-xl border border-line/60 bg-elevated/40 px-4 py-3.5"
+                  className="flex items-center justify-between gap-4 rounded-xl bg-panel px-4 py-3.5"
                 >
                   <div className="min-w-0">
                     <p className="text-[12.5px] font-medium text-slate-100">
@@ -550,80 +622,93 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                   <label className={LABEL_CLASS} htmlFor="admin-api-key">
                     {t("admin.settings.apiKey")}
                   </label>
-                  <input
+                  <Input
                     id="admin-api-key"
                     autoComplete="off"
                     value={settings.ai.apiKey}
                     onChange={(event) =>
                       patchSettings({ ai: { apiKey: event.target.value } })
                     }
-                    className={cn(FIELD_CLASS, "font-mono")}
+                    radius="lg"
+                    variant="flat"
+                    classNames={{
+                      ...INPUT_CLASSES,
+                      input: cn(INPUT_CLASSES.input, "font-mono"),
+                    }}
                   />
                 </div>
                 <div className="sm:col-span-2">
                   <label className={LABEL_CLASS} htmlFor="admin-model">
                     {t("admin.settings.model")}
                   </label>
-                  <input
+                  <Input
                     id="admin-model"
                     value={settings.ai.model}
                     onChange={(event) =>
                       patchSettings({ ai: { model: event.target.value } })
                     }
                     placeholder="deepseek-flash"
-                    className={FIELD_CLASS}
+                    radius="lg"
+                    variant="flat"
+                    classNames={INPUT_CLASSES}
                   />
                 </div>
                 <div className="sm:col-span-2">
                   <label className={LABEL_CLASS} htmlFor="admin-base-url">
                     {t("admin.settings.baseUrl")}
                   </label>
-                  <input
+                  <Input
                     id="admin-base-url"
                     value={settings.ai.baseUrl}
                     onChange={(event) =>
                       patchSettings({ ai: { baseUrl: event.target.value } })
                     }
                     placeholder="https://api.deepseek.com"
-                    className={FIELD_CLASS}
+                    radius="lg"
+                    variant="flat"
+                    classNames={INPUT_CLASSES}
                   />
                 </div>
                 <div>
                   <label className={LABEL_CLASS} htmlFor="admin-temperature">
                     {t("admin.settings.temperature")}
                   </label>
-                  <input
+                  <Input
                     id="admin-temperature"
                     type="number"
                     min={0}
                     max={2}
                     step={0.05}
-                    value={settings.ai.temperature}
+                    value={String(settings.ai.temperature)}
                     onChange={(event) =>
                       patchSettings({
                         ai: { temperature: Number(event.target.value) },
                       })
                     }
-                    className={FIELD_CLASS}
+                    radius="lg"
+                    variant="flat"
+                    classNames={INPUT_CLASSES}
                   />
                 </div>
                 <div>
                   <label className={LABEL_CLASS} htmlFor="admin-max-tokens">
                     {t("admin.settings.maxTokens")}
                   </label>
-                  <input
+                  <Input
                     id="admin-max-tokens"
                     type="number"
                     min={128}
                     max={8000}
-                    step={32}
-                    value={settings.ai.maxTokens}
+                    step={4}
+                    value={String(settings.ai.maxTokens)}
                     onChange={(event) =>
                       patchSettings({
                         ai: { maxTokens: Number(event.target.value) },
                       })
                     }
-                    className={FIELD_CLASS}
+                    radius="lg"
+                    variant="flat"
+                    classNames={INPUT_CLASSES}
                   />
                 </div>
               </div>
@@ -638,20 +723,22 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                   <label className={LABEL_CLASS} htmlFor="admin-ak-id">
                     {t("admin.settings.accessKeyId")}
                   </label>
-                  <input
+                  <Input
                     id="admin-ak-id"
                     value={settings.sms.accessKeyId}
                     onChange={(event) =>
                       patchSettings({ sms: { accessKeyId: event.target.value } })
                     }
-                    className={FIELD_CLASS}
+                    radius="lg"
+                    variant="flat"
+                    classNames={INPUT_CLASSES}
                   />
                 </div>
                 <div>
                   <label className={LABEL_CLASS} htmlFor="admin-ak-secret">
                     {t("admin.settings.accessKeySecret")}
                   </label>
-                  <input
+                  <Input
                     id="admin-ak-secret"
                     value={settings.sms.accessKeySecret}
                     onChange={(event) =>
@@ -659,27 +746,31 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                         sms: { accessKeySecret: event.target.value },
                       })
                     }
-                    className={FIELD_CLASS}
+                    radius="lg"
+                    variant="flat"
+                    classNames={INPUT_CLASSES}
                   />
                 </div>
                 <div>
                   <label className={LABEL_CLASS} htmlFor="admin-sign-name">
                     {t("admin.settings.signName")}
                   </label>
-                  <input
+                  <Input
                     id="admin-sign-name"
                     value={settings.sms.signName}
                     onChange={(event) =>
                       patchSettings({ sms: { signName: event.target.value } })
                     }
-                    className={FIELD_CLASS}
+                    radius="lg"
+                    variant="flat"
+                    classNames={INPUT_CLASSES}
                   />
                 </div>
                 <div>
                   <label className={LABEL_CLASS} htmlFor="admin-template">
                     {t("admin.settings.templateCode")}
                   </label>
-                  <input
+                  <Input
                     id="admin-template"
                     value={settings.sms.templateCode}
                     onChange={(event) =>
@@ -688,14 +779,16 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                       })
                     }
                     placeholder="100001"
-                    className={FIELD_CLASS}
+                    radius="lg"
+                    variant="flat"
+                    classNames={INPUT_CLASSES}
                   />
                 </div>
                 <div className="sm:col-span-2">
                   <label className={LABEL_CLASS} htmlFor="admin-template-param">
                     {t("admin.settings.templateParam")}
                   </label>
-                  <input
+                  <Input
                     id="admin-template-param"
                     value={settings.sms.templateParam}
                     onChange={(event) =>
@@ -704,27 +797,25 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                       })
                     }
                     placeholder='{"code":"##code##","min":"5"}'
-                    className={cn(FIELD_CLASS, "font-mono")}
+                    radius="lg"
+                    variant="flat"
+                    classNames={{
+                      ...INPUT_CLASSES,
+                      input: cn(INPUT_CLASSES.input, "font-mono"),
+                    }}
                   />
                 </div>
               </div>
             </section>
           </div>
 
-          <div className="mt-5 border-t border-line/60 pt-4">
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => void saveSettings()}
-              disabled={saving}
-            >
-              {saving ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : null}
-              {saving
-                ? t("admin.settings.saving")
-                : t("admin.settings.save")}
-            </Button>
+          <div className="mt-4 flex min-h-[16px] items-center gap-2 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+            {saving ? (
+              <>
+                <Loader2 className="h-3 w-3 animate-spin" />
+                {t("admin.settings.saving")}
+              </>
+            ) : null}
           </div>
         </CyberCard>
       ) : null}
@@ -735,204 +826,211 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
             {t("admin.users.title")}
           </h2>
           <div className="flex items-center gap-2">
-            <input
+            <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter") void loadUsers(query.trim());
               }}
               placeholder={t("admin.users.search")}
-              className={cn(FIELD_CLASS, "h-8 w-56")}
+              radius="lg"
+              variant="flat"
+              classNames={{
+                ...INPUT_CLASSES,
+                inputWrapper: cn(INPUT_CLASSES.inputWrapper, "h-8 min-h-8 w-56"),
+              }}
             />
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={() => void loadUsers(query.trim())}
               aria-label={t("admin.users.search")}
-              className="grid h-8 w-8 place-items-center rounded-lg border border-line/60 text-slate-500 transition-colors hover:text-slate-200"
+              className="h-8 w-8 min-w-8 rounded-lg border border-line/60 text-slate-500 hover:text-slate-200"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-            </button>
+            </Button>
           </div>
         </div>
 
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[720px] border-separate border-spacing-0">
-            <thead>
-              <tr className="text-left font-mono text-[9px] uppercase tracking-[0.12em] text-slate-500">
-                <th className="pb-2 pr-3 font-normal">
-                  {t("admin.users.phone")}
-                </th>
-                <th className="pb-2 pr-3 font-normal">
-                  {t("admin.users.nickname")}
-                </th>
-                <th className="pb-2 pr-3 font-normal">{t("admin.users.role")}</th>
-                <th className="pb-2 pr-3 font-normal">
-                  {t("admin.users.status")}
-                </th>
-                <th className="pb-2 pr-3 font-normal">
-                  {t("admin.users.usage")}
-                </th>
-                <th className="pb-2 pr-3 font-normal">
-                  {t("admin.users.lastLogin")}
-                </th>
-                <th className="pb-2 font-normal" />
-              </tr>
-            </thead>
-            <tbody>
-              {users.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="border-t border-line/50 py-6 text-center text-[12px] text-slate-500"
-                  >
-                    {t("admin.users.empty")}
-                  </td>
-                </tr>
-              ) : (
-                users.map((user) => (
-                  <tr key={user.id} className="text-[12px] text-slate-300">
-                    <td className="border-t border-line/50 py-2.5 pr-3">
-                      <div className="flex items-center gap-2.5">
-                        <UserAvatar user={user} size="sm" showStatus />
-                        <span className="font-mono">+86 {user.phone}</span>
-                      </div>
-                    </td>
-                    <td className="border-t border-line/50 py-2.5 pr-3 text-slate-400">
+          <Table
+            aria-label={t("admin.users.title")}
+            removeWrapper
+            classNames={{
+              table: "min-w-[720px] border-separate border-spacing-0",
+              th: "h-auto rounded-none bg-transparent px-0 pb-2 pr-3 text-start align-middle font-mono text-[9px] font-normal uppercase tracking-[0.12em] text-slate-500 last:pr-0",
+              td: "border-t border-line/50 px-0 py-2.5 pr-3 align-middle text-[12px] font-normal text-slate-300 last:pr-0",
+              emptyWrapper:
+                "h-auto border-t border-line/50 py-6 text-center text-[12px] text-slate-500",
+            }}
+          >
+            <TableHeader>
+              <TableColumn key="phone">{t("admin.users.phone")}</TableColumn>
+              <TableColumn key="nickname">
+                {t("admin.users.nickname")}
+              </TableColumn>
+              <TableColumn key="role">{t("admin.users.role")}</TableColumn>
+              <TableColumn key="status">{t("admin.users.status")}</TableColumn>
+              <TableColumn key="usage">{t("admin.users.usage")}</TableColumn>
+              <TableColumn key="lastLogin">
+                {t("admin.users.lastLogin")}
+              </TableColumn>
+              <TableColumn key="actions">
+                <span className="sr-only">{t("admin.users.actions")}</span>
+              </TableColumn>
+            </TableHeader>
+            <TableBody items={users} emptyContent={t("admin.users.empty")}>
+              {(user) => (
+                <TableRow key={user.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-2.5">
+                      <UserAvatar user={user} size="sm" showStatus />
+                      <span className="font-mono">{user.phone}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-slate-400">
                       {user.nickname?.trim() || "—"}
-                    </td>
-                    <td className="border-t border-line/50 py-2.5 pr-3">
-                      <Badge
-                        tone={user.role === "admin" ? "cyan" : "neutral"}
-                        size="xs"
-                      >
-                        {user.role === "admin"
-                          ? t("admin.users.roleAdmin")
-                          : t("admin.users.roleUser")}
-                      </Badge>
-                    </td>
-                    <td className="border-t border-line/50 py-2.5 pr-3">
-                      <Badge
-                        size="xs"
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      tone={user.role === "admin" ? "cyan" : "neutral"}
+                      size="xs"
+                    >
+                      {user.role === "admin"
+                        ? t("admin.users.roleAdmin")
+                        : t("admin.users.roleUser")}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2.5">
+                      <span
                         className={cn(
+                          "text-[11px] font-medium",
                           user.disabled
-                            ? "bg-[#fff1f2] text-[#e11d48] dark:bg-[#4c0519]/40 dark:text-[#fb7185]"
-                            : "bg-[#ecfdf5] text-[#059669] dark:bg-[#022c22]/40 dark:text-[#34d399]",
+                            ? "text-[#e11d48] dark:text-[#fb7185]"
+                            : "text-[#059669] dark:text-[#34d399]",
                         )}
                       >
                         {user.disabled
                           ? t("admin.users.disabled")
                           : t("admin.users.active")}
-                      </Badge>
-                    </td>
-                    <td className="border-t border-line/50 py-2.5 pr-3 font-mono text-slate-400">
-                      {user.usage.files} / {user.usage.reports} / {user.usage.logs}
-                    </td>
-                    <td className="border-t border-line/50 py-2.5 pr-3 font-mono text-[11px] text-slate-500">
+                      </span>
+                      <Switch
+                        checked={!user.disabled}
+                        onChange={(next) => void changeDisabled(user, !next)}
+                        disabled={
+                          busyUser === user.id || user.id === currentUserId
+                        }
+                        label={
+                          user.disabled
+                            ? t("admin.users.enable")
+                            : t("admin.users.disable")
+                        }
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-mono text-slate-400">
+                      {user.usage.files} / {user.usage.reports} /{" "}
+                      {user.usage.logs}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-mono text-[11px] text-slate-500">
                       {formatDate(user.lastLoginAt, locale)}
-                    </td>
-                    <td className="border-t border-line/50 py-2.5">
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => void openContent(user)}
-                          title={t("admin.users.content")}
-                          aria-label={t("admin.users.content")}
-                          className="grid h-7 w-7 place-items-center rounded-md border border-line/60 text-slate-500 transition-colors hover:text-slate-200"
-                        >
-                          <FolderOpen className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void changeRole(
-                              user,
-                              user.role === "admin" ? "user" : "admin",
-                            )
-                          }
-                          disabled={busyUser === user.id || user.id === currentUserId}
-                          title={
-                            user.role === "admin"
-                              ? t("admin.users.demote")
-                              : t("admin.users.promote")
-                          }
-                          aria-label={
-                            user.role === "admin"
-                              ? t("admin.users.demote")
-                              : t("admin.users.promote")
-                          }
-                          className="grid h-7 w-7 place-items-center rounded-md border border-line/60 text-slate-500 transition-colors hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-30"
-                        >
-                          {user.role === "admin" ? (
-                            <UserRound className="h-3.5 w-3.5" />
-                          ) : (
-                            <Shield className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void changeDisabled(user, !user.disabled)
-                          }
-                          disabled={busyUser === user.id || user.id === currentUserId}
-                          title={
-                            user.disabled
-                              ? t("admin.users.enable")
-                              : t("admin.users.disable")
-                          }
-                          aria-label={
-                            user.disabled
-                              ? t("admin.users.enable")
-                              : t("admin.users.disable")
-                          }
-                          className={cn(
-                            "grid h-7 w-7 place-items-center rounded-md border border-line/60 transition-colors disabled:cursor-not-allowed disabled:opacity-30",
-                            user.disabled
-                              ? "text-[#059669] hover:text-[#047857] dark:text-[#34d399]"
-                              : "text-slate-500 hover:text-[#e11d48] dark:hover:text-[#fb7185]",
-                          )}
-                        >
-                          {user.disabled ? (
-                            <UserCheck className="h-3.5 w-3.5" />
-                          ) : (
-                            <Ban className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPendingDeleteUser(user)}
-                          disabled={busyUser === user.id || user.id === currentUserId}
-                          title={t("admin.users.delete")}
-                          aria-label={t("admin.users.delete")}
-                          className="grid h-7 w-7 place-items-center rounded-md border border-line/60 text-slate-500 transition-colors hover:text-[#b45309] dark:hover:text-[#fcd34d] disabled:cursor-not-allowed disabled:opacity-30"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => void openContent(user)}
+                        title={t("admin.users.content")}
+                        aria-label={t("admin.users.content")}
+                        className="h-7 w-7 min-w-7 rounded-md border border-line/60 text-slate-500 hover:text-slate-200"
+                      >
+                        <FolderOpen className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() =>
+                          void changeRole(
+                            user,
+                            user.role === "admin" ? "user" : "admin",
+                          )
+                        }
+                        disabled={
+                          busyUser === user.id || user.id === currentUserId
+                        }
+                        title={
+                          user.role === "admin"
+                            ? t("admin.users.demote")
+                            : t("admin.users.promote")
+                        }
+                        aria-label={
+                          user.role === "admin"
+                            ? t("admin.users.demote")
+                            : t("admin.users.promote")
+                        }
+                        className="h-7 w-7 min-w-7 rounded-md border border-line/60 text-slate-500 hover:text-slate-200"
+                      >
+                        {user.role === "admin" ? (
+                          <UserRound className="h-3.5 w-3.5" />
+                        ) : (
+                          <Shield className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setPendingDeleteUser(user)}
+                        disabled={
+                          busyUser === user.id || user.id === currentUserId
+                        }
+                        title={t("admin.users.delete")}
+                        aria-label={t("admin.users.delete")}
+                        className="h-7 w-7 min-w-7 rounded-md border border-line/60 text-slate-500 hover:text-[#b45309] dark:hover:text-[#fcd34d]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </CyberCard>
 
       {contentUser ? (
-        <div className="fixed inset-0 z-50 grid place-items-center px-4 py-6">
-          <div
-            className="absolute inset-0 bg-[#0b1220]/60 backdrop-blur-[2px]"
-            onClick={closeContent}
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={t("admin.users.contentTitle")}
-            className="relative flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-line/70 bg-panel shadow-lg"
-          >
+        <Modal
+          isOpen
+          onOpenChange={(open) => {
+            if (!open) closeContent();
+          }}
+          hideCloseButton
+          size="3xl"
+          placement="center"
+          backdrop="blur"
+          scrollBehavior="inside"
+          classNames={{
+            base: "max-w-2xl border border-line/70 bg-panel",
+            backdrop: "modal-scrim",
+          }}
+        >
+          <ModalContent className="p-0">
             <div className="flex items-center justify-between gap-3 border-b border-line/60 px-4 py-3">
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-semibold text-slate-100">
-                  +86 {contentUser.phone}
+                  {contentUser.phone}
                   {contentUser.nickname?.trim()
                     ? ` · ${contentUser.nickname.trim()}`
                     : ""}
@@ -941,14 +1039,16 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                   {t("admin.users.contentTitle")}
                 </p>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={closeContent}
                 aria-label={t("admin.users.contentClose")}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded text-slate-500 transition-colors hover:bg-elevated hover:text-slate-200"
+                className="h-7 w-7 min-w-7 shrink-0 rounded text-slate-500 hover:bg-elevated hover:text-slate-200"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
 
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
@@ -992,8 +1092,8 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                 </>
               )}
             </div>
-          </div>
-        </div>
+          </ModalContent>
+        </Modal>
       ) : null}
 
       <ConfirmDialog

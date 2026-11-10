@@ -3,7 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Gauge, GripVertical, Users, X } from "lucide-react";
+import {
+  Card,
+  CardBody,
+  CardHeader,
+} from "@heroui/react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { Button } from "@/components/ui/Button";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { judgeName } from "@/lib/judges";
 import type { TranslationKey } from "@/lib/i18n";
@@ -60,8 +66,14 @@ export function JudgeSquadPanel({
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line/70 bg-panel">
-      <div className="flex items-center gap-2 border-b border-white/[0.055] bg-white/[0.012] px-4 py-3.5">
+    <Card
+      shadow="none"
+      radius="lg"
+      classNames={{
+        base: "overflow-hidden border border-line/70 bg-panel",
+      }}
+    >
+      <CardHeader className="flex items-center gap-2 border-b border-white/[0.055] bg-white/[0.012] px-4 py-3.5">
         <Users className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#93c5fd]" />
         <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
           {t("judges.squad.title")}
@@ -71,10 +83,10 @@ export function JudgeSquadPanel({
             {t("judges.squad.reorder")}
           </span>
         ) : null}
-      </div>
+      </CardHeader>
 
       {judges.length === 0 ? (
-        <div className="p-3.5">
+        <CardBody className="p-3.5">
           <div className="rounded-lg border border-dashed border-line/70 bg-white/[0.012] px-4 py-6 text-center">
             <Users className="mx-auto h-5 w-5 text-slate-600" />
             <p className="mt-2.5 text-[11px] leading-5 text-slate-500">
@@ -87,97 +99,101 @@ export function JudgeSquadPanel({
               {t("judges.squad.pick")} →
             </Link>
           </div>
-        </div>
+        </CardBody>
       ) : (
-        <div className="divide-y divide-white/[0.045]">
-          {judges.map((judge) => {
-            const name = judgeName(judge, language);
+        <CardBody className="p-0">
+          <div className="divide-y divide-white/[0.045]">
+            {judges.map((judge) => {
+              const name = judgeName(judge, language);
 
-            return (
-              <div
-                key={judge.id}
-                draggable={sortable}
-                onDragStart={(event) => {
-                  if (!sortable) return;
-                  setDraggingId(judge.id);
-                  event.dataTransfer.effectAllowed = "move";
-                  event.dataTransfer.setData("text/plain", judge.id);
-                }}
-                onDragOver={(event) => {
-                  if (!draggingId || draggingId === judge.id) return;
-                  event.preventDefault();
-                  event.dataTransfer.dropEffect = "move";
-                  setOverId(judge.id);
-                }}
-                onDragLeave={() => {
-                  setOverId((current) =>
-                    current === judge.id ? null : current,
-                  );
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  dropOn(judge.id);
-                }}
-                onDragEnd={() => {
-                  setDraggingId(null);
-                  setOverId(null);
-                }}
-                className={cn(
-                  "group flex items-center gap-2.5 px-3 py-3.5 transition-colors hover:bg-white/[0.018]",
-                  sortable && "cursor-grab active:cursor-grabbing",
-                  draggingId === judge.id && "opacity-40",
-                  overId === judge.id &&
-                    "bg-[#2563eb]/[0.06] shadow-[inset_2px_0_0_0_rgba(37,99,235,0.65)]",
-                )}
-              >
-                {sortable ? (
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    aria-label={t("judges.squad.reorder")}
-                    title={t("judges.squad.reorder")}
-                    onKeyDown={(event) => {
-                      if (event.key === "ArrowUp") {
-                        event.preventDefault();
-                        move(judge.id, -1);
-                      } else if (event.key === "ArrowDown") {
-                        event.preventDefault();
-                        move(judge.id, 1);
-                      }
-                    }}
-                    className="grid h-7 w-4 shrink-0 cursor-grab place-items-center rounded text-slate-600 opacity-0 transition-opacity hover:text-slate-300 focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing [@media(hover:none)]:opacity-100"
-                  >
-                    <GripVertical className="h-3.5 w-3.5" />
-                  </span>
-                ) : null}
-                <UserAvatar
-                  user={{ id: judge.id, nickname: name, avatar: judge.avatar }}
-                  size="sm"
-                  className="h-8 w-8"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12px] font-medium text-slate-100">
-                    {name}
-                  </p>
-                  <p className="mt-1 flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.1em] text-slate-500">
-                    <Gauge className="h-2.5 w-2.5" />
-                    {t(STYLE_KEYS[judge.style])} · {judge.aggressiveness}/5
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onRemove(judge.id)}
-                  aria-label={t("judges.squad.remove")}
-                  title={t("judges.squad.remove")}
-                  className="grid h-7 w-7 shrink-0 place-items-center rounded text-slate-500 opacity-0 transition-all hover:bg-elevated hover:text-slate-200 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+              return (
+                <div
+                  key={judge.id}
+                  draggable={sortable}
+                  onDragStart={(event) => {
+                    if (!sortable) return;
+                    setDraggingId(judge.id);
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", judge.id);
+                  }}
+                  onDragOver={(event) => {
+                    if (!draggingId || draggingId === judge.id) return;
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = "move";
+                    setOverId(judge.id);
+                  }}
+                  onDragLeave={() => {
+                    setOverId((current) =>
+                      current === judge.id ? null : current,
+                    );
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    dropOn(judge.id);
+                  }}
+                  onDragEnd={() => {
+                    setDraggingId(null);
+                    setOverId(null);
+                  }}
+                  className={cn(
+                    "group flex items-center gap-2.5 px-3 py-3.5 transition-colors hover:bg-white/[0.018]",
+                    sortable && "cursor-grab active:cursor-grabbing",
+                    draggingId === judge.id && "opacity-40",
+                    overId === judge.id &&
+                      "bg-[#2563eb]/[0.06] shadow-[inset_2px_0_0_0_rgba(37,99,235,0.65)]",
+                  )}
                 >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
+                  {sortable ? (
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      aria-label={t("judges.squad.reorder")}
+                      title={t("judges.squad.reorder")}
+                      onKeyDown={(event) => {
+                        if (event.key === "ArrowUp") {
+                          event.preventDefault();
+                          move(judge.id, -1);
+                        } else if (event.key === "ArrowDown") {
+                          event.preventDefault();
+                          move(judge.id, 1);
+                        }
+                      }}
+                      className="grid h-7 w-4 shrink-0 cursor-grab place-items-center rounded text-slate-600 opacity-0 transition-opacity hover:text-slate-300 focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing [@media(hover:none)]:opacity-100"
+                    >
+                      <GripVertical className="h-3.5 w-3.5" />
+                    </span>
+                  ) : null}
+                  <UserAvatar
+                    user={{ id: judge.id, nickname: name, avatar: judge.avatar }}
+                    size="sm"
+                    className="h-8 w-8"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12px] font-medium text-slate-100">
+                      {name}
+                    </p>
+                    <p className="mt-1 flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.1em] text-slate-500">
+                      <Gauge className="h-2.5 w-2.5 shrink-0" />
+                      {t(STYLE_KEYS[judge.style])} · {judge.aggressiveness}/5
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onRemove(judge.id)}
+                    aria-label={t("judges.squad.remove")}
+                    title={t("judges.squad.remove")}
+                    className="h-7 w-7 min-w-7 shrink-0 rounded text-slate-500 opacity-0 hover:bg-elevated hover:text-slate-200 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        </CardBody>
       )}
-    </div>
+    </Card>
   );
 }

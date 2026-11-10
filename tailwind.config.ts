@@ -1,11 +1,16 @@
 import type { Config } from "tailwindcss";
 
+// HeroUI ships its component styles as Tailwind utilities. The plugin is
+// loaded through @heroui/theme so the config stays server-side and typed.
+const { heroui } = require("@heroui/theme");
+
 const config: Config = {
   darkMode: ["class", '[data-theme="dark"]'],
   content: [
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
     "./lib/**/*.{js,ts,jsx,tsx,mdx}",
+    "./node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx,mjs}",
   ],
   theme: {
     extend: {
@@ -140,7 +145,7 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [heroui()],
 };
 
 export default config;

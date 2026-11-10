@@ -5,6 +5,7 @@ const upload = {
       awaiting: "Awaiting input",
     },
     tabs: {
+      mode: "Input mode",
       fileUplink: "File upload",
       rawBrief: "Paste text",
     },

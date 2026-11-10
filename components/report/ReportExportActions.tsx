@@ -1,13 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Download, FileDown, LogIn, Printer } from "lucide-react";
+import {
+  ChevronDown,
+  Download,
+  FileDown,
+  LogIn,
+  Printer,
+} from "lucide-react";
+import {
+  Dropdown,
+  DropdownItem,
+  DropdownMenu,
+  DropdownTrigger,
+} from "@heroui/react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { AUTH_CHANGED_EVENT, fetchAuthState } from "@/lib/auth-client";
-import { cn } from "@/lib/utils";
 import { HISTORY_REPORT_LOADED_EVENT } from "@/lib/history";
 import {
   buildReportFileName,
@@ -17,16 +28,11 @@ import {
 import { loadDefenseReport } from "@/lib/report-session";
 import type { AuthState } from "@/types";
 
-const MENU_ITEM_CLASS =
-  "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[12px] text-slate-400 transition-colors hover:bg-elevated hover:text-slate-100 focus-visible:bg-elevated focus-visible:text-slate-100 focus-visible:outline-none";
-
 export function ReportExportActions() {
   const { language, dictionary, t } = useLanguage();
   const { theme, setTheme } = useTheme();
   const [hasReport, setHasReport] = useState(false);
   const [authState, setAuthState] = useState<AuthState | null>(null);
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const refresh = () => setHasReport(loadDefenseReport() !== null);
@@ -54,45 +60,30 @@ export function ReportExportActions() {
   }, []);
 
   useEffect(() => {
-    if (!open) return;
-
-    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("touchstart", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("touchstart", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
-
-  useEffect(() => {
     // Covers the browser's own Ctrl/Cmd+P path as well as the menu action:
     // every collapsed remediation block must be open before layout starts.
     const expandDetails = () => {
+      document.documentElement.classList.remove("dark");
       document
         .querySelectorAll<HTMLDetailsElement>("main details")
         .forEach((node) => {
           node.open = true;
         });
     };
+    // HeroUI resolves its palette from the `dark` class; restore it afterwards.
+    const restoreThemeClass = () => {
+      if (theme === "dark") document.documentElement.classList.add("dark");
+    };
 
     window.addEventListener("beforeprint", expandDetails);
-    return () => window.removeEventListener("beforeprint", expandDetails);
-  }, []);
+    window.addEventListener("afterprint", restoreThemeClass);
+    return () => {
+      window.removeEventListener("beforeprint", expandDetails);
+      window.removeEventListener("afterprint", restoreThemeClass);
+    };
+  }, [theme]);
 
   const handleMarkdown = () => {
-    setOpen(false);
     const stored = loadDefenseReport();
     if (!stored) return;
 
@@ -105,7 +96,6 @@ export function ReportExportActions() {
   };
 
   const handlePdf = () => {
-    setOpen(false);
     if (loadDefenseReport() === null) return;
 
     // Print styles assume the light palette, so switch for the print snapshot
@@ -160,51 +150,44 @@ export function ReportExportActions() {
   const canExport = hasReport && Boolean(authState?.authenticated);
 
   return (
-    <div ref={menuRef} className="relative">
-      <Button
-        type="button"
-        variant="primary"
-        size="sm"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        disabled={!canExport}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <Download className="h-3.5 w-3.5" />
-        {t("pages.report.exportMenu")}
-        <ChevronDown
-          className={cn(
-            "h-3.5 w-3.5 transition-transform duration-200",
-            open && "rotate-180",
-          )}
-        />
-      </Button>
-
-      {open ? (
-        <div
-          role="menu"
-          className="absolute right-0 top-full z-20 mt-2 w-48 overflow-hidden rounded-lg border border-line/70 bg-panel p-1 shadow-[0_16px_40px_-20px_rgba(15,23,42,0.35)]"
+    <Dropdown placement="bottom-end">
+      <DropdownTrigger>
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          disabled={!canExport}
+          className="gap-1.5"
         >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={handlePdf}
-            className={MENU_ITEM_CLASS}
-          >
+          <Download className="h-3.5 w-3.5" />
+          {t("pages.report.exportMenu")}
+          <ChevronDown className="h-3.5 w-3.5" />
+        </Button>
+      </DropdownTrigger>
+      <DropdownMenu
+        aria-label={t("pages.report.exportMenu")}
+        onAction={(key) => {
+          if (key === "pdf") handlePdf();
+          else handleMarkdown();
+        }}
+      >
+        <DropdownItem
+          key="pdf"
+          startContent={
             <Printer className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#93c5fd]" />
-            {t("pages.report.exportPdf")}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={handleMarkdown}
-            className={MENU_ITEM_CLASS}
-          >
+          }
+        >
+          {t("pages.report.exportPdf")}
+        </DropdownItem>
+        <DropdownItem
+          key="markdown"
+          startContent={
             <FileDown className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#93c5fd]" />
-            {t("pages.report.exportMarkdown")}
-          </button>
-        </div>
-      ) : null}
-    </div>
+          }
+        >
+          {t("pages.report.exportMarkdown")}
+        </DropdownItem>
+      </DropdownMenu>
+    </Dropdown>
   );
 }

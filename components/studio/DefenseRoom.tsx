@@ -14,9 +14,10 @@ import {
 } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { buttonVariants } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { StudioSkeleton } from "@/components/ui/PageSkeleton";
 import { Toast, type ToastNotice, type ToastTone } from "@/components/ui/Toast";
 import type { TranslationKey } from "@/lib/i18n";
 import { AUTH_CHANGED_EVENT, fetchAuthState } from "@/lib/auth-client";
@@ -832,15 +833,7 @@ export function DefenseRoom() {
   };
 
   if (project === undefined) {
-    return (
-      <div className="grid gap-6 xl:grid-cols-12">
-        <CyberCard className="h-[640px] animate-pulse xl:col-span-8" />
-        <div className="space-y-6 xl:col-span-4">
-          <CyberCard className="h-[420px] animate-pulse" />
-          <CyberCard className="h-[240px] animate-pulse" />
-        </div>
-      </div>
-    );
+    return <StudioSkeleton />;
   }
 
   if (!project) {
@@ -904,8 +897,10 @@ export function DefenseRoom() {
             </div>
 
             <div className="flex items-center gap-2">
-              <button
+              <Button
                 type="button"
+                variant="subtle"
+                size="sm"
                 onClick={handleOpenReport}
                 disabled={!canGenerateReport}
                 title={
@@ -913,11 +908,7 @@ export function DefenseRoom() {
                     ? t("studio.room.report.compileHint")
                     : t("studio.room.report.requiresQuestion")
                 }
-                className={buttonVariants({
-                  variant: "subtle",
-                  size: "sm",
-                  className: "h-7 gap-1.5 px-2 font-mono text-[8px]",
-                })}
+                className="h-7 gap-1.5 px-2 font-mono text-[8px]"
               >
                 {reportStatus === "loading" ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -925,7 +916,7 @@ export function DefenseRoom() {
                   <FileBarChart2 className="h-3 w-3" />
                 )}
                 {reportLabel}
-              </button>
+              </Button>
             </div>
           </div>
 

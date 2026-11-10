@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { CyberCard } from "@/components/CyberCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { Tab, Tabs, Textarea } from "@heroui/react";
 import { VoiceInputButton } from "@/components/ui/VoiceInputButton";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
@@ -118,36 +119,44 @@ export function UploadConsole({
 
       <div className="p-4 md:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-md border border-white/[0.07] bg-black/30 p-1">
-            <button
-              type="button"
-              onClick={() => onModeChange("upload")}
-              disabled={isParsing}
-              className={cn(
-                "flex h-8 items-center gap-2 rounded px-3 font-mono text-[9px] uppercase tracking-[0.16em] transition-all duration-200",
-                mode === "upload"
-                  ? "bg-cyan-400/[0.12] text-cyan-200 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.18)]"
-                  : "text-slate-600 hover:text-slate-300",
-              )}
-            >
-              <Upload className="h-3 w-3" />
-              {t("upload.console.tabs.fileUplink")}
-            </button>
-            <button
-              type="button"
-              onClick={() => onModeChange("paste")}
-              disabled={isParsing}
-              className={cn(
-                "flex h-8 items-center gap-2 rounded px-3 font-mono text-[9px] uppercase tracking-[0.16em] transition-all duration-200",
-                mode === "paste"
-                  ? "bg-cyan-400/[0.12] text-cyan-200 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.2)]"
-                  : "text-slate-600 hover:text-slate-300",
-              )}
-            >
-              <ClipboardPaste className="h-3 w-3" />
-              {t("upload.console.tabs.rawBrief")}
-            </button>
-          </div>
+          <Tabs
+            aria-label={t("upload.console.tabs.mode")}
+            selectedKey={mode}
+            onSelectionChange={(key) => onModeChange(key as InputMode)}
+            isDisabled={isParsing}
+            variant="light"
+            radius="md"
+            classNames={{
+              base: "w-auto",
+              tabList:
+                "h-fit w-auto gap-0 rounded-md border border-white/[0.07] bg-black/30 p-1",
+              tab: "h-8 w-auto gap-2 rounded px-3 py-0 font-mono text-[9px] uppercase tracking-[0.16em] data-[hover-unselected=true]:opacity-100",
+              tabContent:
+                "gap-2 text-slate-600 group-data-[selected=true]:text-cyan-200 group-data-[hover-unselected=true]:text-slate-300",
+              cursor:
+                "rounded bg-cyan-400/[0.12] shadow-[inset_0_0_0_1px_rgba(34,211,238,0.18)]",
+              panel: "hidden",
+            }}
+          >
+            <Tab
+              key="upload"
+              title={
+                <span className="flex items-center gap-2">
+                  <Upload className="h-3 w-3" />
+                  {t("upload.console.tabs.fileUplink")}
+                </span>
+              }
+            />
+            <Tab
+              key="paste"
+              title={
+                <span className="flex items-center gap-2">
+                  <ClipboardPaste className="h-3 w-3" />
+                  {t("upload.console.tabs.rawBrief")}
+                </span>
+              }
+            />
+          </Tabs>
         </div>
 
         {error ? (
@@ -162,14 +171,16 @@ export function UploadConsole({
               </p>
               <p className="mt-1 text-xs leading-5 text-rose-100/70">{error}</p>
             </div>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={onClearError}
               aria-label={t("upload.console.error.dismiss")}
-              className="rounded p-1 text-rose-300/50 transition-colors hover:bg-white/[0.04] hover:text-rose-200"
+              className="h-6 w-6 min-w-6 rounded p-1 text-rose-300/50 hover:bg-white/[0.04] hover:text-rose-200"
             >
               <X className="h-3.5 w-3.5" />
-            </button>
+            </Button>
           </div>
         ) : null}
 
@@ -297,13 +308,21 @@ export function UploadConsole({
             <p className="mb-2 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">
               {t("upload.console.paste.placeholderLabel")}
             </p>
-            <textarea
+            <Textarea
               value={pasteValue}
               onChange={(event) => setPasteValue(event.target.value)}
-              disabled={isParsing}
-              spellCheck={false}
+              isDisabled={isParsing}
+              spellCheck="false"
               placeholder={t("upload.console.paste.placeholder")}
-              className="min-h-[210px] w-full flex-1 resize-none rounded-xl border border-white/[0.08] bg-panel px-3.5 py-3.5 font-mono text-[11px] leading-6 text-slate-300 outline-none transition-colors placeholder:text-slate-700 focus:border-cyan-400/35"
+              radius="lg"
+              variant="flat"
+              minRows={9}
+              classNames={{
+                inputWrapper:
+                  "min-h-[210px] rounded-xl border border-white/[0.08] bg-panel px-3.5 py-3.5 shadow-none data-[hover=true]:bg-panel group-data-[focus=true]:border-cyan-400/35 group-data-[focus=true]:bg-panel",
+                input:
+                  "font-mono text-[11px] leading-6 text-slate-300 placeholder:text-slate-700",
+              }}
             />
             <div className="mt-2 flex items-center justify-between gap-4">
               <span className="font-mono text-[7.5px] uppercase leading-4 tracking-[0.16em] text-slate-600">
@@ -358,7 +377,7 @@ function ParsingState({
   const progress = Math.min(94, 20 + stage * 28);
 
   return (
-    <div className="relative flex min-h-[330px] flex-col items-center justify-center overflow-hidden rounded-xl border border-cyan-400/20 bg-surface/80 px-6 py-8">
+    <div className="relative flex min-h-[330px] flex-col items-center justify-center overflow-hidden rounded-xl border border-cyan-400/20 bg-panel px-6 py-8">
       <div className="pointer-events-none absolute inset-0 bg-grid-pattern mask-fade" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-16 animate-scan bg-gradient-to-b from-transparent via-cyan-300/[0.08] to-transparent" />
 

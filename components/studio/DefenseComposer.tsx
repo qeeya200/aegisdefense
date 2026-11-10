@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import type { ClipboardEvent } from "react";
-import { ImagePlus, Loader2, Send, Square, Terminal, X } from "lucide-react";
+import { ImagePlus, Loader2, Send, Square, X } from "lucide-react";
+import { Kbd, Textarea } from "@heroui/react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/Button";
 import { Toast } from "@/components/ui/Toast";
@@ -29,6 +30,9 @@ interface DefenseComposerProps {
 
 const MAX_CHARS = 4_000;
 
+const KBD_CLASS =
+  "h-[18px] min-w-[18px] justify-center px-1 !text-[9px] leading-none tracking-normal";
+
 export function DefenseComposer({
   value,
   onChange,
@@ -45,7 +49,6 @@ export function DefenseComposer({
   onDismissImageNotice,
 }: DefenseComposerProps) {
   const { t } = useLanguage();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const canSend =
     !busy &&
@@ -74,13 +77,6 @@ export function DefenseComposer({
     }
   };
 
-  useEffect(() => {
-    const element = textareaRef.current;
-    if (!element) return;
-    element.style.height = "0px";
-    element.style.height = `${Math.min(element.scrollHeight, 156)}px`;
-  }, [value]);
-
   const submit = () => {
     if (canSend) onSend();
   };
@@ -108,7 +104,7 @@ export function DefenseComposer({
         <span className="pointer-events-none absolute bottom-0 right-0 h-3 w-3 rounded-br-xl border-b border-r border-cyan-300/20" />
 
         {attachments.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-2 px-3.5 pt-3">
+          <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
             {attachments.map((attachment) => (
               <div
                 key={attachment.id}
@@ -120,15 +116,17 @@ export function DefenseComposer({
                   alt={attachment.name ?? t("studio.composer.previewLabel")}
                   className="h-full w-full object-cover"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="icon"
                   onClick={() => onRemoveImage(attachment.id)}
                   aria-label={t("studio.composer.removeImage")}
                   title={t("studio.composer.removeImage")}
-                  className="absolute -right-px -top-px grid h-5 w-5 place-items-center rounded-tr-xl rounded-bl-xl bg-[#2563eb] text-[#ffffff] opacity-0 transition-all duration-150 focus-visible:opacity-100 group-hover/thumb:opacity-100 [@media(hover:none)]:opacity-100"
+                  className="absolute -right-px -top-px h-5 w-5 min-w-5 rounded-none rounded-tr-xl rounded-bl-xl bg-[#2563eb] p-0 text-[#ffffff] opacity-0 focus-visible:opacity-100 group-hover/thumb:opacity-100 [@media(hover:none)]:opacity-100"
                 >
                   <X className="h-2.5 w-2.5" strokeWidth={2.4} />
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -136,16 +134,11 @@ export function DefenseComposer({
 
         <div
           className={cn(
-            "flex items-start gap-3 px-3.5",
+            "px-4 pb-2",
             attachments.length > 0 ? "pt-2" : "pt-3",
           )}
         >
-          <Terminal
-            className="mt-1 h-3.5 w-3.5 shrink-0 text-cyan-300/50"
-            strokeWidth={1.6}
-          />
-          <textarea
-            ref={textareaRef}
+          <Textarea
             value={value}
             onChange={(event) =>
               onChange(event.target.value.slice(0, MAX_CHARS))
@@ -160,10 +153,15 @@ export function DefenseComposer({
                 submit();
               }
             }}
-            onPaste={collectClipboardImages}
-            disabled={locked}
-            rows={1}
+            onPaste={(event) =>
+              collectClipboardImages(
+                event as unknown as ClipboardEvent<HTMLTextAreaElement>,
+              )
+            }
+            isDisabled={locked}
             maxLength={MAX_CHARS}
+            minRows={1}
+            maxRows={6}
             placeholder={
               locked
                 ? t("studio.composer.placeholder.locked")
@@ -172,33 +170,43 @@ export function DefenseComposer({
                   : t("studio.composer.placeholder.ready")
             }
             aria-label={t("studio.composer.aria")}
-            className="max-h-[156px] min-h-[44px] w-full resize-none bg-transparent text-[13px] leading-6 text-slate-200 placeholder:text-slate-600 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            variant="flat"
+            radius="lg"
+            classNames={{
+              base: "w-full",
+              inputWrapper:
+                "min-h-[24px] max-h-[156px] border-0 bg-transparent px-0 py-0 shadow-none data-[hover=true]:bg-transparent group-data-[focus=true]:bg-transparent",
+              input:
+                "text-[13px] leading-6 text-slate-200 placeholder:text-slate-600",
+            }}
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 px-3.5 pb-2.5 pt-1.5">
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-2.5 pt-1.5">
           {value.length > 0 ? (
             <span className="font-mono text-[7.5px] tracking-[0.15em] text-slate-600">
               {value.length}/{MAX_CHARS}
             </span>
           ) : null}
           <div className="ml-auto flex items-center gap-2">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={() => fileInputRef.current?.click()}
               disabled={
                 locked || imageBusy || attachments.length >= MAX_CHAT_IMAGES
               }
               aria-label={t("studio.composer.attachImage")}
               title={t("studio.composer.attachImage")}
-              className="grid h-7 w-7 place-items-center rounded-md border border-transparent text-slate-500 transition-colors hover:bg-elevated hover:text-[#2563eb] disabled:cursor-not-allowed disabled:opacity-40 dark:hover:text-[#93c5fd]"
+              className="h-7 w-7 min-w-7 rounded-md border border-transparent text-slate-500 hover:bg-elevated hover:text-[#2563eb] disabled:cursor-not-allowed disabled:opacity-40 dark:hover:text-[#93c5fd]"
             >
               {imageBusy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <ImagePlus className="h-3.5 w-3.5" />
               )}
-            </button>
+            </Button>
             <input
               ref={fileInputRef}
               type="file"
@@ -236,19 +244,18 @@ export function DefenseComposer({
 
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[7.5px] tracking-[0.15em] text-slate-500">
         <span className="hidden items-center gap-1.5 sm:flex">
-          <Kbd>Enter</Kbd>
+          <Kbd className={KBD_CLASS} keys={["enter"]} />
           <span>{t("studio.composer.hintSend")}</span>
         </span>
         <span className="hidden items-center gap-1.5 sm:flex">
-          <Kbd>Shift</Kbd>
-          <span>+</span>
-          <Kbd>Enter</Kbd>
+          <Kbd className={KBD_CLASS} keys={["shift"]} />
+          <Kbd className={KBD_CLASS} keys={["enter"]} />
           <span>{t("studio.composer.hintNewline")}</span>
         </span>
         <span className="hidden items-center gap-1.5 lg:flex">
-          <Kbd>Ctrl</Kbd>
-          <span>+</span>
-          <Kbd>V</Kbd>
+          <Kbd className={KBD_CLASS} keys={["ctrl"]}>
+            V
+          </Kbd>
           <span>{t("studio.composer.hintPaste")}</span>
         </span>
         <span className="ml-auto">
@@ -259,13 +266,5 @@ export function DefenseComposer({
         </span>
       </div>
     </div>
-  );
-}
-
-function Kbd({ children }: { children: string }) {
-  return (
-    <kbd className="rounded border border-line/50 bg-elevated px-1.5 py-0.5 font-mono text-[7.5px] leading-none tracking-normal text-white">
-      {children}
-    </kbd>
   );
 }

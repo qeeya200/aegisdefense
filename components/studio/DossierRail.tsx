@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Progress } from "@heroui/react";
 import {
   ChevronRight,
   Database,
@@ -80,6 +81,16 @@ export function DossierRail({
             value={`${confidence}%`}
           />
         </div>
+
+        <Progress
+          aria-label={t("studio.dossier.metrics.confidence")}
+          value={confidence}
+          size="sm"
+          classNames={{
+            track: "mt-3 h-1 bg-line/40",
+            indicator: "bg-[#2563eb] dark:bg-[#60a5fa]",
+          }}
+        />
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           {project.profile.techStack.slice(0, 6).map((technology) => (

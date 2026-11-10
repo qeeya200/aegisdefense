@@ -208,7 +208,6 @@ export function ReportAnalytics({ report, transcript }: ReportAnalyticsProps) {
         <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
           {t("report.analytics.note")}
         </span>
-        <span className="h-px flex-1 bg-gradient-to-r from-white/[0.09] to-transparent" />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">

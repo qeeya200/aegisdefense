@@ -64,7 +64,11 @@ export function watchSystemTheme(onChange: (theme: Theme) => void): () => void {
 
 export function applyThemeAttribute(theme: Theme): void {
   if (typeof document === "undefined") return;
-  document.documentElement.dataset.theme = theme;
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  // HeroUI resolves its dark theme through the `.dark` class, while the rest
+  // of the app still reads `data-theme`. Keep both in sync.
+  root.classList.toggle("dark", theme === "dark");
 }
 
 export function applyLanguageAttribute(language: Language): void {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { ReportExportActions } from "@/components/report/ReportExportActions";
 import { ReportWorkspace } from "@/components/report/ReportWorkspace";
-import { buttonVariants } from "@/components/ui/Button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { T } from "@/components/ui/T";
 

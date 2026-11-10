@@ -3,20 +3,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
   LockKeyhole,
   Search,
   Sparkles,
   Users,
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { Chip, Input, Pagination, Tab, Tabs } from "@heroui/react";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Toast, type ToastNotice, type ToastTone } from "@/components/ui/Toast";
 import { JudgeCard } from "@/components/judges/JudgeCard";
 import { JudgeEditor } from "@/components/judges/JudgeEditor";
 import { JudgeLoginGate } from "@/components/judges/JudgeLoginGate";
+import { CardGridSkeleton } from "@/components/ui/PageSkeleton";
 import {
   AUTH_CHANGED_EVENT,
   fetchAuthState,
@@ -78,6 +78,7 @@ export function JudgeHub() {
 
   const authenticated = Boolean(authState?.authenticated);
   const isGuest = !authenticated;
+  const authResolved = authState !== null;
   const currentUser = authState?.user ?? null;
 
   const notify = (message: string, tone: ToastTone) => {
@@ -218,7 +219,7 @@ export function JudgeHub() {
 
   const handleTab = (next: HubTab) => {
     if (isGuest && next !== "system") {
-      requireLogin();
+      notify(t("judges.hub.guestToast"), "warning");
       return;
     }
     setTab(next);
@@ -349,7 +350,14 @@ export function JudgeHub() {
       <section className="space-y-3">
         <div className="overflow-hidden rounded-xl border border-line/50 bg-panel">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.055] px-4 py-3">
-          <div className="flex flex-wrap items-center gap-1">
+          <Tabs
+            aria-label={`${t("judges.hub.tabs.system")} / ${t("judges.hub.tabs.mine")} / ${t("judges.hub.tabs.plaza")}`}
+            color="primary"
+            variant="underlined"
+            selectedKey={tab}
+            onSelectionChange={(key) => handleTab(key as HubTab)}
+            classNames={{ panel: "hidden" }}
+          >
             {(
               [
                 ["system", "judges.hub.tabs.system"],
@@ -359,80 +367,91 @@ export function JudgeHub() {
             ).map(([key, labelKey]) => {
               const locked = isGuest && key !== "system";
               return (
-                <button
+                <Tab
                   key={key}
-                  type="button"
-                  onClick={() => handleTab(key)}
-                  aria-pressed={tab === key}
-                  title={locked ? t("judges.hub.lockedTab") : undefined}
-                  className={cn(
-                    "flex h-8 items-center gap-1.5 rounded-md px-3 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors",
-                    tab === key
-                      ? "bg-[#2563eb]/[0.1] text-[#2563eb] dark:text-[#93c5fd]"
-                      : "text-slate-500 hover:bg-elevated hover:text-slate-200",
-                    locked && "opacity-45",
-                  )}
-                >
-                  {locked ? <LockKeyhole className="h-3 w-3" /> : null}
-                  {t(labelKey)}
-                  {key === "system" && system.length > 0 ? (
-                    <span className="rounded-full bg-elevated px-1.5 py-0.5 font-mono text-[7px] tracking-normal text-slate-500">
-                      {system.length}
+                  title={
+                    <span
+                      className={cn(
+                        "flex items-center gap-1.5",
+                        locked && "opacity-45",
+                      )}
+                      title={
+                        locked ? t("judges.hub.lockedTab") : undefined
+                      }
+                    >
+                      {locked ? <LockKeyhole className="h-3 w-3" /> : null}
+                      {t(labelKey)}
+                      {key === "system" && system.length > 0 ? (
+                        <span className="rounded-full bg-elevated px-1.5 py-0.5 font-mono text-[7px] tracking-normal text-slate-500">
+                          {system.length}
+                        </span>
+                      ) : null}
                     </span>
-                  ) : null}
-                </button>
+                  }
+                />
               );
             })}
-          </div>
+          </Tabs>
 
           {tab === "plaza" ? (
             <div className="flex items-center gap-2">
-              <div className="flex h-8 items-center gap-1.5 rounded-md border border-line/60 bg-canvas/60 px-2.5">
-                <Search className="h-3.5 w-3.5 text-slate-500" />
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={t("judges.hub.searchPlaceholder")}
-                  className="w-40 bg-transparent text-[11px] text-slate-200 placeholder:text-slate-600 focus:outline-none"
-                />
-              </div>
+              <Input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t("judges.hub.searchPlaceholder")}
+                radius="md"
+                variant="flat"
+                size="sm"
+                className="w-40"
+                startContent={
+                  <Search className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                }
+                classNames={{
+                  inputWrapper:
+                    "h-8 min-h-8 rounded-md border border-line/60 bg-canvas/60 px-2.5 shadow-none data-[hover=true]:bg-canvas/60 group-data-[focus=true]:border-cyan-400/40 group-data-[focus=true]:bg-canvas/60",
+                  input:
+                    "text-[11px] text-slate-200 placeholder:text-slate-600",
+                }}
+              />
             </div>
           ) : null}
         </div>
 
         {tab === "plaza" ? (
           <div className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.05] px-4 py-2.5">
-            <button
+            <Chip
+              as="button"
               type="button"
               onClick={() => setTagFilter("all")}
-              className={cn(
-                "h-6 rounded-full border px-2.5 text-[10px] transition-colors",
-                tagFilter === "all"
-                  ? "border-[#2563eb]/45 bg-[#2563eb]/[0.1] text-[#2563eb] dark:text-[#93c5fd]"
-                  : "border-line/60 text-slate-500 hover:text-slate-200",
-              )}
+              variant={tagFilter === "all" ? "solid" : "bordered"}
+              color={tagFilter === "all" ? "primary" : "default"}
+              size="sm"
+              radius="full"
+              aria-pressed={tagFilter === "all"}
+              className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/50"
             >
               {t("judges.hub.allTags")}
-            </button>
+            </Chip>
             {JUDGE_TAGS.map((tag) => (
-              <button
+              <Chip
                 key={tag}
+                as="button"
                 type="button"
                 onClick={() => setTagFilter(tag)}
-                className={cn(
-                  "h-6 rounded-full border px-2.5 text-[10px] transition-colors",
-                  tagFilter === tag
-                    ? "border-[#2563eb]/45 bg-[#2563eb]/[0.1] text-[#2563eb] dark:text-[#93c5fd]"
-                    : "border-line/60 text-slate-500 hover:text-slate-200",
-                )}
+                variant={tagFilter === tag ? "solid" : "bordered"}
+                color={tagFilter === tag ? "primary" : "default"}
+                size="sm"
+                radius="full"
+                aria-pressed={tagFilter === tag}
+                className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/50"
               >
                 {t(TAG_KEYS[tag])}
-              </button>
+              </Chip>
             ))}
           </div>
         ) : null}
 
-        {isGuest ? (
+        {isGuest && authResolved ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.055] bg-[#2563eb]/[0.04] px-4 py-2.5">
             <p className="flex items-center gap-2 text-[10.5px] text-slate-500">
               <LockKeyhole className="h-3 w-3 shrink-0 text-[#2563eb] dark:text-[#93c5fd]" />
@@ -450,13 +469,9 @@ export function JudgeHub() {
 
         <div className="pt-1">
           {loading ? (
-            <div className="grid h-40 place-items-center">
-              <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
-            </div>
+            <CardGridSkeleton count={5} />
           ) : tab === "plaza" && plazaLoading ? (
-            <div className="grid h-40 place-items-center">
-              <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
-            </div>
+            <CardGridSkeleton count={6} />
           ) : visibleJudges.length === 0 ? (
             <div className="grid h-40 place-items-center text-center">
               <div>
@@ -502,34 +517,19 @@ export function JudgeHub() {
         {!loading &&
         !(tab === "plaza" && plazaLoading) &&
         visibleJudges.length > 0 ? (
-          <div className="flex flex-wrap items-center justify-end gap-2 px-1">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setPage(Math.max(1, currentPage - 1))}
-                disabled={currentPage <= 1}
-                aria-label={t("judges.hub.previousPage")}
-                className="grid h-7 w-7 place-items-center rounded-md border border-line/60 text-slate-500 transition-colors hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-30"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </button>
-              <span className="min-w-[68px] text-center font-mono text-[9px] uppercase tracking-[0.12em] text-slate-500">
-                {t("judges.hub.pageOf")
-                  .replace("{page}", String(currentPage))
-                  .replace("{total}", String(totalPages))}
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  setPage(Math.min(totalPages, currentPage + 1))
-                }
-                disabled={currentPage >= totalPages}
-                aria-label={t("judges.hub.nextPage")}
-                className="grid h-7 w-7 place-items-center rounded-md border border-line/60 text-slate-500 transition-colors hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-30"
-              >
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
+          <div className="flex justify-end px-1">
+            <Pagination
+              aria-label={t("judges.hub.pageOf")
+                .replace("{page}", String(currentPage))
+                .replace("{total}", String(totalPages))}
+              total={totalPages}
+              page={currentPage}
+              onChange={setPage}
+              size="sm"
+              color="primary"
+              showControls
+              classNames={{ wrapper: "gap-1" }}
+            />
           </div>
         ) : null}
       </section>

@@ -46,7 +46,7 @@ export const viewport: Viewport = {
   colorScheme: "dark light",
 };
 
-const PREFERENCE_BOOTSTRAP = `(function(){try{var t=localStorage.getItem("vetrum:theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}document.documentElement.setAttribute("data-theme",t);var l=localStorage.getItem("vetrum:lang");if(l==="cn"||l==="en"){document.documentElement.lang=l==="cn"?"zh-CN":"en";document.documentElement.setAttribute("data-lang",l);}}catch(e){}})();`;
+const PREFERENCE_BOOTSTRAP = `(function(){try{var t=localStorage.getItem("vetrum:theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}var r=document.documentElement;r.setAttribute("data-theme",t);r.classList.toggle("dark",t==="dark");var l=localStorage.getItem("vetrum:lang");if(l==="cn"||l==="en"){r.lang=l==="cn"?"zh-CN":"en";r.setAttribute("data-lang",l);}}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -58,7 +58,7 @@ export default function RootLayout({
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={jetbrainsMono.variable}
+      className={`${jetbrainsMono.variable} dark`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREFERENCE_BOOTSTRAP }} />

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { buildFixPrompt, type FixPromptProject } from "@/lib/fix-prompt";
 import { cn } from "@/lib/utils";
@@ -79,23 +80,25 @@ export function FixPromptButton({
   const description = t("report.fixPrompt.title");
 
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="sm"
       onClick={() => void handleCopy()}
       title={description}
       aria-label={actionLabel}
       className={cn(
-        "group inline-flex items-center gap-1.5 rounded border px-2 py-1 font-mono text-[8px] uppercase tracking-[0.13em] transition-all duration-200 print:hidden",
+        "group h-auto min-h-0 min-w-0 gap-1.5 rounded border px-2 py-1 font-mono text-[8px] uppercase tracking-[0.13em] transition-all duration-200 print:hidden",
         state === "copied"
-          ? "border-emerald-400/35 bg-emerald-400/[0.08] text-emerald-300"
+          ? "border-emerald-400/35 bg-emerald-400/[0.08] text-emerald-300 hover:bg-emerald-400/[0.12] hover:text-emerald-200"
           : state === "error"
-            ? "border-amber-400/35 bg-amber-400/[0.07] text-amber-300"
+            ? "border-amber-400/35 bg-amber-400/[0.07] text-amber-300 hover:bg-amber-400/[0.12] hover:text-amber-200"
             : "border-cyan-400/25 bg-cyan-400/[0.05] text-cyan-300/80 hover:border-cyan-300/50 hover:bg-cyan-400/[0.1] hover:text-cyan-200",
         className,
       )}
     >
       <Icon className="h-3 w-3" strokeWidth={1.8} />
       {actionLabel}
-    </button>
+    </Button>
   );
 }

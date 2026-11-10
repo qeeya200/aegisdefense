@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { Maximize2, X } from "lucide-react";
+import { Modal, ModalContent } from "@heroui/react";
+import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
 export interface PreviewImage {
@@ -11,6 +11,9 @@ export interface PreviewImage {
   name?: string;
 }
 
+const IMAGE_TILE_BUTTON_CLASS =
+  "block h-auto min-w-0 overflow-hidden rounded-lg border border-line/60 bg-[#ffffff] p-0 shadow-sm dark:bg-[#0b1220]";
+
 interface ImageLightboxProps {
   image: PreviewImage | null;
   onClose: () => void;
@@ -18,64 +21,50 @@ interface ImageLightboxProps {
   closeLabel: string;
 }
 
-/** Full-screen image viewer. Rendered in a portal so cards cannot clip it. */
+/** Full-screen image viewer backed by HeroUI Modal. */
 export function ImageLightbox({
   image,
   onClose,
   viewLabel,
   closeLabel,
 }: ImageLightboxProps) {
-  const [mounted, setMounted] = useState(false);
+  if (!image) return null;
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!image) return;
-
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", handleKey);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [image, onClose]);
-
-  if (!mounted || !image) return null;
-
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={viewLabel}
-      onClick={onClose}
-      className="fixed inset-0 z-[95] flex flex-col items-center justify-center bg-[#0b1220]/90 p-4 backdrop-blur-md"
+  return (
+    <Modal
+      isOpen
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      hideCloseButton
+      size="full"
+      backdrop="blur"
+      classNames={{
+        base: "bg-transparent shadow-none",
+        backdrop: "bg-[#0b1220]/90 backdrop-blur-md",
+        wrapper: "p-4",
+      }}
     >
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label={closeLabel}
-        className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full border border-[#ffffff]/15 bg-[#0b1220]/80 text-[#e2e8f0] backdrop-blur-sm transition-colors hover:border-cyan-400/50 hover:text-[#ffffff]"
-      >
-        <X className="h-4 w-4" />
-      </button>
+      <ModalContent className="relative flex h-full w-full items-center justify-center bg-transparent p-0 shadow-none">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          aria-label={closeLabel}
+          className="absolute right-0 top-0 z-10 h-9 w-9 min-w-9 rounded-full border border-[#ffffff]/15 bg-[#0b1220]/80 text-[#e2e8f0] backdrop-blur-sm hover:border-cyan-400/50 hover:text-[#ffffff]"
+        >
+          <X className="h-4 w-4" />
+        </Button>
 
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={image.dataUrl}
-        alt={image.name ?? viewLabel}
-        onClick={(event) => event.stopPropagation()}
-        className="max-h-[84vh] max-w-[92vw] rounded-xl border border-[#ffffff]/15 object-contain shadow-2xl"
-      />
-    </div>,
-    document.body,
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={image.dataUrl}
+          alt={image.name ?? viewLabel}
+          className="max-h-[84vh] max-w-[92vw] rounded-xl border border-[#ffffff]/15 object-contain shadow-2xl"
+        />
+      </ModalContent>
+    </Modal>
   );
 }
 
@@ -97,12 +86,16 @@ export function AttachedImageGrid({
   return (
     <div className={cn("grid grid-cols-2 gap-2", className)}>
       {images.map((image) => (
-        <button
+        <Button
           key={image.id}
           type="button"
+          size="icon"
           onClick={() => onOpen(image)}
           aria-label={`${label}: ${image.name ?? image.id}`}
-          className="group relative overflow-hidden rounded-lg border border-line/60 bg-[#ffffff] shadow-sm transition-transform duration-200 hover:scale-[1.015] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50 dark:bg-[#0b1220]"
+          className={cn(
+            IMAGE_TILE_BUTTON_CLASS,
+            "group relative w-full transition-transform duration-200 hover:scale-[1.015] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50",
+          )}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -114,7 +107,7 @@ export function AttachedImageGrid({
           <span className="pointer-events-none absolute inset-0 grid place-items-center bg-[#0f172a]/0 opacity-0 transition-all duration-200 group-hover:bg-[#0f172a]/35 group-hover:opacity-100">
             <Maximize2 className="h-4 w-4 text-white" />
           </span>
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -184,11 +177,15 @@ export function MessageRichText({
         if (segment.image) {
           const image = segment.image;
           return (
-            <button
+            <Button
               key={`${image.id}-${index}`}
               type="button"
+              size="icon"
               onClick={() => onOpen(image)}
-              className="block max-w-full overflow-hidden rounded-lg border border-line/60 bg-[#ffffff] shadow-sm transition-opacity hover:opacity-90 dark:bg-[#0b1220]"
+              className={cn(
+                IMAGE_TILE_BUTTON_CLASS,
+                "w-auto max-w-full transition-opacity hover:opacity-90",
+              )}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -197,7 +194,7 @@ export function MessageRichText({
                 loading="lazy"
                 className="max-h-64 w-auto max-w-full object-contain"
               />
-            </button>
+            </Button>
           );
         }
 

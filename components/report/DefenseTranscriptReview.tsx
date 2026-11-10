@@ -1,7 +1,9 @@
 "use client";
 
-import { Fragment, useState } from "react";
-import { ChevronDown, MessagesSquare } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { MessagesSquare } from "lucide-react";
+import { Accordion, AccordionItem, Divider } from "@heroui/react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { CyberCard } from "@/components/CyberCard";
 import {
@@ -15,7 +17,6 @@ import { META_TAG_CLASS } from "@/components/studio/DefenseTranscript";
 import type { StoredTranscriptMessage } from "@/lib/report-session";
 import type { TranslationKey } from "@/lib/i18n";
 import type { JudgeStyle } from "@/types";
-import { cn } from "@/lib/utils";
 
 const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
   sharp: "judges.styles.sharp",
@@ -32,7 +33,30 @@ export function DefenseTranscriptReview({
 }) {
   const { language, t } = useLanguage();
   const [open, setOpen] = useState(true);
+  const openRef = useRef(open);
+  openRef.current = open;
   const [preview, setPreview] = useState<PreviewImage | null>(null);
+
+  useEffect(() => {
+    // Printing must always include the full transcript, even when the reader
+    // collapsed the panel. `flushSync` makes the expansion part of the same
+    // frame the browser snapshots, then the previous state is restored.
+    let previous = true;
+    const beforePrint = () => {
+      previous = openRef.current;
+      if (!previous) flushSync(() => setOpen(true));
+    };
+    const afterPrint = () => {
+      if (!previous) flushSync(() => setOpen(false));
+    };
+
+    window.addEventListener("beforeprint", beforePrint);
+    window.addEventListener("afterprint", afterPrint);
+    return () => {
+      window.removeEventListener("beforeprint", beforePrint);
+      window.removeEventListener("afterprint", afterPrint);
+    };
+  }, []);
 
   const messages = transcript ?? [];
   const exchangeCount = messages.filter(
@@ -53,41 +77,51 @@ export function DefenseTranscriptReview({
   return (
     <>
       <CyberCard className="print-flow animate-fade-up animate-delay-300">
-        <div className="flex flex-wrap items-center gap-2.5 border-b border-line/60 px-5 py-4">
-          <span className="grid h-7 w-7 place-items-center rounded border border-cyan-400/20 bg-cyan-400/[0.06]">
-            <MessagesSquare
-              className="h-3.5 w-3.5 text-cyan-300/80"
-              strokeWidth={1.5}
-            />
-          </span>
-          <h2 className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-300">
-            {t("report.transcript.title")}
-          </h2>
-          <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
-            {exchangeCount} {t("report.transcript.turnUnit")} ·{" "}
-            {t("report.transcript.note")}
-          </span>
-          <span className="hidden h-px flex-1 bg-gradient-to-r from-white/[0.09] to-transparent sm:block" />
-          <button
-            type="button"
-            onClick={() => setOpen((previous) => !previous)}
-            aria-expanded={open}
-            className="ml-auto flex items-center gap-1.5 rounded-md border border-line/60 bg-elevated/45 px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.12em] text-slate-400 transition-colors hover:border-cyan-400/40 hover:text-slate-200 dark:hover:text-slate-200 print:hidden"
+        <Accordion
+          selectionMode="single"
+          selectedKeys={open ? ["transcript"] : []}
+          onSelectionChange={(keys) => {
+            if (keys === "all") {
+              setOpen(true);
+              return;
+            }
+            setOpen(keys.size > 0);
+          }}
+          className="px-0"
+          itemClasses={{
+            base: "px-0",
+            trigger: "px-5 py-4",
+            content: "px-5 pb-4 pt-0",
+          }}
+        >
+          <AccordionItem
+            key="transcript"
+            aria-label={t("report.transcript.title")}
+            className="border-b-0"
+            classNames={{ title: "w-full" }}
+            title={
+              <span className="flex w-full flex-wrap items-center gap-2.5">
+                <span className="grid h-7 w-7 place-items-center rounded border border-cyan-400/20 bg-cyan-400/[0.06]">
+                  <MessagesSquare
+                    className="h-3.5 w-3.5 text-cyan-300/80"
+                    strokeWidth={1.5}
+                  />
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-300">
+                  {t("report.transcript.title")}
+                </span>
+                <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
+                  {exchangeCount} {t("report.transcript.turnUnit")} ·{" "}
+                  {t("report.transcript.note")}
+                </span>
+                <span className="ml-auto flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-slate-400 print:hidden">
+                  {open
+                    ? t("report.transcript.collapse")
+                    : t("report.transcript.expand")}
+                </span>
+              </span>
+            }
           >
-            {open
-              ? t("report.transcript.collapse")
-              : t("report.transcript.expand")}
-            <ChevronDown
-              className={cn(
-                "h-3 w-3 transition-transform duration-200",
-                open && "rotate-180",
-              )}
-              strokeWidth={1.6}
-            />
-          </button>
-        </div>
-
-        <div className={cn("px-5 py-4", !open && "hidden print:block")}>
             {messages.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line/70 px-4 py-6 text-center text-[11px] leading-6 text-slate-600">
                 {t("report.transcript.empty")}
@@ -131,7 +165,8 @@ export function DefenseTranscriptReview({
                 })}
               </div>
             )}
-        </div>
+          </AccordionItem>
+        </Accordion>
       </CyberCard>
 
       <ImageLightbox
@@ -149,11 +184,11 @@ function DeepInquiryDivider() {
 
   return (
     <div className="flex items-center gap-3 py-1">
-      <span className="h-px flex-1 bg-white/[0.06] dark:bg-white/[0.08]" />
+      <Divider className="flex-1 bg-white/[0.06] dark:bg-white/[0.08]" />
       <span className="shrink-0 font-mono text-[8px] uppercase tracking-[0.18em] text-[#2563eb] dark:text-[#93c5fd]">
         {t("studio.room.deepInquiry.started")}
       </span>
-      <span className="h-px flex-1 bg-white/[0.06] dark:bg-white/[0.08]" />
+      <Divider className="flex-1 bg-white/[0.06] dark:bg-white/[0.08]" />
     </div>
   );
 }

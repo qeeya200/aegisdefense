@@ -1,9 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
-import { createPortal } from "react-dom";
 import { AlertTriangle, ShieldAlert } from "lucide-react";
-import { buttonVariants } from "@/components/ui/Button";
+import {
+  Modal,
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from "@heroui/react";
+import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
 type ConfirmTone = "default" | "danger";
@@ -48,33 +53,25 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  useEffect(() => {
-    if (!open) return;
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCancel();
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onCancel]);
-
-  if (!open || typeof document === "undefined") return null;
-
   const { icon: Icon, iconClass, confirmClass } = TONE_STYLES[tone];
 
-  return createPortal(
-    <div
-      className="modal-scrim fixed inset-0 z-[90] grid place-items-center px-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-dialog-title"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onCancel();
+  return (
+    <Modal
+      isOpen={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onCancel();
+      }}
+      hideCloseButton
+      size="md"
+      placement="center"
+      backdrop="blur"
+      classNames={{
+        base: "border border-line/70 bg-panel",
+        backdrop: "modal-scrim",
       }}
     >
-      <div className="w-full max-w-md overflow-hidden rounded-xl border border-line/70 bg-panel p-5">
-        <div className="flex items-start gap-3">
+      <ModalContent>
+        <ModalHeader className="flex items-start gap-3 pr-6">
           <span
             className={cn(
               "grid h-9 w-9 shrink-0 place-items-center rounded-full border",
@@ -83,40 +80,29 @@ export function ConfirmDialog({
           >
             <Icon className="h-4 w-4" strokeWidth={1.6} />
           </span>
-          <div className="min-w-0">
-            <h3
-              id="confirm-dialog-title"
-              className="text-[15px] font-semibold tracking-[-0.01em] text-slate-100"
-            >
-              {title}
-            </h3>
-            <p className="mt-1.5 text-[12.5px] leading-6 text-slate-500">
-              {description}
-            </p>
-          </div>
-        </div>
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
+          <span className="min-w-0 pt-1.5 text-[15px] font-semibold tracking-[-0.01em] text-slate-100">
+            {title}
+          </span>
+        </ModalHeader>
+        <ModalBody>
+          <p className="text-[12.5px] leading-6 text-slate-500">
+            {description}
+          </p>
+        </ModalBody>
+        <ModalFooter className="gap-2">
+          <Button variant="outline" size="sm" onClick={onCancel}>
             {cancelLabel}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            className={confirmClass}
             onClick={onConfirm}
-            className={buttonVariants({
-              variant: "primary",
-              size: "sm",
-              className: confirmClass,
-            })}
           >
             {confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+          </Button>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
   );
 }

@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
+import { addToast } from "@heroui/react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
 interface SpeechRecognitionAlternativeLike {
@@ -76,25 +78,24 @@ export function VoiceInputButton({
 }: VoiceInputButtonProps) {
   const { language, t } = useLanguage();
   const [listening, setListening] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const baseRef = useRef("");
   const finalRef = useRef("");
-  const noticeTimerRef = useRef<number | null>(null);
 
-  const showNotice = (message: string) => {
-    setNotice(message);
-    if (noticeTimerRef.current !== null) {
-      window.clearTimeout(noticeTimerRef.current);
-    }
-    noticeTimerRef.current = window.setTimeout(() => setNotice(null), 4000);
+  const notify = (message: string) => {
+    addToast({
+      title: message,
+      color: "warning",
+      timeout: 4_000,
+      classNames: {
+        base: "border border-line/70 bg-panel",
+        title: "text-[11px] leading-5 text-[#b45309] dark:text-[#fcd34d]",
+      },
+    });
   };
 
   useEffect(() => {
     return () => {
-      if (noticeTimerRef.current !== null) {
-        window.clearTimeout(noticeTimerRef.current);
-      }
       recognitionRef.current?.abort();
       recognitionRef.current = null;
     };
@@ -124,7 +125,7 @@ export function VoiceInputButton({
 
     const Recognition = getRecognitionConstructor();
     if (!Recognition) {
-      showNotice(t("voice.unsupported"));
+      notify(t("voice.unsupported"));
       return;
     }
 
@@ -167,7 +168,7 @@ export function VoiceInputButton({
         network: t("voice.network"),
       };
 
-      showNotice(messages[event.error] ?? t("voice.error"));
+      notify(messages[event.error] ?? t("voice.error"));
       setListening(false);
     };
 
@@ -179,43 +180,34 @@ export function VoiceInputButton({
       recognition.start();
       setListening(true);
     } catch {
-      showNotice(t("voice.error"));
+      notify(t("voice.error"));
       setListening(false);
     }
   };
 
   return (
-    <div className={cn("relative", className)}>
-      <button
-        type="button"
-        onClick={toggle}
-        disabled={disabled}
-        aria-label={listening ? t("voice.stop") : t("voice.start")}
-        aria-pressed={listening}
-        title={listening ? t("voice.stop") : t("voice.start")}
-        className={cn(
-          "relative grid h-7 w-7 place-items-center rounded-md border transition-colors",
-          listening
-            ? "border-[#2563eb]/40 bg-[#2563eb]/10 text-[#2563eb] dark:border-[#3b82f6]/40 dark:bg-[#3b82f6]/15 dark:text-[#93c5fd]"
-            : "border-transparent text-slate-500 hover:bg-elevated hover:text-[#2563eb] dark:hover:text-[#93c5fd]",
-          disabled && "cursor-not-allowed opacity-50",
-        )}
-      >
-        {listening ? (
-          <span className="pointer-events-none absolute inset-0 animate-ping rounded-md bg-[#2563eb]/10" />
-        ) : null}
-        <Mic className="relative h-3.5 w-3.5" strokeWidth={1.7} />
-      </button>
-
-      {notice ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="absolute right-0 top-full z-20 mt-1.5 w-max max-w-[220px] rounded-md border border-line/70 bg-panel px-2.5 py-1.5 text-[10.5px] leading-4 text-[#b45309] shadow-[0_12px_30px_-18px_rgba(15,23,42,0.4)] dark:text-[#fcd34d]"
-        >
-          {notice}
-        </div>
+    <Button
+      type="button"
+      size="icon"
+      variant={listening ? "subtle" : "ghost"}
+      onClick={toggle}
+      disabled={disabled}
+      aria-label={listening ? t("voice.stop") : t("voice.start")}
+      aria-pressed={listening}
+      title={listening ? t("voice.stop") : t("voice.start")}
+      className={cn(
+        "relative h-7 w-7 min-w-7 rounded-md",
+        listening
+          ? "border-[#2563eb]/40 bg-[#2563eb]/10 text-[#2563eb] data-[hover=true]:bg-[#2563eb]/15 dark:border-[#3b82f6]/40 dark:bg-[#3b82f6]/15 dark:text-[#93c5fd] dark:data-[hover=true]:bg-[#3b82f6]/20"
+          : "border-transparent text-slate-500 hover:bg-elevated hover:text-[#2563eb] dark:hover:text-[#93c5fd]",
+        disabled && "cursor-not-allowed opacity-50",
+        className,
+      )}
+    >
+      {listening ? (
+        <span className="pointer-events-none absolute inset-0 animate-ping rounded-md bg-[#2563eb]/10" />
       ) : null}
-    </div>
+      <Mic className="relative h-3.5 w-3.5" strokeWidth={1.7} />
+    </Button>
   );
 }

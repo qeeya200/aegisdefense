@@ -1,4 +1,7 @@
+"use client";
+
 import type { HTMLAttributes } from "react";
+import { Chip } from "@heroui/react";
 import { cn } from "@/lib/utils";
 
 export type BadgeTone =
@@ -12,7 +15,8 @@ export type BadgeTone =
 
 type BadgeSize = "sm" | "xs" | "tag";
 
-export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+export interface BadgeProps
+  extends Omit<HTMLAttributes<HTMLSpanElement>, "color"> {
   tone?: BadgeTone;
   size?: BadgeSize;
   dot?: boolean;
@@ -20,24 +24,17 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   pulse?: boolean;
 }
 
-const toneStyles: Record<BadgeTone, string> = {
-  cyan: "bg-[#2563eb]/[0.08] text-[#2563eb] dark:bg-[#3b82f6]/[0.12] dark:text-[#93c5fd]",
-  violet: "bg-[#2563eb]/[0.08] text-[#2563eb] dark:bg-[#3b82f6]/[0.12] dark:text-[#93c5fd]",
-  magenta:
-    "bg-[#d97706]/[0.10] text-[#b45309] dark:bg-[#f59e0b]/[0.12] dark:text-[#fcd34d]",
-  emerald:
-    "bg-[#16a34a]/[0.08] text-[#15803d] dark:bg-[#22c55e]/[0.12] dark:text-[#86efac]",
-  amber:
-    "bg-[#d97706]/[0.10] text-[#b45309] dark:bg-[#f59e0b]/[0.12] dark:text-[#fcd34d]",
-  neutral:
-    "bg-slate-500/[0.05] text-slate-500 dark:bg-white/[0.04] dark:text-slate-400",
-  plain: "bg-[#ffffff] text-slate-500 dark:bg-white/[0.06] dark:text-slate-300",
-};
-
-const sizeStyles: Record<BadgeSize, string> = {
-  sm: "gap-1.5 px-2.5 py-1 font-sans text-[11px]",
-  xs: "gap-1 px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em]",
-  tag: "gap-1.5 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.1em]",
+const CHIP_COLOR: Record<
+  BadgeTone,
+  "primary" | "default" | "success" | "warning"
+> = {
+  cyan: "primary",
+  violet: "primary",
+  magenta: "warning",
+  emerald: "success",
+  amber: "warning",
+  neutral: "default",
+  plain: "default",
 };
 
 const dotSize: Record<BadgeSize, string> = {
@@ -56,6 +53,10 @@ const dotStyles: Record<BadgeTone, string> = {
   plain: "bg-slate-400",
 };
 
+/**
+ * Shared badge primitive backed by HeroUI `Chip`. Existing tone/size names are
+ * mapped onto HeroUI colours so no call site needs to change.
+ */
 export function Badge({
   tone = "neutral",
   size = "sm",
@@ -69,35 +70,42 @@ export function Badge({
   const resolvedDotTone = dotTone ?? tone;
 
   return (
-    <span
+    <Chip
+      color={CHIP_COLOR[tone]}
+      variant="flat"
+      size="sm"
       className={cn(
-        "inline-flex items-center rounded-full font-medium leading-none",
-        sizeStyles[size],
-        toneStyles[tone],
+        "font-medium",
+        size === "xs" &&
+          "h-auto px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em]",
+        size === "tag" &&
+          "h-auto px-2 py-1 font-mono text-[9px] uppercase tracking-[0.1em]",
         className,
       )}
-      {...props}
-    >
-      {dot ? (
-        <span className={cn("relative flex", dotSize[size])}>
-          {pulse ? (
+      startContent={
+        dot ? (
+          <span className={cn("relative flex", dotSize[size])}>
+            {pulse ? (
+              <span
+                className={cn(
+                  "absolute inline-flex h-full w-full animate-ping rounded-full opacity-70",
+                  dotStyles[resolvedDotTone],
+                )}
+              />
+            ) : null}
             <span
               className={cn(
-                "absolute inline-flex h-full w-full animate-ping rounded-full opacity-70",
+                "relative inline-flex rounded-full",
+                dotSize[size],
                 dotStyles[resolvedDotTone],
               )}
             />
-          ) : null}
-          <span
-            className={cn(
-              "relative inline-flex rounded-full",
-              dotSize[size],
-              dotStyles[resolvedDotTone],
-            )}
-          />
-        </span>
-      ) : null}
+          </span>
+        ) : undefined
+      }
+      {...props}
+    >
       {children}
-    </span>
+    </Chip>
   );
 }

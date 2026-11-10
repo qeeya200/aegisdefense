@@ -15,20 +15,22 @@ import {
   X,
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { Input, Modal, ModalContent, Tab, Tabs } from "@heroui/react";
 import { CyberCard } from "@/components/CyberCard";
 import { META_TAG_CLASS } from "@/components/studio/DefenseTranscript";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { ListSkeleton } from "@/components/ui/PageSkeleton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { readApiError } from "@/lib/auth-client";
 import { activateStoredReport } from "@/lib/history";
 import { persistProject, setActiveCloudFileId } from "@/lib/session";
-import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
 import type { StoredDefenseReport } from "@/lib/report-session";
 import type { DefenseProject, JudgeStyle } from "@/types";
 
-type Tab = "files" | "reports" | "logs";
+type LibraryTab = "files" | "reports" | "logs";
 
 const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
   sharp: "judges.styles.sharp",
@@ -74,7 +76,7 @@ interface LogMessage {
 }
 
 interface RenameState {
-  kind: Tab;
+  kind: LibraryTab;
   id: string;
   value: string;
 }
@@ -85,7 +87,7 @@ const ROW_CLASS =
 export function LibraryWorkspace() {
   const { t, language } = useLanguage();
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("files");
+  const [tab, setTab] = useState<LibraryTab>("files");
   const [files, setFiles] = useState<LibraryFile[]>([]);
   const [reports, setReports] = useState<LibraryReport[]>([]);
   const [logs, setLogs] = useState<LibraryLog[]>([]);
@@ -94,7 +96,7 @@ export function LibraryWorkspace() {
   const [error, setError] = useState<string | null>(null);
   const [rename, setRename] = useState<RenameState | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{
-    kind: Tab;
+    kind: LibraryTab;
     item: { id: string; title: string };
   } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -308,7 +310,7 @@ export function LibraryWorkspace() {
     }
   };
 
-  const removeItem = async (kind: Tab, item: { id: string; title: string }) => {
+  const removeItem = async (kind: LibraryTab, item: { id: string; title: string }) => {
     setPendingDelete(null);
     setBusy(item.id);
     setError(null);
@@ -344,182 +346,218 @@ export function LibraryWorkspace() {
     }
   };
 
-  const tabs: Array<{ key: Tab; label: string; count: number }> = [
-    { key: "files", label: t("library.tabs.files"), count: files.length },
-    { key: "reports", label: t("library.tabs.reports"), count: reports.length },
-    { key: "logs", label: t("library.tabs.logs"), count: logs.length },
-  ];
+  const loadingNode = <ListSkeleton rows={6} />;
+
+  const errorNode = error ? (
+    <p
+      role="alert"
+      className="mb-3 rounded-lg border border-line/60 bg-elevated/60 px-3 py-2 text-[11.5px] text-slate-300"
+    >
+      {error}
+    </p>
+  ) : null;
 
   return (
     <>
       <CyberCard className="p-5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {tabs.map((entry) => (
-            <button
-              key={entry.key}
-              type="button"
-              onClick={() => setTab(entry.key)}
-              className={cn(
-                "flex h-8 items-center gap-1.5 rounded-md px-3 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors",
-                tab === entry.key
-                  ? "bg-[#2563eb]/[0.1] text-[#2563eb] dark:text-[#93c5fd]"
-                  : "text-slate-500 hover:bg-elevated hover:text-slate-200",
-              )}
-            >
-              {entry.label}
-              <span className="rounded-full bg-elevated px-1.5 py-0.5 font-mono text-[7px] tracking-normal text-slate-500">
-                {entry.count}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {error ? (
-          <p
-            role="alert"
-            className="mt-4 rounded-lg border border-line/60 bg-elevated/60 px-3 py-2 text-[11.5px] text-slate-300"
-          >
-            {error}
-          </p>
-        ) : null}
-
-        <div className="mt-3">
-          {loading ? (
-            <div className="grid h-40 place-items-center">
-              <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
-            </div>
-          ) : tab === "files" ? (
-            files.length === 0 ? (
-              <EmptyRow icon={<FolderOpen className="h-5 w-5" />} text={t("library.empty.files")} />
-            ) : (
-              files.map((file) => (
-                <div key={file.id} className={ROW_CLASS}>
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line/60 text-[#2563eb] dark:text-[#93c5fd]">
-                      <FileText className="h-4 w-4" strokeWidth={1.7} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-[12.5px] font-medium text-slate-100">
-                        {file.title}
-                      </p>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-slate-500">
-                        {file.domain ? <span>{file.domain}</span> : null}
-                        <span>{formatDate(file.createdAt)}</span>
-                      </p>
-                    </div>
-                  </div>
-                  <RowActions
-                    busy={busy === file.id}
-                    onOpen={() => void openFile(file)}
-                    onRename={() =>
-                      setRename({ kind: "files", id: file.id, value: file.title })
-                    }
-                    onDelete={() =>
-                      setPendingDelete({ kind: "files", item: file })
-                    }
-                    openLabel={t("library.open")}
-                  />
-                </div>
-              ))
-            )
-          ) : tab === "reports" ? (
-            reports.length === 0 ? (
-              <EmptyRow icon={<FileBarChart2 className="h-5 w-5" />} text={t("library.empty.reports")} />
-            ) : (
-              reports.map((report) => (
-                <div key={report.id} className={ROW_CLASS}>
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line/60 text-[#2563eb] dark:text-[#93c5fd]">
-                      <FileBarChart2 className="h-4 w-4" strokeWidth={1.7} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-[12.5px] font-medium text-slate-100">
-                        {report.title}
-                      </p>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-slate-500">
-                        <Badge
-                          tone={report.score >= 60 ? "emerald" : "neutral"}
-                          size="xs"
-                        >
-                          {t("library.score").replace(
-                            "{score}",
-                            String(report.score),
-                          )}
-                        </Badge>
-                        <span>{formatDate(report.createdAt)}</span>
-                      </p>
-                    </div>
-                  </div>
-                  <RowActions
-                    busy={busy === report.id}
-                    onOpen={() => void openReport(report)}
-                    onRename={() =>
-                      setRename({
-                        kind: "reports",
-                        id: report.id,
-                        value: report.title,
-                      })
-                    }
-                    onDelete={() =>
-                      setPendingDelete({ kind: "reports", item: report })
-                    }
-                    openLabel={t("library.open")}
-                  />
-                </div>
-              ))
-            )
-          ) : logs.length === 0 ? (
-            <EmptyRow icon={<MessagesSquare className="h-5 w-5" />} text={t("library.empty.logs")} />
-          ) : (
-            logs.map((log) => (
-              <div key={log.id} className={ROW_CLASS}>
-                <div className="flex min-w-0 items-start gap-3">
-                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line/60 text-[#2563eb] dark:text-[#93c5fd]">
-                    <MessagesSquare className="h-4 w-4" strokeWidth={1.7} />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-[12.5px] font-medium text-slate-100">
-                      {log.title}
-                    </p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-slate-500">
-                      <span>
-                        {t("library.messages").replace(
-                          "{count}",
-                          String(log.messageCount),
-                        )}
-                      </span>
-                      <span>{formatDate(log.createdAt)}</span>
-                    </p>
-                  </div>
-                </div>
-                <RowActions
-                  busy={busy === log.id}
-                  onOpen={() => void viewLog(log)}
-                  onRename={() =>
-                    setRename({ kind: "logs", id: log.id, value: log.title })
-                  }
-                  onDelete={() =>
-                    setPendingDelete({ kind: "logs", item: log })
-                  }
-                  openLabel={t("library.view")}
-                />
+        <Tabs
+          aria-label={t("library.title")}
+          color="primary"
+          variant="underlined"
+          selectedKey={tab}
+          onSelectionChange={(key) => setTab(key as LibraryTab)}
+        >
+          <Tab
+            key="files"
+            title={
+              <div className="flex items-center gap-2">
+                <FolderOpen className="h-4 w-4" />
+                <span>{t("library.tabs.files")}</span>
+                <span className="rounded-full bg-elevated px-1.5 py-0.5 font-mono text-[7px] tracking-normal text-slate-500">
+                  {files.length}
+                </span>
               </div>
-            ))
-          )}
-        </div>
+            }
+          >
+            {errorNode}
+            {loading
+              ? loadingNode
+              : files.length === 0
+                ? (
+                    <EmptyRow icon={<FolderOpen className="h-5 w-5" />} text={t("library.empty.files")} />
+                  )
+                : (
+                    files.map((file) => (
+                      <div key={file.id} className={ROW_CLASS}>
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line/60 text-[#2563eb] dark:text-[#93c5fd]">
+                            <FileText className="h-4 w-4" strokeWidth={1.7} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[12.5px] font-medium text-slate-100">
+                              {file.title}
+                            </p>
+                            <p className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-slate-500">
+                              {file.domain ? <span>{file.domain}</span> : null}
+                              <span>{formatDate(file.createdAt)}</span>
+                            </p>
+                          </div>
+                        </div>
+                        <RowActions
+                          busy={busy === file.id}
+                          onOpen={() => void openFile(file)}
+                          onRename={() =>
+                            setRename({ kind: "files", id: file.id, value: file.title })
+                          }
+                          onDelete={() =>
+                            setPendingDelete({ kind: "files", item: file })
+                          }
+                          openLabel={t("library.open")}
+                        />
+                      </div>
+                    ))
+                  )}
+          </Tab>
+
+          <Tab
+            key="reports"
+            title={
+              <div className="flex items-center gap-2">
+                <FileBarChart2 className="h-4 w-4" />
+                <span>{t("library.tabs.reports")}</span>
+                <span className="rounded-full bg-elevated px-1.5 py-0.5 font-mono text-[7px] tracking-normal text-slate-500">
+                  {reports.length}
+                </span>
+              </div>
+            }
+          >
+            {errorNode}
+            {loading
+              ? loadingNode
+              : reports.length === 0
+                ? (
+                    <EmptyRow icon={<FileBarChart2 className="h-5 w-5" />} text={t("library.empty.reports")} />
+                  )
+                : (
+                    reports.map((report) => (
+                      <div key={report.id} className={ROW_CLASS}>
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line/60 text-[#2563eb] dark:text-[#93c5fd]">
+                            <FileBarChart2 className="h-4 w-4" strokeWidth={1.7} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[12.5px] font-medium text-slate-100">
+                              {report.title}
+                            </p>
+                            <p className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-slate-500">
+                              <Badge
+                                tone={report.score >= 60 ? "emerald" : "neutral"}
+                                size="xs"
+                              >
+                                {t("library.score").replace(
+                                  "{score}",
+                                  String(report.score),
+                                )}
+                              </Badge>
+                              <span>{formatDate(report.createdAt)}</span>
+                            </p>
+                          </div>
+                        </div>
+                        <RowActions
+                          busy={busy === report.id}
+                          onOpen={() => void openReport(report)}
+                          onRename={() =>
+                            setRename({
+                              kind: "reports",
+                              id: report.id,
+                              value: report.title,
+                            })
+                          }
+                          onDelete={() =>
+                            setPendingDelete({ kind: "reports", item: report })
+                          }
+                          openLabel={t("library.open")}
+                        />
+                      </div>
+                    ))
+                  )}
+          </Tab>
+
+          <Tab
+            key="logs"
+            title={
+              <div className="flex items-center gap-2">
+                <MessagesSquare className="h-4 w-4" />
+                <span>{t("library.tabs.logs")}</span>
+                <span className="rounded-full bg-elevated px-1.5 py-0.5 font-mono text-[7px] tracking-normal text-slate-500">
+                  {logs.length}
+                </span>
+              </div>
+            }
+          >
+            {errorNode}
+            {loading
+              ? loadingNode
+              : logs.length === 0
+                ? (
+                    <EmptyRow icon={<MessagesSquare className="h-5 w-5" />} text={t("library.empty.logs")} />
+                  )
+                : (
+                    logs.map((log) => (
+                      <div key={log.id} className={ROW_CLASS}>
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line/60 text-[#2563eb] dark:text-[#93c5fd]">
+                            <MessagesSquare className="h-4 w-4" strokeWidth={1.7} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[12.5px] font-medium text-slate-100">
+                              {log.title}
+                            </p>
+                            <p className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-slate-500">
+                              <span>
+                                {t("library.messages").replace(
+                                  "{count}",
+                                  String(log.messageCount),
+                                )}
+                              </span>
+                              <span>{formatDate(log.createdAt)}</span>
+                            </p>
+                          </div>
+                        </div>
+                        <RowActions
+                          busy={busy === log.id}
+                          onOpen={() => void viewLog(log)}
+                          onRename={() =>
+                            setRename({ kind: "logs", id: log.id, value: log.title })
+                          }
+                          onDelete={() =>
+                            setPendingDelete({ kind: "logs", item: log })
+                          }
+                          openLabel={t("library.view")}
+                        />
+                      </div>
+                    ))
+                  )}
+          </Tab>
+        </Tabs>
       </CyberCard>
 
       {rename ? (
-        <div className="fixed inset-0 z-50 grid place-items-center px-4">
-          <div
-            className="absolute inset-0 bg-[#0b1220]/60 backdrop-blur-[2px]"
-            onClick={() => setRename(null)}
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="relative w-full max-w-sm rounded-xl border border-line/70 bg-panel p-4 shadow-lg"
-          >
+        <Modal
+          isOpen
+          onOpenChange={(open) => {
+            if (!open) setRename(null);
+          }}
+          hideCloseButton
+          size="sm"
+          placement="center"
+          backdrop="blur"
+          classNames={{
+            base: "border border-line/70 bg-panel",
+            backdrop: "modal-scrim",
+          }}
+        >
+          <ModalContent className="p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-[14px] font-semibold text-slate-100">
@@ -529,16 +567,18 @@ export function LibraryWorkspace() {
                   {t("library.renameHint")}
                 </p>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => setRename(null)}
                 aria-label={t("library.cancel")}
-                className="grid h-6 w-6 place-items-center rounded text-slate-500 hover:bg-elevated hover:text-slate-200"
+                className="h-6 w-6 min-w-6 rounded text-slate-500 hover:bg-elevated hover:text-slate-200"
               >
                 <X className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             </div>
-            <input
+            <Input
               autoFocus
               value={rename.value}
               onChange={(event) =>
@@ -548,43 +588,58 @@ export function LibraryWorkspace() {
                 if (event.key === "Enter") void submitRename();
                 if (event.key === "Escape") setRename(null);
               }}
-              className="mt-4 h-9 w-full rounded-lg border border-line/60 bg-canvas/60 px-3 text-[12.5px] text-slate-200 focus:border-cyan-400/40 focus:outline-none"
+              radius="lg"
+              variant="flat"
+              className="mt-4"
+              classNames={{
+                inputWrapper:
+                  "h-9 min-h-9 rounded-lg border border-line/60 bg-canvas/60 px-3 shadow-none data-[hover=true]:bg-canvas/60 group-data-[focus=true]:border-cyan-400/40 group-data-[focus=true]:bg-canvas/60",
+                input: "text-[12.5px] text-slate-200",
+              }}
             />
             <div className="mt-4 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setRename(null)}
-                className="h-8 rounded-md border border-line/60 px-3 text-[11.5px] text-slate-400 transition-colors hover:text-slate-200"
               >
                 {t("library.cancel")}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                size="sm"
                 onClick={() => void submitRename()}
                 disabled={saving || !rename.value.trim()}
-                className="flex h-8 items-center gap-1.5 rounded-md bg-[#2563eb] px-3 text-[11.5px] text-[#ffffff] transition-opacity hover:opacity-90 disabled:opacity-40"
+                className="gap-1.5"
               >
                 {saving ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
                 ) : null}
                 {saving ? t("library.saving") : t("library.save")}
-              </button>
+              </Button>
             </div>
-          </div>
-        </div>
+          </ModalContent>
+        </Modal>
       ) : null}
 
       {viewer ? (
-        <div className="fixed inset-0 z-50 grid place-items-center px-4 py-6">
-          <div
-            className="absolute inset-0 bg-[#0b1220]/60 backdrop-blur-[2px]"
-            onClick={() => setViewer(null)}
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="relative flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-line/70 bg-panel shadow-lg"
-          >
+        <Modal
+          isOpen
+          onOpenChange={(open) => {
+            if (!open) setViewer(null);
+          }}
+          hideCloseButton
+          size="3xl"
+          placement="center"
+          backdrop="blur"
+          scrollBehavior="inside"
+          classNames={{
+            base: "max-w-2xl border border-line/70 bg-panel",
+            backdrop: "modal-scrim",
+          }}
+        >
+          <ModalContent className="p-0">
             <div className="flex items-center justify-between gap-3 border-b border-line/60 px-4 py-3">
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-semibold text-slate-100">
@@ -594,14 +649,16 @@ export function LibraryWorkspace() {
                   {t("library.transcript")}
                 </p>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => setViewer(null)}
                 aria-label={t("library.closeTranscript")}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded text-slate-500 hover:bg-elevated hover:text-slate-200"
+                className="h-7 w-7 min-w-7 shrink-0 rounded text-slate-500 hover:bg-elevated hover:text-slate-200"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
               {viewer.messages.map((message, index) => {
@@ -679,8 +736,8 @@ export function LibraryWorkspace() {
                 );
               })}
             </div>
-          </div>
-        </div>
+          </ModalContent>
+        </Modal>
       ) : null}
 
       <ConfirmDialog
@@ -736,11 +793,13 @@ function RowActions({
 
   return (
     <div className="flex shrink-0 items-center gap-1.5">
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         onClick={onOpen}
         disabled={busy}
-        className="flex h-8 items-center gap-1.5 rounded-md border border-line/60 px-2.5 text-[11px] text-slate-300 transition-colors hover:border-cyan-400/40 hover:text-cyan-200 disabled:opacity-40"
+        className="h-8 gap-1.5 px-2.5 text-[11px]"
       >
         {busy ? (
           <Loader2 className="h-3 w-3 animate-spin" />
@@ -748,27 +807,31 @@ function RowActions({
           <ArrowRight className="h-3 w-3" />
         )}
         {openLabel}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={onRename}
         disabled={busy}
         aria-label={t("library.rename")}
         title={t("library.rename")}
-        className="grid h-8 w-8 place-items-center rounded-md border border-line/60 text-slate-500 transition-colors hover:text-slate-200 disabled:opacity-40"
+        className="h-8 w-8 min-w-8 rounded-md border border-line/60 text-slate-500"
       >
         <Pencil className="h-3.5 w-3.5" />
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={onDelete}
         disabled={busy}
         aria-label={t("library.delete")}
         title={t("library.delete")}
-        className="grid h-8 w-8 place-items-center rounded-md border border-line/60 text-slate-500 transition-colors hover:text-[#b45309] dark:hover:text-[#fcd34d] disabled:opacity-40"
+        className="h-8 w-8 min-w-8 rounded-md border border-line/60 text-slate-500 hover:text-[#b45309] dark:hover:text-[#fcd34d]"
       >
         <Trash2 className="h-3.5 w-3.5" />
-      </button>
+      </Button>
     </div>
   );
 }
