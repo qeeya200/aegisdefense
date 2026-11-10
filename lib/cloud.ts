@@ -112,6 +112,41 @@ export function listFiles(userId: string): CloudFileSummary[] {
   }));
 }
 
+export interface CloudFileExport {
+  id: string;
+  userId: string;
+  title: string;
+  projectJson: string;
+}
+
+/**
+ * Admin-only export. Intentionally unscoped by `userId`: callers must verify
+ * administrator privileges before handing the payload to a client.
+ */
+export function getFileExport(id: string): CloudFileExport | null {
+  const row = getDb()
+    .prepare(
+      "SELECT id, user_id, title, project_json FROM files WHERE id = ?",
+    )
+    .get(id) as
+    | {
+        id: string;
+        user_id: string;
+        title: string;
+        project_json: string;
+      }
+    | undefined;
+
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    userId: row.user_id,
+    title: row.title,
+    projectJson: row.project_json,
+  };
+}
+
 export function getFileProject(
   userId: string,
   id: string,

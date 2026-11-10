@@ -4,6 +4,8 @@ const studio = {
     report: {
       compileHint: "基于本次答辩记录生成评审报告",
       requiresQuestion: "至少需要智能评委提出一个问题",
+      minDialogueHint:
+        "报告生成需累计对话 {threshold} 字，当前 {chars} 字，请继续答辩。",
       compiling: "生成中",
       finish: "结束答辩",
     },
@@ -48,6 +50,8 @@ const studio = {
     uplinkError: "请求失败",
     retry: "重试",
     imageAlt: "附图",
+    copy: "复制",
+    copied: "已复制",
   },
   composer: {
     placeholder: {

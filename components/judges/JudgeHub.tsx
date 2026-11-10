@@ -250,7 +250,10 @@ export function JudgeHub() {
     setSelectedJudges(next);
     saveSelectedJudges(next);
     notify(
-      active ? t("judges.hub.removed") : t("judges.hub.selected"),
+      (active
+        ? t("judges.hub.removedToast")
+        : t("judges.hub.selectedToast")
+      ).replace("{name}", judgeName(judge, language)),
       active ? "warning" : "success",
     );
   };

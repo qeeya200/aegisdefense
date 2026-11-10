@@ -248,6 +248,21 @@ export function AdminSkeleton() {
             </div>
           </div>
         </div>
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          <div>
+            <SkeletonBlock className="h-3 w-20 rounded" />
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <SkeletonBlock className="h-[72px] rounded-xl" />
+              <SkeletonBlock className="h-[72px] rounded-xl" />
+            </div>
+          </div>
+          <div>
+            <SkeletonBlock className="h-3 w-20 rounded" />
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <SkeletonBlock className="h-[72px] rounded-xl" />
+            </div>
+          </div>
+        </div>
         <SkeletonBlock className="mt-5 h-9 w-32 rounded-lg" />
       </div>
 

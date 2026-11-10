@@ -23,6 +23,8 @@ const judges = {
       selectForDefense: "Select",
       selected: "Selected",
       removed: "Removed from the defense panel",
+      selectedToast: "Selected judge {name}",
+      removedToast: "Removed judge {name} from the defense panel",
       goDefense: "Open defense room",
       clearSelection: "Clear selection",
       importToMine: "Import to my collection",

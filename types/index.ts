@@ -39,10 +39,16 @@ export interface GuestQuota {
   limit: number;
 }
 
+export interface AuthLimits {
+  /** Minimum transcript characters required before a report can be compiled. */
+  minDialogueChars: number;
+}
+
 export interface AuthState {
   authenticated: boolean;
   user: AccountUser | null;
   guest: GuestQuota;
+  limits: AuthLimits;
 }
 
 /** A figure extracted from the ingested PDF, with its page text context. */

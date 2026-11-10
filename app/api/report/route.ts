@@ -135,7 +135,8 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!getGlobalSettings().features.ai) {
+  const settings = getGlobalSettings();
+  if (!settings.features.ai) {
     return jsonError(
       503,
       "AI_MAINTENANCE",
@@ -143,6 +144,23 @@ export async function POST(request: Request) {
         ? CN_ERROR_COPY.AI_MAINTENANCE
         : "AI service is undergoing maintenance. Report generation is temporarily unavailable.",
     );
+  }
+
+  const minDialogueChars = settings.defense.minDialogueChars;
+  if (minDialogueChars > 0) {
+    const transcriptChars = payload.messages.reduce(
+      (total, message) => total + message.content.trim().length,
+      0,
+    );
+    if (transcriptChars < minDialogueChars) {
+      return jsonError(
+        400,
+        "INSUFFICIENT_DIALOGUE",
+        payload.language === "cn"
+          ? `当前对话共 ${transcriptChars} 字，尚未达到报告生成门槛（${minDialogueChars} 字），请继续答辩后再生成。`
+          : `The transcript has ${transcriptChars} characters; at least ${minDialogueChars} are required before a report can be compiled. Continue the defense.`,
+      );
+    }
   }
 
   try {

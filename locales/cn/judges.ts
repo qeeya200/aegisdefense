@@ -21,6 +21,8 @@ const judges = {
       selectForDefense: "选择",
       selected: "已选择",
       removed: "已移出答辩评委组",
+      selectedToast: "已选择 {name}评委",
+      removedToast: "已将 {name} 评委移出答辩评委组",
       goDefense: "进入答辩室",
       clearSelection: "取消选择",
       importToMine: "导入我的评委库",

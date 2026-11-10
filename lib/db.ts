@@ -33,6 +33,15 @@ const DEFAULT_FEATURE_SETTINGS = {
   sms: true,
 };
 
+const DEFAULT_GUEST_SETTINGS = {
+  turnLimit: 5,
+  windowHours: 12,
+};
+
+const DEFAULT_DEFENSE_SETTINGS = {
+  minDialogueChars: 120,
+};
+
 export interface AiSettings {
   apiKey: string;
   model: string;
@@ -54,10 +63,24 @@ export interface FeatureSettings {
   sms: boolean;
 }
 
+export interface GuestSettings {
+  /** Maximum defense turns a visitor may consume; 0 blocks visitors entirely. */
+  turnLimit: number;
+  /** How long the visitor quota lasts before it resets. */
+  windowHours: number;
+}
+
+export interface DefenseSettings {
+  /** Minimum transcript characters before a report may be compiled. */
+  minDialogueChars: number;
+}
+
 export interface GlobalSettings {
   ai: AiSettings;
   sms: SmsSettings;
   features: FeatureSettings;
+  guest: GuestSettings;
+  defense: DefenseSettings;
 }
 
 const globalForDb = globalThis as unknown as {
@@ -229,6 +252,8 @@ function mergeSettings(value: unknown): GlobalSettings {
   const ai = isRecord(source.ai) ? source.ai : {};
   const sms = isRecord(source.sms) ? source.sms : {};
   const features = isRecord(source.features) ? source.features : {};
+  const guest = isRecord(source.guest) ? source.guest : {};
+  const defense = isRecord(source.defense) ? source.defense : {};
 
   return {
     ai: {
@@ -274,6 +299,37 @@ function mergeSettings(value: unknown): GlobalSettings {
           ? features.sms
           : DEFAULT_FEATURE_SETTINGS.sms,
     },
+    guest: {
+      turnLimit: Math.round(
+        clamp(
+          typeof guest.turnLimit === "number"
+            ? guest.turnLimit
+            : DEFAULT_GUEST_SETTINGS.turnLimit,
+          0,
+          100,
+        ),
+      ),
+      windowHours: Math.round(
+        clamp(
+          typeof guest.windowHours === "number"
+            ? guest.windowHours
+            : DEFAULT_GUEST_SETTINGS.windowHours,
+          1,
+          168,
+        ),
+      ),
+    },
+    defense: {
+      minDialogueChars: Math.round(
+        clamp(
+          typeof defense.minDialogueChars === "number"
+            ? defense.minDialogueChars
+            : DEFAULT_DEFENSE_SETTINGS.minDialogueChars,
+          0,
+          20_000,
+        ),
+      ),
+    },
   };
 }
 
@@ -297,6 +353,8 @@ export interface SettingsPatch {
   ai?: Partial<AiSettings>;
   sms?: Partial<SmsSettings>;
   features?: Partial<FeatureSettings>;
+  guest?: Partial<GuestSettings>;
+  defense?: Partial<DefenseSettings>;
 }
 
 export function saveGlobalSettings(patch: SettingsPatch): GlobalSettings {
@@ -305,6 +363,8 @@ export function saveGlobalSettings(patch: SettingsPatch): GlobalSettings {
     ai: { ...current.ai, ...(patch.ai ?? {}) },
     sms: { ...current.sms, ...(patch.sms ?? {}) },
     features: { ...current.features, ...(patch.features ?? {}) },
+    guest: { ...current.guest, ...(patch.guest ?? {}) },
+    defense: { ...current.defense, ...(patch.defense ?? {}) },
   };
   const sanitized = mergeSettings(next);
 
@@ -325,6 +385,8 @@ export function getAdminSettingsView(): {
     configured: boolean;
   };
   features: FeatureSettings;
+  guest: GuestSettings;
+  defense: DefenseSettings;
 } {
   const settings = getGlobalSettings();
   const secretSet = settings.sms.accessKeySecret.length > 0;
@@ -348,5 +410,7 @@ export function getAdminSettingsView(): {
       ),
     },
     features: settings.features,
+    guest: settings.guest,
+    defense: settings.defense,
   };
 }

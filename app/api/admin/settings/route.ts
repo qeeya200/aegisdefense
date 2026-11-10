@@ -135,6 +135,34 @@ export async function PUT(request: Request) {
     patch.features = features;
   }
 
+  if (isRecord(body.guest)) {
+    const guest: SettingsPatch["guest"] = {};
+    if (
+      typeof body.guest.turnLimit === "number" &&
+      Number.isFinite(body.guest.turnLimit)
+    ) {
+      guest.turnLimit = body.guest.turnLimit;
+    }
+    if (
+      typeof body.guest.windowHours === "number" &&
+      Number.isFinite(body.guest.windowHours)
+    ) {
+      guest.windowHours = body.guest.windowHours;
+    }
+    patch.guest = guest;
+  }
+
+  if (isRecord(body.defense)) {
+    const defense: SettingsPatch["defense"] = {};
+    if (
+      typeof body.defense.minDialogueChars === "number" &&
+      Number.isFinite(body.defense.minDialogueChars)
+    ) {
+      defense.minDialogueChars = body.defense.minDialogueChars;
+    }
+    patch.defense = defense;
+  }
+
   saveGlobalSettings(patch);
 
   return Response.json(

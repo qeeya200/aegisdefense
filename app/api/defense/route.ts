@@ -6,7 +6,6 @@ import {
 } from "@/lib/ai-agent";
 import { getEffectiveProviderConfig } from "@/lib/ai-config";
 import {
-  GUEST_TURN_LIMIT,
   getGuestTurnsUsed,
   getSessionUser,
   setGuestTurnsUsed,
@@ -288,8 +287,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const featureFlags = getGlobalSettings().features;
-  if (!featureFlags.ai) {
+  const settings = getGlobalSettings();
+  if (!settings.features.ai) {
     return jsonError(
       503,
       "AI_MAINTENANCE",
@@ -340,15 +339,20 @@ export async function POST(request: Request) {
   // Visitors may try the room, but only for a fixed number of turns. The count
   // lives in an HttpOnly cookie and is enforced here rather than in the client.
   if (!user) {
+    const guestLimit = settings.guest.turnLimit;
     const used = getGuestTurnsUsed();
-    if (used >= GUEST_TURN_LIMIT) {
+    if (guestLimit <= 0 || used >= guestLimit) {
       request.signal.removeEventListener("abort", abortUpstream);
       return jsonError(
         403,
         "GUEST_LIMIT",
         payload.language === "cn"
-          ? "访客模式最多支持 5 轮对话，登录后即可继续答辩。"
-          : "Visitor mode allows 5 turns. Sign in to continue the defense.",
+          ? guestLimit <= 0
+            ? "访客答辩通道暂未开放，登录后即可开始答辩。"
+            : `访客模式最多支持 ${guestLimit} 轮对话，登录后即可继续答辩。`
+          : guestLimit <= 0
+            ? "Visitor defense access is disabled. Sign in to start a defense."
+            : `Visitor mode allows ${guestLimit} turns. Sign in to continue the defense.`,
       );
     }
     setGuestTurnsUsed(used + 1);

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Download,
   FolderOpen,
   Loader2,
   RefreshCw,
@@ -55,6 +56,13 @@ interface AdminSettings {
   features: {
     ai: boolean;
     sms: boolean;
+  };
+  guest: {
+    turnLimit: number;
+    windowHours: number;
+  };
+  defense: {
+    minDialogueChars: number;
   };
 }
 
@@ -219,6 +227,8 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
         savedSnapshotRef.current = JSON.stringify({
           ai: loadedSettings.ai,
           sms: loadedSettings.sms,
+          guest: loadedSettings.guest,
+          defense: loadedSettings.defense,
         });
       }
       if (
@@ -281,6 +291,8 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
     ai?: Partial<AdminSettings["ai"]>;
     sms?: Partial<AdminSettings["sms"]>;
     features?: Partial<AdminSettings["features"]>;
+    guest?: Partial<AdminSettings["guest"]>;
+    defense?: Partial<AdminSettings["defense"]>;
   }) => {
     const current = settingsRef.current;
     if (!current) return;
@@ -289,6 +301,8 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
       ai: { ...current.ai, ...(patch.ai ?? {}) },
       sms: { ...current.sms, ...(patch.sms ?? {}) },
       features: { ...current.features, ...(patch.features ?? {}) },
+      guest: { ...current.guest, ...(patch.guest ?? {}) },
+      defense: { ...current.defense, ...(patch.defense ?? {}) },
     };
 
     settingsRef.current = next;
@@ -320,7 +334,23 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
         ? Math.min(8000, Math.max(128, Math.round(current.ai.maxTokens)))
         : current.ai.maxTokens,
     };
-    const snapshot = JSON.stringify({ ai, sms: current.sms });
+    const guest = {
+      turnLimit: Number.isFinite(current.guest.turnLimit)
+        ? Math.min(100, Math.max(0, Math.round(current.guest.turnLimit)))
+        : current.guest.turnLimit,
+      windowHours: Number.isFinite(current.guest.windowHours)
+        ? Math.min(168, Math.max(1, Math.round(current.guest.windowHours)))
+        : current.guest.windowHours,
+    };
+    const defense = {
+      minDialogueChars: Number.isFinite(current.defense.minDialogueChars)
+        ? Math.min(
+            20_000,
+            Math.max(0, Math.round(current.defense.minDialogueChars)),
+          )
+        : current.defense.minDialogueChars,
+    };
+    const snapshot = JSON.stringify({ ai, sms: current.sms, guest, defense });
     if (snapshot === savedSnapshotRef.current) return;
 
     savingRef.current = true;
@@ -331,7 +361,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ ai, sms: current.sms }),
+        body: JSON.stringify({ ai, sms: current.sms, guest, defense }),
       });
 
       if (!response.ok) {
@@ -345,9 +375,12 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
       savedSnapshotRef.current = snapshot;
       if (
         ai.maxTokens !== current.ai.maxTokens ||
-        ai.temperature !== current.ai.temperature
+        ai.temperature !== current.ai.temperature ||
+        guest.turnLimit !== current.guest.turnLimit ||
+        guest.windowHours !== current.guest.windowHours ||
+        defense.minDialogueChars !== current.defense.minDialogueChars
       ) {
-        const clamped = { ...current, ai };
+        const clamped = { ...current, ai, guest, defense };
         settingsRef.current = clamped;
         setSettings(clamped);
       }
@@ -361,8 +394,12 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
       const latest = settingsRef.current;
       if (
         latest &&
-        JSON.stringify({ ai: latest.ai, sms: latest.sms }) !==
-          savedSnapshotRef.current
+        JSON.stringify({
+          ai: latest.ai,
+          sms: latest.sms,
+          guest: latest.guest,
+          defense: latest.defense,
+        }) !== savedSnapshotRef.current
       ) {
         scheduleAutoSave();
       }
@@ -809,6 +846,107 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
             </section>
           </div>
 
+          <div className="mt-5 grid gap-5 lg:grid-cols-2">
+            <section>
+              <h3 className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">
+                {t("admin.settings.guestTitle")}
+              </h3>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    className={LABEL_CLASS}
+                    htmlFor="admin-guest-turn-limit"
+                  >
+                    {t("admin.settings.guestTurnLimit")}
+                  </label>
+                  <Input
+                    id="admin-guest-turn-limit"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={String(settings.guest.turnLimit)}
+                    onChange={(event) =>
+                      patchSettings({
+                        guest: { turnLimit: Number(event.target.value) },
+                      })
+                    }
+                    radius="lg"
+                    variant="flat"
+                    classNames={INPUT_CLASSES}
+                  />
+                  <p className="mt-1.5 text-[10px] leading-4 text-slate-600">
+                    {t("admin.settings.guestTurnLimitHint")}
+                  </p>
+                </div>
+                <div>
+                  <label
+                    className={LABEL_CLASS}
+                    htmlFor="admin-guest-window-hours"
+                  >
+                    {t("admin.settings.guestWindowHours")}
+                  </label>
+                  <Input
+                    id="admin-guest-window-hours"
+                    type="number"
+                    min={1}
+                    max={168}
+                    step={1}
+                    value={String(settings.guest.windowHours)}
+                    onChange={(event) =>
+                      patchSettings({
+                        guest: { windowHours: Number(event.target.value) },
+                      })
+                    }
+                    radius="lg"
+                    variant="flat"
+                    classNames={INPUT_CLASSES}
+                  />
+                  <p className="mt-1.5 text-[10px] leading-4 text-slate-600">
+                    {t("admin.settings.guestWindowHoursHint")}
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section>
+              <h3 className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">
+                {t("admin.settings.defenseTitle")}
+              </h3>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    className={LABEL_CLASS}
+                    htmlFor="admin-min-dialogue-chars"
+                  >
+                    {t("admin.settings.minDialogueChars")}
+                  </label>
+                  <Input
+                    id="admin-min-dialogue-chars"
+                    type="number"
+                    min={0}
+                    max={20000}
+                    step={10}
+                    value={String(settings.defense.minDialogueChars)}
+                    onChange={(event) =>
+                      patchSettings({
+                        defense: {
+                          minDialogueChars: Number(event.target.value),
+                        },
+                      })
+                    }
+                    radius="lg"
+                    variant="flat"
+                    classNames={INPUT_CLASSES}
+                  />
+                  <p className="mt-1.5 text-[10px] leading-4 text-slate-600">
+                    {t("admin.settings.minDialogueCharsHint")}
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+
           <div className="mt-4 flex min-h-[16px] items-center gap-2 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
             {saving ? (
               <>
@@ -1065,10 +1203,12 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                   <AdminContentSection
                     title={t("admin.users.contentFiles")}
                     empty={t("admin.users.contentEmpty")}
+                    downloadLabel={t("admin.users.download")}
                     rows={contentFiles.map((file) => ({
                       key: file.id,
                       title: file.title,
                       meta: `${file.domain || "—"} · ${formatDate(file.createdAt, locale)}`,
+                      href: `/api/admin/files/${encodeURIComponent(file.id)}/download`,
                     }))}
                   />
                   <AdminContentSection
@@ -1127,10 +1267,17 @@ function AdminContentSection({
   title,
   empty,
   rows,
+  downloadLabel,
 }: {
   title: string;
   empty: string;
-  rows: Array<{ key: string; title: string; meta: string }>;
+  downloadLabel?: string;
+  rows: Array<{
+    key: string;
+    title: string;
+    meta: string;
+    href?: string;
+  }>;
 }) {
   return (
     <section>
@@ -1149,8 +1296,21 @@ function AdminContentSection({
               <span className="min-w-0 truncate text-[12px] text-slate-300">
                 {row.title}
               </span>
-              <span className="shrink-0 font-mono text-[10px] text-slate-500">
-                {row.meta}
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="font-mono text-[10px] text-slate-500">
+                  {row.meta}
+                </span>
+                {row.href ? (
+                  <a
+                    href={row.href}
+                    download
+                    title={downloadLabel}
+                    aria-label={downloadLabel}
+                    className="grid h-6 w-6 place-items-center rounded border border-line/60 text-slate-500 transition-colors hover:text-slate-200"
+                  >
+                    <Download className="h-3 w-3" />
+                  </a>
+                ) : null}
               </span>
             </li>
           ))}

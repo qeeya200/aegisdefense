@@ -2,7 +2,7 @@ import "server-only";
 
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
-import { getDb } from "@/lib/db";
+import { getDb, getGlobalSettings } from "@/lib/db";
 import type { OnlineStatus } from "@/types";
 
 /**
@@ -14,10 +14,8 @@ import type { OnlineStatus } from "@/types";
 
 export const SESSION_COOKIE = "vetrum_session";
 export const GUEST_COOKIE = "vetrum_guest_turns";
-export const GUEST_TURN_LIMIT = 5;
 
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const GUEST_COOKIE_TTL_SECONDS = 12 * 60 * 60;
 
 /** Presence thresholds: a heartbeat within 2 minutes means online. */
 export const PRESENCE_ONLINE_MS = 2 * 60 * 1000;
@@ -43,6 +41,9 @@ export interface AuthContext {
   guest: {
     turnsUsed: number;
     limit: number;
+  };
+  limits: {
+    minDialogueChars: number;
   };
 }
 
@@ -188,24 +189,30 @@ export function getGuestTurnsUsed(): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
+export function getGuestTurnLimit(): number {
+  return getGlobalSettings().guest.turnLimit;
+}
+
 export function setGuestTurnsUsed(turns: number): void {
   cookies().set(GUEST_COOKIE, String(Math.max(0, turns)), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: GUEST_COOKIE_TTL_SECONDS,
+    maxAge: getGlobalSettings().guest.windowHours * 60 * 60,
   });
 }
 
 export function getAuthContext(): AuthContext {
   const user = getSessionUser();
   const turnsUsed = getGuestTurnsUsed();
+  const settings = getGlobalSettings();
 
   return {
     authenticated: Boolean(user),
     user,
-    guest: { turnsUsed, limit: GUEST_TURN_LIMIT },
+    guest: { turnsUsed, limit: settings.guest.turnLimit },
+    limits: { minDialogueChars: settings.defense.minDialogueChars },
   };
 }
 

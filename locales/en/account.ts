@@ -136,6 +136,17 @@ const account = {
       aiToggle: "AI service",
       smsToggle: "SMS sign-in service",
       toggleFailed: "The service switch could not be saved.",
+      guestTitle: "Visitor limits",
+      guestTurnLimit: "Visitor turn limit",
+      guestTurnLimitHint:
+        "Set 0 to close visitor access; visitors must sign in to continue.",
+      guestWindowHours: "Quota window (hours)",
+      guestWindowHoursHint:
+        "Visitor quota resets after this many hours (1–168).",
+      defenseTitle: "Defense & reports",
+      minDialogueChars: "Report dialogue threshold",
+      minDialogueCharsHint:
+        "Total dialogue characters required before a report can be generated; 0 disables the gate.",
     },
     users: {
       title: "Accounts",
@@ -152,6 +163,7 @@ const account = {
       demote: "Remove admin",
       delete: "Delete",
       content: "View content",
+      download: "Download file",
       contentTitle: "Account content",
       contentFiles: "Files",
       contentReports: "Reports",

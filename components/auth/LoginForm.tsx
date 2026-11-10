@@ -86,7 +86,7 @@ function sanitizeNext(value: string | null): string {
   return value;
 }
 
-export function LoginForm() {
+export function LoginForm({ guestLimit = 5 }: { guestLimit?: number }) {
   const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -415,7 +415,7 @@ export function LoginForm() {
             {t("auth.guestTitle")}
           </div>
           <p className="mt-2.5 text-[12px] leading-6 text-slate-400">
-            {t("auth.guestBody").replace("{limit}", "5")}
+            {t("auth.guestBody").replace("{limit}", String(guestLimit))}
           </p>
         </div>
 

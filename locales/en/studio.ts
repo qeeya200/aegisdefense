@@ -4,6 +4,8 @@ const studio = {
     report: {
       compileHint: "Generate a report from this transcript",
       requiresQuestion: "At least one agent judge question is needed",
+      minDialogueHint:
+        "Reports unlock at {threshold} dialogue characters — {chars} so far. Continue the defense.",
       compiling: "Generating",
       finish: "End defense",
     },
@@ -51,6 +53,8 @@ const studio = {
     uplinkError: "Request failed",
     retry: "Retry",
     imageAlt: "Attached image",
+    copy: "Copy",
+    copied: "Copied",
   },
   composer: {
     placeholder: {

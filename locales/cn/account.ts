@@ -128,6 +128,15 @@ const account = {
       aiToggle: "AI 智能体服务",
       smsToggle: "短信登录服务",
       toggleFailed: "服务开关保存失败。",
+      guestTitle: "访客限制",
+      guestTurnLimit: "游客最大轮次",
+      guestTurnLimitHint: "设为 0 将关闭访客答辩通道，访客需登录后才能继续。",
+      guestWindowHours: "额度有效期（小时）",
+      guestWindowHoursHint: "访客额度在该时长后自动重置，范围 1–168。",
+      defenseTitle: "答辩与报告",
+      minDialogueChars: "报告生成字数门槛",
+      minDialogueCharsHint:
+        "对话总字数达到该值后才可结束答辩并生成报告；0 表示不限制。",
     },
     users: {
       title: "账号管理",
@@ -144,6 +153,7 @@ const account = {
       demote: "取消管理员",
       delete: "删除",
       content: "查看内容",
+      download: "下载文件",
       contentTitle: "账号内容",
       contentFiles: "文件",
       contentReports: "报告",

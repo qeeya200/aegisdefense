@@ -72,6 +72,18 @@ function toProjectContext(project: DefenseProject): DefenseProjectContext {
   };
 }
 
+function countDialogueChars(items: DefenseRoomMessage[]): number {
+  let total = 0;
+  for (const message of items) {
+    if (message.failed) continue;
+    const content = message.judge
+      ? stripJudgeSpeakerTag(message.content, message.judge)
+      : message.content;
+    total += content.trim().length;
+  }
+  return total;
+}
+
 function toChatHistory(items: DefenseRoomMessage[]): DefenseChatMessage[] {
   return items
     .filter(
@@ -630,6 +642,14 @@ export function DefenseRoom() {
   const handleGenerateReport = useCallback(async () => {
     if (!project || reportAbortRef.current) return;
 
+    const minDialogueChars = authState?.limits.minDialogueChars ?? 0;
+    if (
+      minDialogueChars > 0 &&
+      countDialogueChars(messagesRef.current) < minDialogueChars
+    ) {
+      return;
+    }
+
     const history = toChatHistory(messagesRef.current);
     if (!history.some((message) => message.role === "assistant")) return;
 
@@ -714,6 +734,7 @@ export function DefenseRoom() {
     project,
     t,
     language,
+    authState,
     selectedJudges,
     deepInquiryStartRounds,
     router,
@@ -854,9 +875,14 @@ export function DefenseRoom() {
     (selectedJudges.length > 0
       ? selectedJudges[completedTurns % selectedJudges.length]
       : null);
+  const minDialogueChars = authState?.limits.minDialogueChars ?? 0;
+  const dialogueChars = countDialogueChars(messages);
+  const meetsDialogueThreshold =
+    minDialogueChars <= 0 || dialogueChars >= minDialogueChars;
   const canGenerateReport =
     !busy &&
     reportStatus !== "loading" &&
+    meetsDialogueThreshold &&
     messages.some(
       (message) =>
         message.role === "assistant" &&
@@ -864,6 +890,14 @@ export function DefenseRoom() {
         !message.failed &&
         message.content.trim().length > 0,
     );
+  const dialogueThresholdHint = t("studio.room.report.minDialogueHint")
+    .replace("{chars}", String(dialogueChars))
+    .replace("{threshold}", String(minDialogueChars));
+  const reportHint = canGenerateReport
+    ? t("studio.room.report.compileHint")
+    : !meetsDialogueThreshold
+      ? dialogueThresholdHint
+      : t("studio.room.report.requiresQuestion");
   const reportLabel =
     reportStatus === "loading"
       ? t("studio.room.report.compiling")
@@ -903,11 +937,7 @@ export function DefenseRoom() {
                 size="sm"
                 onClick={handleOpenReport}
                 disabled={!canGenerateReport}
-                title={
-                  canGenerateReport
-                    ? t("studio.room.report.compileHint")
-                    : t("studio.room.report.requiresQuestion")
-                }
+                title={reportHint}
                 className="h-7 gap-1.5 px-2 font-mono text-[8px]"
               >
                 {reportStatus === "loading" ? (
@@ -919,6 +949,15 @@ export function DefenseRoom() {
               </Button>
             </div>
           </div>
+
+          {!meetsDialogueThreshold && messages.length > 0 ? (
+            <div className="flex items-start gap-2 border-b border-white/[0.055] bg-amber-400/[0.04] px-4 py-2 md:px-5">
+              <FileBarChart2 className="mt-0.5 h-3 w-3 shrink-0 text-amber-300/70" />
+              <p className="text-[11px] leading-5 text-amber-200/75">
+                {dialogueThresholdHint}
+              </p>
+            </div>
+          ) : null}
 
           {authState && !authState.authenticated ? (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.055] bg-amber-400/[0.04] px-4 py-2 md:px-5">

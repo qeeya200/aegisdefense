@@ -4,6 +4,8 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  Check,
+  Copy,
   FileText,
   RotateCcw,
   ShieldCheck,
@@ -233,6 +235,56 @@ export function DefenseTranscript({
   );
 }
 
+function CopyButton({ text }: { text: string }) {
+  const { t } = useLanguage();
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    },
+    [],
+  );
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return;
+    }
+
+    setCopied(true);
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setCopied(false), 1600);
+  };
+
+  const label = copied
+    ? t("studio.transcript.copied")
+    : t("studio.transcript.copy");
+
+  return (
+    <button
+      type="button"
+      onClick={() => void copy()}
+      title={label}
+      aria-label={label}
+      className={cn(
+        "inline-flex items-center rounded px-1 py-0.5 transition-colors",
+        copied
+          ? "text-emerald-300/80"
+          : "text-slate-600 hover:text-slate-300",
+      )}
+    >
+      {copied ? (
+        <Check className="h-3 w-3" />
+      ) : (
+        <Copy className="h-3 w-3" />
+      )}
+    </button>
+  );
+}
+
 function UserBubble({
   message,
   viewer,
@@ -263,7 +315,14 @@ function UserBubble({
         <div className="flex items-start gap-2.5">
           <div className="min-w-0 flex-1 rounded-xl rounded-tr-sm border border-cyan-400/25 bg-cyan-400/[0.065] px-4 py-3 text-[13px] leading-6 text-cyan-50/90 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
             {hasText ? (
-              <p className="whitespace-pre-wrap break-words">{message.content}</p>
+              <>
+                <p className="whitespace-pre-wrap break-words">
+                  {message.content}
+                </p>
+                <div className="mt-1.5 flex justify-end">
+                  <CopyButton text={message.content} />
+                </div>
+              </>
             ) : null}
             {message.attachments?.length ? (
               <AttachedImageGrid
@@ -347,6 +406,11 @@ function JudgeBubble({
               />
             ) : null}
           </p>
+          {!message.streaming && content.trim().length > 0 ? (
+            <div className="mt-1.5 flex justify-start">
+              <CopyButton text={content} />
+            </div>
+          ) : null}
           {message.failed ? (
             <p className="mt-2 font-mono text-[7.5px] uppercase tracking-[0.15em] text-rose-300/70">
               {t("studio.transcript.interrupted")}

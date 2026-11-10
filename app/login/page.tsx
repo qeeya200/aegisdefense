@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { getGuestTurnLimit } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -17,7 +18,7 @@ export default function LoginPage() {
         titleKey="auth.title"
         descriptionKey="auth.pageDescription"
       />
-      <LoginForm />
+      <LoginForm guestLimit={getGuestTurnLimit()} />
     </>
   );
 }
