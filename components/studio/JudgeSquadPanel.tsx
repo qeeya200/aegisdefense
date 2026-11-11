@@ -20,6 +20,9 @@ const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
   sharp: "judges.styles.sharp",
   encouraging: "judges.styles.encouraging",
   technical: "judges.styles.technical",
+  socratic: "judges.styles.socratic",
+  pragmatic: "judges.styles.pragmatic",
+  empathetic: "judges.styles.empathetic",
 };
 
 interface JudgeSquadPanelProps {

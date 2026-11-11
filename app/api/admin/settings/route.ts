@@ -176,6 +176,16 @@ export async function PUT(request: Request) {
     patch.smsGuard = smsGuard;
   }
 
+  if (isRecord(body.judge) && Array.isArray(body.judge.tags)) {
+    patch.judge = {
+      tags: body.judge.tags.filter(isRecord).map((tag) => ({
+        value: typeof tag.value === "string" ? tag.value : "",
+        zh: typeof tag.zh === "string" ? tag.zh : "",
+        en: typeof tag.en === "string" ? tag.en : "",
+      })),
+    };
+  }
+
   await saveGlobalSettings(patch);
 
   return Response.json(

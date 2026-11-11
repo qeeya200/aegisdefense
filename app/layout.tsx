@@ -46,7 +46,7 @@ export const viewport: Viewport = {
   colorScheme: "dark light",
 };
 
-const PREFERENCE_BOOTSTRAP = `(function(){try{var t=localStorage.getItem("vetrum:theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}var r=document.documentElement;r.setAttribute("data-theme",t);r.classList.toggle("dark",t==="dark");var l=localStorage.getItem("vetrum:lang");if(l==="cn"||l==="en"){r.lang=l==="cn"?"zh-CN":"en";r.setAttribute("data-lang",l);}}catch(e){}})();`;
+const PREFERENCE_BOOTSTRAP = `(function(){try{var t=localStorage.getItem("vetrum:theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}var r=document.documentElement;r.setAttribute("data-theme",t);r.classList.toggle("dark",t==="dark");var l=localStorage.getItem("vetrum:lang");if(l!=="cn"&&l!=="en"){var n=(navigator.language||"").toLowerCase();l=n.indexOf("en")===0?"en":"cn";}r.lang=l==="cn"?"zh-CN":"en";r.setAttribute("data-lang",l);}catch(e){}})();`;
 
 /**
  * Netlify injects a HUD script on published sites that appends an <iframe> to
@@ -64,7 +64,8 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="zh-CN"
+      data-lang="cn"
       data-theme="dark"
       suppressHydrationWarning
       className={`${jetbrainsMono.variable} dark`}

@@ -5,6 +5,7 @@ import type {
   JudgeTag,
   MentorPersonaId,
 } from "@/types";
+import type { Language, TranslationKey } from "@/lib/i18n";
 
 /**
  * Official, code-defined judges. They are available to every account, including
@@ -15,6 +16,9 @@ export const JUDGE_STYLES: readonly JudgeStyle[] = [
   "sharp",
   "encouraging",
   "technical",
+  "socratic",
+  "pragmatic",
+  "empathetic",
 ];
 
 export const JUDGE_TAGS: readonly JudgeTag[] = [
@@ -24,12 +28,115 @@ export const JUDGE_TAGS: readonly JudgeTag[] = [
   "code",
   "research",
   "business",
+  "product",
+  "design",
+  "data",
+  "ai",
+  "devops",
+  "mobile",
+  "frontend",
+  "backend",
+  "finance",
+  "legal",
+  "hardware",
 ];
+
+export interface JudgeTagOption {
+  /** Stable identifier stored on judges. */
+  value: string;
+  zh: string;
+  en: string;
+}
+
+/** Default bilingual tag labels; admins can extend or replace them. */
+export const DEFAULT_JUDGE_TAG_OPTIONS: readonly JudgeTagOption[] = [
+  { value: "security", zh: "安全", en: "Security" },
+  { value: "architecture", zh: "架构", en: "Architecture" },
+  { value: "pitch", zh: "路演", en: "Pitch" },
+  { value: "code", zh: "代码", en: "Code" },
+  { value: "research", zh: "研究", en: "Research" },
+  { value: "business", zh: "商业", en: "Business" },
+  { value: "product", zh: "产品", en: "Product" },
+  { value: "design", zh: "设计", en: "Design" },
+  { value: "data", zh: "数据", en: "Data" },
+  { value: "ai", zh: "人工智能", en: "AI" },
+  { value: "devops", zh: "运维部署", en: "DevOps" },
+  { value: "mobile", zh: "移动端", en: "Mobile" },
+  { value: "frontend", zh: "前端", en: "Frontend" },
+  { value: "backend", zh: "后端", en: "Backend" },
+  { value: "finance", zh: "金融", en: "Finance" },
+  { value: "legal", zh: "合规法务", en: "Legal" },
+  { value: "hardware", zh: "硬件", en: "Hardware" },
+];
+
+export const JUDGE_STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
+  sharp: "judges.styles.sharp",
+  encouraging: "judges.styles.encouraging",
+  technical: "judges.styles.technical",
+  socratic: "judges.styles.socratic",
+  pragmatic: "judges.styles.pragmatic",
+  empathetic: "judges.styles.empathetic",
+};
+
+export const JUDGE_TAG_KEYS: Record<string, TranslationKey> = {
+  security: "judges.tags.security",
+  architecture: "judges.tags.architecture",
+  pitch: "judges.tags.pitch",
+  code: "judges.tags.code",
+  research: "judges.tags.research",
+  business: "judges.tags.business",
+  product: "judges.tags.product",
+  design: "judges.tags.design",
+  data: "judges.tags.data",
+  ai: "judges.tags.ai",
+  devops: "judges.tags.devops",
+  mobile: "judges.tags.mobile",
+  frontend: "judges.tags.frontend",
+  backend: "judges.tags.backend",
+  finance: "judges.tags.finance",
+  legal: "judges.tags.legal",
+  hardware: "judges.tags.hardware",
+};
+
+export function judgeTagLabel(
+  tag: JudgeTag,
+  t: (key: TranslationKey) => string,
+): string {
+  const key = JUDGE_TAG_KEYS[tag];
+  return key ? t(key) : tag;
+}
+
+/** Resolve a tag label from admin configuration, falling back to i18n keys. */
+export function judgeTagDisplayLabel(
+  tag: JudgeTag,
+  options: readonly JudgeTagOption[],
+  language: Language,
+  t: (key: TranslationKey) => string,
+): string {
+  const option = options.find((entry) => entry.value === tag);
+  if (option) {
+    const label = language === "en" ? option.en : option.zh;
+    if (label) return label;
+  }
+  return judgeTagLabel(tag, t);
+}
+
+/** All selected styles, falling back to the legacy single `style` value. */
+export function judgeStyles(
+  judge: Pick<JudgeProfile, "style" | "styles">,
+): JudgeStyle[] {
+  const selected = (judge.styles ?? []).filter(isJudgeStyle);
+  if (selected.length > 0) return selected;
+  return isJudgeStyle(judge.style) ? [judge.style] : ["sharp"];
+}
 
 export const JUDGE_ACCENTS: Record<JudgeStyle, AgentAccent> = {
   sharp: "magenta",
   encouraging: "emerald",
   technical: "cyan",
+  socratic: "violet",
+  pragmatic: "amber",
+  empathetic: "emerald",
 };
 
 const BUILT_AT = "2026-01-01T00:00:00.000Z";
@@ -175,10 +282,9 @@ export function getSystemJudge(id: string): JudgeProfile | null {
 }
 
 export function isJudgeTag(value: unknown): value is JudgeTag {
-  return (
-    typeof value === "string" &&
-    (JUDGE_TAGS as readonly string[]).includes(value)
-  );
+  if (typeof value !== "string") return false;
+  const tag = value.trim();
+  return tag.length > 0 && tag.length <= 24;
 }
 
 export function isJudgeStyle(value: unknown): value is JudgeStyle {

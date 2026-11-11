@@ -56,9 +56,9 @@ const studio = {
   },
   composer: {
     placeholder: {
-      locked: "请先开启质询，再输入回答…",
-      busy: "智能评委正在发言，你可以先草拟回答…",
-      ready: "阐述你的观点，引用支撑证据，说明取舍理由…",
+      locked: "请先开启质询，再输入回答。",
+      busy: "智能评委正在发言，你可以先草拟回答。",
+      ready: "阐述你的观点，引用支撑证据，说明取舍理由。",
     },
     aria: "答辩回答输入框",
     round: "轮次",
@@ -117,10 +117,10 @@ const studio = {
     compilingTitle: "正在生成评审报告",
     compilingBody: "AI 评委正在检索证据、协同复盘，并合成结构化裁决。",
     steps: {
-      transcript: "正在检索知识库向量…",
-      attacks: "多维评委正在协同复盘…",
-      dimensions: "正在生成结构化裁决…",
-      verdict: "正在合成雷达图与最终结论…",
+      transcript: "正在检索知识库向量，请稍候",
+      attacks: "多维评委正在协同复盘，请稍候",
+      dimensions: "正在生成结构化裁决，请稍候",
+      verdict: "正在合成雷达图与最终结论，请稍候",
     },
     failed: "生成失败",
     retry: "重新生成",

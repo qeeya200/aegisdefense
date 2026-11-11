@@ -48,9 +48,14 @@ import {
   MAX_JUDGE_FILE_CONTENT_CHARS,
   MAX_JUDGE_FILES,
 } from "@/lib/judge-constants";
-import { JUDGE_STYLES, JUDGE_TAGS } from "@/lib/judges";
+import {
+  JUDGE_STYLE_KEYS,
+  JUDGE_STYLES,
+  judgeStyles,
+  judgeTagDisplayLabel,
+  type JudgeTagOption,
+} from "@/lib/judges";
 import { cn } from "@/lib/utils";
-import type { TranslationKey } from "@/lib/i18n";
 import type {
   AccountUser,
   JudgeFileSummary,
@@ -71,37 +76,25 @@ const LABEL_CLASS =
 const SECONDARY_BUTTON_CLASS =
   "h-7 min-h-7 min-w-0 gap-1.5 rounded-md border border-line/60 bg-transparent px-2.5 font-sans text-[11px] font-normal text-slate-400 hover:border-[#2563eb]/40 hover:bg-transparent hover:text-slate-100";
 
-const TAG_KEYS: Record<JudgeTag, TranslationKey> = {
-  security: "judges.tags.security",
-  architecture: "judges.tags.architecture",
-  pitch: "judges.tags.pitch",
-  code: "judges.tags.code",
-  research: "judges.tags.research",
-  business: "judges.tags.business",
-};
-
-const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
-  sharp: "judges.styles.sharp",
-  encouraging: "judges.styles.encouraging",
-  technical: "judges.styles.technical",
-};
+const MAX_TAGS = 12;
 
 interface JudgeEditorProps {
   mode: "create" | "edit";
   judge?: JudgeProfile | null;
   currentUser: AccountUser | null;
+  availableTags: readonly JudgeTagOption[];
   onClose: () => void;
   onSaved: (judge: JudgeProfile) => void;
 }
 
 export function JudgeEditor({
-  mode,
   judge,
   currentUser,
+  availableTags,
   onClose,
   onSaved,
 }: JudgeEditorProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [name, setName] = useState(judge?.name ?? "");
   const [avatar, setAvatar] = useState<string | null>(judge?.avatar ?? null);
   const [bio, setBio] = useState(judge?.bio ?? "");
@@ -109,7 +102,9 @@ export function JudgeEditor({
   const [aggressiveness, setAggressiveness] = useState(
     judge?.aggressiveness ?? 3,
   );
-  const [style, setStyle] = useState<JudgeStyle>(judge?.style ?? "sharp");
+  const [styles, setStyles] = useState<JudgeStyle[]>(() =>
+    judge ? judgeStyles(judge) : ["sharp"],
+  );
   const [criteria, setCriteria] = useState(judge?.criteria ?? "");
   const [focusMetrics, setFocusMetrics] = useState(judge?.focusMetrics ?? "");
   const [testTriggers, setTestTriggers] = useState(judge?.testTriggers ?? "");
@@ -194,11 +189,16 @@ export function JudgeEditor({
   }, [workingJudge?.id, isCreator]);
 
   const toggleTag = (tag: JudgeTag) => {
-    setTags((current) =>
-      current.includes(tag)
-        ? current.filter((entry) => entry !== tag)
-        : [...current, tag],
-    );
+    setTags((current) => {
+      if (current.includes(tag)) {
+        return current.filter((entry) => entry !== tag);
+      }
+      if (current.length >= MAX_TAGS) {
+        notify(t("judges.editor.tagLimit"), "warning");
+        return current;
+      }
+      return [...current, tag];
+    });
   };
 
   const handleAvatarFile = async (file: File | undefined) => {
@@ -244,7 +244,8 @@ export function JudgeEditor({
       bio: bio.trim(),
       tags,
       aggressiveness,
-      style,
+      style: styles[0] ?? "sharp",
+      styles,
       criteria: criteria.trim(),
       focusMetrics: focusMetrics.trim(),
       testTriggers: testTriggers.trim(),
@@ -279,7 +280,7 @@ export function JudgeEditor({
 
       setWorkingJudge(saved);
       onSaved(saved);
-      if (mode === "create") setTab("knowledge");
+      onClose();
     } catch {
       setError(t("judges.editor.saveFailed"));
     } finally {
@@ -427,12 +428,9 @@ export function JudgeEditor({
         <ModalContent className="p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 px-5 py-3.5">
           <div>
-            <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate-500">
-              {t("judges.hub.tabs.mine")}
-            </p>
             <h2
               id="judge-editor-title"
-              className="mt-0.5 text-[14px] font-semibold text-slate-100"
+              className="text-[14px] font-semibold text-slate-100"
             >
               {workingJudge
                 ? t("judges.editor.titleEdit")
@@ -457,16 +455,17 @@ export function JudgeEditor({
           onSelectionChange={(key) =>
             setTab(key as "profile" | "knowledge")
           }
-          variant="light"
+          variant="solid"
+          color="default"
           radius="md"
           classNames={{
             base: "w-full",
             tabList:
-              "w-full gap-1 rounded-none border-b border-line/60 bg-transparent p-0",
-            tab: "h-7 w-auto px-2.5 py-0 font-mono text-[9px] uppercase tracking-[0.12em] data-[hover-unselected=true]:opacity-100",
+              "inline-flex w-full gap-1 rounded-lg border border-line/50 bg-default-100/50 p-1",
+            cursor: "rounded-md bg-panel shadow-sm",
+            tab: "h-7 gap-1.5 px-2.5 py-0 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-500 data-[hover-unselected=true]:opacity-100",
             tabContent:
-              "gap-1.5 text-slate-500 group-data-[selected=true]:text-[#2563eb] group-data-[hover-unselected=true]:text-slate-200 dark:group-data-[selected=true]:text-[#93c5fd]",
-            cursor: "rounded-md bg-[#2563eb]/[0.1]",
+              "gap-1.5 group-data-[selected=true]:text-slate-100 group-data-[hover-unselected=true]:text-slate-300",
             panel: "hidden",
           }}
         >
@@ -620,15 +619,15 @@ export function JudgeEditor({
               <div>
                 <span className={LABEL_CLASS}>{t("judges.editor.tags")}</span>
                 <div className="flex flex-wrap gap-1.5">
-                  {JUDGE_TAGS.map((tag) => {
-                    const active = tags.includes(tag);
+                  {availableTags.map((tag) => {
+                    const active = tags.includes(tag.value);
                     return (
                       <Button
-                        key={tag}
+                        key={tag.value}
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => toggleTag(tag)}
+                        onClick={() => toggleTag(tag.value)}
                         aria-pressed={active}
                         className={cn(
                           "h-7 min-h-7 min-w-0 rounded-full border px-2.5 font-sans text-[11px] font-normal transition-colors hover:bg-transparent",
@@ -637,10 +636,28 @@ export function JudgeEditor({
                             : "border-line/60 text-slate-500 hover:text-slate-200",
                         )}
                       >
-                        {t(TAG_KEYS[tag])}
+                        {judgeTagDisplayLabel(tag.value, availableTags, language, t)}
                       </Button>
                     );
                   })}
+                  {tags
+                    .filter(
+                      (tag) =>
+                        !availableTags.some((option) => option.value === tag),
+                    )
+                    .map((tag) => (
+                      <Button
+                        key={tag}
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleTag(tag)}
+                        aria-pressed
+                        className="h-7 min-h-7 min-w-0 rounded-full border border-[#2563eb]/45 bg-[#2563eb]/[0.1] px-2.5 font-sans text-[11px] font-normal text-[#2563eb] hover:bg-[#2563eb]/[0.1] dark:text-[#93c5fd]"
+                      >
+                        {judgeTagDisplayLabel(tag, availableTags, language, t)}
+                      </Button>
+                    ))}
                 </div>
               </div>
 
@@ -662,12 +679,6 @@ export function JudgeEditor({
                     }
                     size="sm"
                     className="mt-3"
-                    classNames={{
-                      track: "bg-slate-500/30",
-                      filler: "bg-[#2563eb]",
-                      thumb:
-                        "bg-[#2563eb] shadow-[0_0_0_3px_rgba(37,99,235,0.15)]",
-                    }}
                   />
                   <div className="mt-1 flex items-center justify-between text-[10px] text-slate-600">
                     <span>{t("judges.editor.aggressivenessLow")}</span>
@@ -681,26 +692,30 @@ export function JudgeEditor({
                   </span>
                   <Select
                     aria-label={t("judges.editor.style")}
-                    selectedKeys={[style]}
-                    onSelectionChange={(keys) => {
-                      const next = Array.from(keys)[0];
-                      if (next) setStyle(next as JudgeStyle);
-                    }}
+                    selectionMode="multiple"
                     disallowEmptySelection
+                    selectedKeys={styles}
+                    onSelectionChange={(keys) => {
+                      const next = Array.from(keys) as JudgeStyle[];
+                      if (next.length > 0) setStyles(next);
+                    }}
                     size="sm"
                     radius="lg"
                     variant="flat"
-                    className="mt-1"
+                    placeholder={t("judges.editor.style")}
                     classNames={{
                       trigger:
-                        "h-9 min-h-9 rounded-md bg-elevated/60 px-3 shadow-none data-[hover=true]:bg-elevated",
+                        "h-9 min-h-9 rounded-lg border border-line/60 bg-canvas/60 px-3 shadow-none data-[hover=true]:bg-canvas/60 group-data-[focus=true]:border-cyan-400/40 group-data-[focus=true]:bg-canvas/60",
                       value: "text-[12px] text-slate-200",
-                      popoverContent: "border border-line/70 bg-panel",
+                      popoverContent: "border border-line/60 bg-panel",
                     }}
                   >
                     {JUDGE_STYLES.map((entry) => (
-                      <SelectItem key={entry}>
-                        {t(STYLE_KEYS[entry])}
+                      <SelectItem
+                        key={entry}
+                        textValue={t(JUDGE_STYLE_KEYS[entry])}
+                      >
+                        {t(JUDGE_STYLE_KEYS[entry])}
                       </SelectItem>
                     ))}
                   </Select>

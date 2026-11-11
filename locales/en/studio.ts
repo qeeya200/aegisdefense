@@ -60,9 +60,9 @@ const studio = {
   },
   composer: {
     placeholder: {
-      locked: "Start the examination to respond...",
-      busy: "An agent judge is speaking. You can draft your response...",
-      ready: "Make your best claim, cite the evidence, name the trade-off...",
+      locked: "Start the examination before responding.",
+      busy: "An agent judge is speaking. You can draft your response now.",
+      ready: "Make your best claim, cite the evidence, name the trade-off.",
     },
     aria: "Response",
     round: "Round",
@@ -122,10 +122,10 @@ const studio = {
     compilingBody:
       "Agent judges are retrieving evidence, cross-reviewing, and synthesizing the verdict.",
     steps: {
-      transcript: "Retrieving knowledge-base vectors…",
-      attacks: "Agent judges are cross-reviewing together…",
-      dimensions: "Generating structured verdicts…",
-      verdict: "Synthesizing the radar chart and final verdict…",
+      transcript: "Retrieving knowledge-base vectors, please wait",
+      attacks: "Agent judges are cross-reviewing, please wait",
+      dimensions: "Generating structured verdicts, please wait",
+      verdict: "Synthesizing the radar chart and final verdict, please wait",
     },
     failed: "Report failed",
     retry: "Retry",

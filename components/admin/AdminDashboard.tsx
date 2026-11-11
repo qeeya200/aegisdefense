@@ -37,6 +37,7 @@ import { Toast, type ToastNotice, type ToastTone } from "@/components/ui/Toast";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { CyberCard } from "@/components/CyberCard";
 import { readApiError } from "@/lib/auth-client";
+import type { JudgeTagOption } from "@/lib/judges";
 import { cn } from "@/lib/utils";
 import type { OnlineStatus } from "@/types";
 
@@ -72,6 +73,9 @@ interface AdminSettings {
   smsGuard: {
     whitelistEnabled: boolean;
     whitelist: string[];
+  };
+  judge: {
+    tags: JudgeTagOption[];
   };
 }
 
@@ -267,6 +271,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
           guest: loadedSettings.guest,
           defense: loadedSettings.defense,
           smsGuard: loadedSettings.smsGuard,
+          judge: loadedSettings.judge,
         });
       }
       if (
@@ -332,6 +337,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
     guest?: Partial<AdminSettings["guest"]>;
     defense?: Partial<AdminSettings["defense"]>;
     smsGuard?: Partial<AdminSettings["smsGuard"]>;
+    judge?: Partial<AdminSettings["judge"]>;
   }) => {
     const current = settingsRef.current;
     if (!current) return;
@@ -343,6 +349,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
       guest: { ...current.guest, ...(patch.guest ?? {}) },
       defense: { ...current.defense, ...(patch.defense ?? {}) },
       smsGuard: { ...current.smsGuard, ...(patch.smsGuard ?? {}) },
+      judge: { ...current.judge, ...(patch.judge ?? {}) },
     };
 
     settingsRef.current = next;
@@ -359,6 +366,33 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
       void saveSettingsRef.current();
     }, 700);
   }, []);
+
+  const updateJudgeTag = (value: string, patch: Partial<JudgeTagOption>) => {
+    const current = settingsRef.current?.judge.tags ?? [];
+    patchSettings({
+      judge: {
+        tags: current.map((tag) =>
+          tag.value === value ? { ...tag, ...patch } : tag,
+        ),
+      },
+    });
+  };
+
+  const addJudgeTag = () => {
+    const current = settingsRef.current?.judge.tags ?? [];
+    if (current.length >= 40) return;
+    const value = `custom-${Date.now().toString(36)}`;
+    patchSettings({
+      judge: { tags: [...current, { value, zh: "", en: "" }] },
+    });
+  };
+
+  const removeJudgeTag = (value: string) => {
+    const current = settingsRef.current?.judge.tags ?? [];
+    patchSettings({
+      judge: { tags: current.filter((tag) => tag.value !== value) },
+    });
+  };
 
   const saveSettings = async () => {
     const current = settingsRef.current;
@@ -396,6 +430,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
       guest,
       defense,
       smsGuard: current.smsGuard,
+      judge: current.judge,
     });
     if (snapshot === savedSnapshotRef.current) return;
 
@@ -413,6 +448,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
           guest,
           defense,
           smsGuard: current.smsGuard,
+          judge: current.judge,
         }),
       });
 
@@ -452,6 +488,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
           guest: latest.guest,
           defense: latest.defense,
           smsGuard: latest.smsGuard,
+          judge: latest.judge,
         }) !== savedSnapshotRef.current
       ) {
         scheduleAutoSave();
@@ -1081,6 +1118,133 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                     "font-mono text-[12px] leading-5 text-slate-200 placeholder:text-slate-600",
                 }}
               />
+            </div>
+          </section>
+
+          <section className="mt-5 border-t border-line/50 pt-4">
+            <div className="flex items-center gap-2">
+              <UserRound className="h-3.5 w-3.5 shrink-0 text-[#2563eb] dark:text-[#93c5fd]" />
+              <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-slate-100">
+                {t("admin.settings.judgeTagsTitle")}
+              </h3>
+            </div>
+            <p className="mt-1 text-[11px] leading-5 text-slate-500">
+              {t("admin.settings.judgeTagsHint")}
+            </p>
+            <div className="mt-3 overflow-x-auto">
+              <Table
+                aria-label={t("admin.settings.judgeTagsTitle")}
+                removeWrapper
+                classNames={{
+                  table: "min-w-[520px] border-separate border-spacing-0",
+                  th: "h-auto rounded-none bg-transparent px-0 pb-2 pr-3 text-start align-middle font-mono text-[9px] font-normal uppercase tracking-[0.12em] text-slate-500 last:pr-0",
+                  td: "border-t border-line/50 px-0 py-2 pr-3 align-middle text-[12px] font-normal text-slate-300 last:pr-0",
+                  emptyWrapper:
+                    "h-auto border-t border-line/50 py-6 text-center text-[12px] text-slate-500",
+                }}
+              >
+                <TableHeader>
+                  <TableColumn key="value">
+                    {t("admin.settings.judgeTagsIndex")}
+                  </TableColumn>
+                  <TableColumn key="zh">
+                    {t("admin.settings.judgeTagsZh")}
+                  </TableColumn>
+                  <TableColumn key="en">
+                    {t("admin.settings.judgeTagsEn")}
+                  </TableColumn>
+                  <TableColumn key="actions">
+                    <span className="sr-only">
+                      {t("admin.settings.judgeTagsDelete")}
+                    </span>
+                  </TableColumn>
+                </TableHeader>
+                <TableBody
+                  items={settings?.judge.tags ?? []}
+                  emptyContent={t("admin.settings.judgeTagsEmpty")}
+                >
+                  {(tag) => (
+                    <TableRow key={tag.value}>
+                      <TableCell>
+                        <span className="font-mono text-[11px] text-slate-500">
+                          {(settings?.judge.tags ?? []).findIndex(
+                            (entry) => entry.value === tag.value,
+                          ) + 1}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          value={tag.zh}
+                          maxLength={24}
+                          onChange={(event) =>
+                            updateJudgeTag(tag.value, {
+                              zh: event.target.value,
+                            })
+                          }
+                          aria-label={t("admin.settings.judgeTagsZh")}
+                          size="sm"
+                          radius="lg"
+                          variant="flat"
+                          classNames={{
+                            ...INPUT_CLASSES,
+                            inputWrapper: cn(
+                              INPUT_CLASSES.inputWrapper,
+                              "h-8 min-h-8",
+                            ),
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          value={tag.en}
+                          maxLength={24}
+                          onChange={(event) =>
+                            updateJudgeTag(tag.value, {
+                              en: event.target.value,
+                            })
+                          }
+                          aria-label={t("admin.settings.judgeTagsEn")}
+                          size="sm"
+                          radius="lg"
+                          variant="flat"
+                          classNames={{
+                            ...INPUT_CLASSES,
+                            inputWrapper: cn(
+                              INPUT_CLASSES.inputWrapper,
+                              "h-8 min-h-8",
+                            ),
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removeJudgeTag(tag.value)}
+                          aria-label={t("admin.settings.judgeTagsDelete")}
+                          title={t("admin.settings.judgeTagsDelete")}
+                          className="h-8 w-8 min-w-8 rounded-md border border-line/60 text-slate-500 hover:text-slate-200"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+            <div className="mt-3">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={addJudgeTag}
+                disabled={(settings?.judge.tags.length ?? 0) >= 40}
+                className="h-8 rounded-md border border-dashed border-line/60 px-3 text-[11px] text-slate-400 hover:text-slate-200"
+              >
+                {t("admin.settings.judgeTagsAdd")}
+              </Button>
             </div>
           </section>
 

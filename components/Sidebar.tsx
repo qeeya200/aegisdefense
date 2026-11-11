@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { ChevronRight } from "lucide-react";
 import { Listbox, ListboxItem } from "@heroui/react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
@@ -12,6 +13,26 @@ import { cn } from "@/lib/utils";
 export function Sidebar() {
   const pathname = usePathname();
   const { dictionary, t } = useLanguage();
+
+  // A tab switch can restore focus to the last clicked nav link and paint a
+  // system focus ring on return. Drop that restored focus; clicking still
+  // navigates first, and the active state keeps the current page obvious.
+  useEffect(() => {
+    const clearRestoredFocus = () => {
+      const active = document.activeElement as HTMLElement | null;
+      if (active?.closest(".nav-no-focus-ring")) active.blur();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") clearRestoredFocus();
+    };
+
+    window.addEventListener("focus", clearRestoredFocus);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("focus", clearRestoredFocus);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
 
   return (
     <aside className="print:hidden fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-white/[0.055] bg-canvas/10 backdrop-blur-2xl lg:flex">
@@ -61,7 +82,7 @@ export function Sidebar() {
                   ) : null
                 }
                 className={cn(
-                  "group relative rounded-lg px-3 py-2.5 transition-all duration-200",
+                  "nav-no-focus-ring group relative rounded-lg px-3 py-2.5 transition-all duration-200",
                   active
                     ? "bg-[#2563eb]/[0.08] text-white dark:bg-[#3b82f6]/[0.12]"
                     : "text-slate-500 data-[hover=true]:bg-white/[0.035] data-[hover=true]:text-slate-200",

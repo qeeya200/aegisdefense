@@ -15,6 +15,7 @@ import {
   isJudgeTag,
   isSystemJudge,
   JUDGE_ACCENTS,
+  JUDGE_STYLES,
   SYSTEM_JUDGES,
 } from "@/lib/judges";
 import type {
@@ -106,14 +107,34 @@ function parseTags(raw: string): JudgeTag[] {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isJudgeTag).slice(0, 6);
+    const tags: JudgeTag[] = [];
+    for (const entry of parsed) {
+      if (!isJudgeTag(entry)) continue;
+      const tag = entry.trim();
+      if (!tags.includes(tag)) tags.push(tag);
+      if (tags.length >= 12) break;
+    }
+    return tags;
   } catch {
     return [];
   }
 }
 
-function parseStyle(raw: string): JudgeStyle {
-  return isJudgeStyle(raw) ? raw : "sharp";
+function parseStyles(raw: string): JudgeStyle[] {
+  let candidates: unknown[] = [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    candidates = Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    candidates = [raw];
+  }
+  const styles: JudgeStyle[] = [];
+  for (const entry of candidates) {
+    if (!isJudgeStyle(entry) || styles.includes(entry)) continue;
+    styles.push(entry);
+    if (styles.length >= JUDGE_STYLES.length) break;
+  }
+  return styles.length > 0 ? styles : ["sharp"];
 }
 
 function parseFileStatus(raw: string): JudgeFileStatus {
@@ -150,7 +171,8 @@ async function mapRow(
     creator?: CreatorRow | null;
   },
 ): Promise<JudgeProfile> {
-  const style = parseStyle(row.style);
+  const styles = parseStyles(row.style);
+  const style = styles[0] ?? "sharp";
   const creator = extra?.creator;
 
   return {
@@ -167,6 +189,7 @@ async function mapRow(
     tags: parseTags(row.tags_json),
     aggressiveness: clamp(Math.round(row.aggressiveness), 1, 5),
     style,
+    styles,
     criteria: row.criteria,
     focusMetrics: row.focus_metrics,
     testTriggers: row.test_triggers,
@@ -206,7 +229,13 @@ export function normalizeJudgeInput(value: unknown): JudgeInput {
   const testTriggers = readText(source.testTriggers, 800);
 
   const rawTags = Array.isArray(source.tags) ? source.tags : [];
-  const tags = rawTags.filter(isJudgeTag).slice(0, 6);
+  const tags: JudgeTag[] = [];
+  for (const entry of rawTags) {
+    if (!isJudgeTag(entry)) continue;
+    const tag = entry.trim();
+    if (!tags.includes(tag)) tags.push(tag);
+    if (tags.length >= 12) break;
+  }
 
   const aggressiveness = clamp(
     Math.round(
@@ -218,7 +247,17 @@ export function normalizeJudgeInput(value: unknown): JudgeInput {
     5,
   );
 
-  const style: JudgeStyle = isJudgeStyle(source.style) ? source.style : "sharp";
+  const rawStyles = Array.isArray(source.styles) ? source.styles : [];
+  const styles: JudgeStyle[] = [];
+  for (const entry of rawStyles) {
+    if (!isJudgeStyle(entry) || styles.includes(entry)) continue;
+    styles.push(entry);
+    if (styles.length >= JUDGE_STYLES.length) break;
+  }
+  if (styles.length === 0) {
+    styles.push(isJudgeStyle(source.style) ? source.style : "sharp");
+  }
+  const style = styles[0];
 
   let avatar: string | null = null;
   if (source.avatar !== null && source.avatar !== undefined && source.avatar !== "") {
@@ -239,6 +278,7 @@ export function normalizeJudgeInput(value: unknown): JudgeInput {
     tags,
     aggressiveness,
     style,
+    styles,
     criteria,
     focusMetrics,
     testTriggers,
@@ -341,7 +381,7 @@ export async function createJudge(
       input.bio,
       JSON.stringify(input.tags),
       input.aggressiveness,
-      input.style,
+      JSON.stringify(input.styles),
       input.criteria,
       input.focusMetrics,
       input.testTriggers,
@@ -383,7 +423,7 @@ export async function updateJudge(
       input.bio,
       JSON.stringify(input.tags),
       input.aggressiveness,
-      input.style,
+      JSON.stringify(input.styles),
       input.criteria,
       input.focusMetrics,
       input.testTriggers,

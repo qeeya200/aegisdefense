@@ -37,6 +37,9 @@ const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
   sharp: "judges.styles.sharp",
   encouraging: "judges.styles.encouraging",
   technical: "judges.styles.technical",
+  socratic: "judges.styles.socratic",
+  pragmatic: "judges.styles.pragmatic",
+  empathetic: "judges.styles.empathetic",
 };
 
 interface LibraryFile {
@@ -755,7 +758,7 @@ export function LibraryWorkspace() {
                           </span>
                         </div>
                         <div className="flex items-start gap-2.5">
-                          <div className="min-w-0 flex-1 rounded-xl rounded-tr-sm border border-cyan-400/25 bg-cyan-400/[0.065] px-4 py-3 text-[13px] leading-6 text-cyan-50/90 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+                          <div className="min-w-0 flex-1 rounded-xl border border-cyan-400/25 bg-cyan-400/[0.065] px-4 py-3 text-[13px] leading-6 text-cyan-50/90 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
                             <p className="whitespace-pre-wrap break-words">
                               {message.content}
                             </p>
@@ -795,7 +798,7 @@ export function LibraryWorkspace() {
                           <span className={META_TAG_CLASS}>{styleLabel}</span>
                         ) : null}
                       </div>
-                      <div className="rounded-xl rounded-tl-sm border border-cyan-400/30 bg-white/[0.018] px-4 py-3 text-[13px] leading-6 text-slate-200 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03)]">
+                      <div className="rounded-xl border border-cyan-400/30 bg-white/[0.018] px-4 py-3 text-[13px] leading-6 text-slate-200 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03)]">
                         <p className="whitespace-pre-wrap break-words">
                           {message.content}
                         </p>
@@ -864,7 +867,7 @@ function RowActions({
     <div className="flex shrink-0 items-center gap-1.5">
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="sm"
         onClick={onOpen}
         disabled={busy}
@@ -897,7 +900,7 @@ function RowActions({
         disabled={busy}
         aria-label={t("library.delete")}
         title={t("library.delete")}
-        className="h-8 w-8 min-w-8 rounded-md border border-line/60 text-slate-500 hover:text-[#b45309] dark:hover:text-[#fcd34d]"
+        className="h-8 w-8 min-w-8 rounded-md border border-line/60 text-slate-500"
       >
         <Trash2 className="h-3.5 w-3.5" />
       </Button>

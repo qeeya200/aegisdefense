@@ -2,6 +2,8 @@ import "server-only";
 
 import pg from "pg";
 
+import { DEFAULT_JUDGE_TAG_OPTIONS, type JudgeTagOption } from "@/lib/judges";
+
 /**
  * Server-only PostgreSQL store (Netlify Database).
  *
@@ -46,6 +48,11 @@ const DEFAULT_SMS_GUARD_SETTINGS = {
   whitelist: [] as string[],
 };
 
+/** Default judge domains mirror the code-defined list in `lib/judges.ts`. */
+const DEFAULT_JUDGE_SETTINGS = {
+  tags: DEFAULT_JUDGE_TAG_OPTIONS.map((tag) => ({ ...tag })),
+};
+
 export interface AiSettings {
   apiKey: string;
   model: string;
@@ -86,6 +93,11 @@ export interface SmsGuardSettings {
   whitelist: string[];
 }
 
+export interface JudgeSettings {
+  /** Bilingual domain tags selectable when creating a judge. */
+  tags: JudgeTagOption[];
+}
+
 export interface GlobalSettings {
   ai: AiSettings;
   sms: SmsSettings;
@@ -93,6 +105,7 @@ export interface GlobalSettings {
   guest: GuestSettings;
   defense: DefenseSettings;
   smsGuard: SmsGuardSettings;
+  judge: JudgeSettings;
 }
 
 type Row = pg.QueryResultRow;
@@ -253,6 +266,49 @@ function readPhoneWhitelist(value: unknown): string[] {
   return [...seen];
 }
 
+function readTagOptions(value: unknown): JudgeTagOption[] {
+  if (!Array.isArray(value)) {
+    return DEFAULT_JUDGE_SETTINGS.tags.map((tag) => ({ ...tag }));
+  }
+
+  const seen = new Set<string>();
+  const options: JudgeTagOption[] = [];
+  for (const entry of value) {
+    const normalized = normalizeTagOption(entry);
+    if (!normalized || seen.has(normalized.value)) continue;
+    seen.add(normalized.value);
+    options.push(normalized);
+    if (options.length >= 40) break;
+  }
+  return options;
+}
+
+function normalizeTagOption(entry: unknown): JudgeTagOption | null {
+  // Legacy settings stored plain tag keys instead of bilingual objects.
+  if (typeof entry === "string") {
+    const tag = entry.trim().slice(0, 24);
+    if (!tag) return null;
+    const preset = DEFAULT_JUDGE_TAG_OPTIONS.find(
+      (option) => option.value === tag,
+    );
+    return preset ? { ...preset } : { value: tag, zh: tag, en: tag };
+  }
+
+  if (typeof entry !== "object" || entry === null) return null;
+  const record = entry as Record<string, unknown>;
+  const value =
+    typeof record.value === "string" ? record.value.trim().slice(0, 48) : "";
+  const zh = typeof record.zh === "string" ? record.zh.trim().slice(0, 24) : "";
+  const en = typeof record.en === "string" ? record.en.trim().slice(0, 24) : "";
+  if (!value && !zh && !en) return null;
+
+  return {
+    value: value || zh || en,
+    zh: zh || en || value,
+    en: en || zh || value,
+  };
+}
+
 function mergeSettings(value: unknown): GlobalSettings {
   const source = isRecord(value) ? value : {};
   const ai = isRecord(source.ai) ? source.ai : {};
@@ -261,6 +317,7 @@ function mergeSettings(value: unknown): GlobalSettings {
   const guest = isRecord(source.guest) ? source.guest : {};
   const defense = isRecord(source.defense) ? source.defense : {};
   const smsGuard = isRecord(source.smsGuard) ? source.smsGuard : {};
+  const judge = isRecord(source.judge) ? source.judge : {};
 
   return {
     ai: {
@@ -344,6 +401,9 @@ function mergeSettings(value: unknown): GlobalSettings {
           : DEFAULT_SMS_GUARD_SETTINGS.whitelistEnabled,
       whitelist: readPhoneWhitelist(smsGuard.whitelist),
     },
+    judge: {
+      tags: readTagOptions(judge.tags),
+    },
   };
 }
 
@@ -371,6 +431,7 @@ export interface SettingsPatch {
   guest?: Partial<GuestSettings>;
   defense?: Partial<DefenseSettings>;
   smsGuard?: Partial<SmsGuardSettings>;
+  judge?: Partial<JudgeSettings>;
 }
 
 export async function saveGlobalSettings(
@@ -384,6 +445,7 @@ export async function saveGlobalSettings(
     guest: { ...current.guest, ...(patch.guest ?? {}) },
     defense: { ...current.defense, ...(patch.defense ?? {}) },
     smsGuard: { ...current.smsGuard, ...(patch.smsGuard ?? {}) },
+    judge: { ...current.judge, ...(patch.judge ?? {}) },
   };
   const sanitized = mergeSettings(next);
 
@@ -406,6 +468,7 @@ export async function getAdminSettingsView(): Promise<{
   guest: GuestSettings;
   defense: DefenseSettings;
   smsGuard: SmsGuardSettings;
+  judge: JudgeSettings;
 }> {
   const settings = await getGlobalSettings();
   const secretSet = settings.sms.accessKeySecret.length > 0;
@@ -432,5 +495,6 @@ export async function getAdminSettingsView(): Promise<{
     guest: settings.guest,
     defense: settings.defense,
     smsGuard: settings.smsGuard,
+    judge: settings.judge,
   };
 }

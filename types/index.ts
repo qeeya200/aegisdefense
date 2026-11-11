@@ -165,15 +165,16 @@ export interface DefenseSession {
 
 export type MentorPersonaId = "tech-geek" | "academic" | "product";
 
-export type JudgeStyle = "sharp" | "encouraging" | "technical";
+export type JudgeStyle =
+  | "sharp"
+  | "encouraging"
+  | "technical"
+  | "socratic"
+  | "pragmatic"
+  | "empathetic";
 
-export type JudgeTag =
-  | "security"
-  | "architecture"
-  | "pitch"
-  | "code"
-  | "research"
-  | "business";
+/** A domain tag id. Custom tags are stored as free-form strings. */
+export type JudgeTag = string;
 
 export type JudgeFileStatus = "indexed" | "vectorizing" | "error";
 
@@ -203,6 +204,8 @@ export interface JudgeProfile {
   tags: JudgeTag[];
   aggressiveness: number;
   style: JudgeStyle;
+  /** All selected defense styles; `style` mirrors the primary entry. */
+  styles?: JudgeStyle[];
   criteria: string;
   focusMetrics: string;
   testTriggers: string;
@@ -223,6 +226,7 @@ export interface JudgeInput {
   tags: JudgeTag[];
   aggressiveness: number;
   style: JudgeStyle;
+  styles: JudgeStyle[];
   criteria: string;
   focusMetrics: string;
   testTriggers: string;

@@ -4,7 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -36,15 +36,15 @@ interface LanguageContextValue {
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("en");
+  // The server-rendered default is Chinese, so the first paint already matches
+  // the product default. A stored preference is applied before paint below.
+  const [language, setLanguageState] = useState<Language>("cn");
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
-    const stored = readStoredLanguage() ?? preferredLanguage();
-    if (stored !== "en") {
-      setLanguageState(stored);
-      applyLanguageAttribute(stored);
-    }
+  useLayoutEffect(() => {
+    const resolved = readStoredLanguage() ?? preferredLanguage();
+    setLanguageState(resolved);
+    applyLanguageAttribute(resolved);
     setMounted(true);
   }, []);
 

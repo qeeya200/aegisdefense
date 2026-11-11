@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
@@ -8,12 +9,18 @@ import { Card } from "@heroui/react";
 import { Button } from "@/components/ui/Button";
 
 const ONBOARDING_KEY = "vetrum_first_visit_completed";
-const HIGHLIGHT_CLASS = "onboarding-highlight";
 const TOOLTIP_WIDTH = 300;
 
 interface TooltipPosition {
   top: number;
   left: number;
+}
+
+interface AnchorRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
 }
 
 /**
@@ -26,6 +33,7 @@ export function OnboardingHint() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
   const [position, setPosition] = useState<TooltipPosition | null>(null);
+  const [rect, setRect] = useState<AnchorRect | null>(null);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
   const dismiss = useCallback(() => {
@@ -64,18 +72,19 @@ export function OnboardingHint() {
         Math.max(16, window.innerWidth - TOOLTIP_WIDTH - 16),
       );
 
-      target.classList.add(HIGHLIGHT_CLASS);
       setAnchor(target);
+      setRect({
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
+      });
       setPosition({ top: rect.bottom + 10, left });
       setVisible(true);
     });
 
     return () => window.cancelAnimationFrame(frame);
   }, [pathname]);
-
-  useEffect(() => {
-    return () => anchor?.classList.remove(HIGHLIGHT_CLASS);
-  }, [anchor]);
 
   useEffect(() => {
     if (!visible) return;
@@ -99,52 +108,79 @@ export function OnboardingHint() {
     if (!visible || !anchor) return;
 
     const reposition = () => {
-      const rect = anchor.getBoundingClientRect();
+      const next = anchor.getBoundingClientRect();
+      setRect({
+        top: next.top,
+        left: next.left,
+        width: next.width,
+        height: next.height,
+      });
       setPosition({
-        top: rect.bottom + 10,
+        top: next.bottom + 10,
         left: Math.min(
-          Math.max(16, rect.left),
+          Math.max(16, next.left),
           Math.max(16, window.innerWidth - TOOLTIP_WIDTH - 16),
         ),
       });
     };
 
     window.addEventListener("resize", reposition);
-    return () => window.removeEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
+    return () => {
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, true);
+    };
   }, [anchor, visible]);
 
-  if (!visible || !position) return null;
+  if (!visible || !position || !rect || typeof document === "undefined") {
+    return null;
+  }
 
-  return (
-    <Card
-      role="dialog"
-      aria-label={t("onboarding.title")}
-      shadow="none"
-      radius="lg"
-      style={{ top: position.top, left: position.left }}
-      classNames={{
-        base: "fixed z-[85] w-[300px] border border-line/50 bg-panel p-4",
-      }}
-    >
-      <div className="flex items-start gap-2.5">
-        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[#2563eb]/10 text-[#2563eb] dark:text-[#93c5fd]">
-          <Sparkles className="h-3.5 w-3.5" strokeWidth={1.7} />
-        </span>
-        <div className="min-w-0">
-          <h2 className="text-[13px] font-semibold text-slate-100">
-            {t("onboarding.title")}
-          </h2>
-          <p className="mt-1 text-[11.5px] leading-5 text-slate-500">
-            {t("onboarding.body")}
-          </p>
+  return createPortal(
+    <>
+      {/* Fixed ring rendered at the page root, so scroll containers such as the
+          sidebar can never clip its glow at either side. */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed z-[9998] rounded-[10px] shadow-[0_0_0_2px_rgba(37,99,235,0.35),0_0_0_6px_rgba(37,99,235,0.08)]"
+        style={{
+          top: rect.top,
+          left: rect.left,
+          width: rect.width,
+          height: rect.height,
+        }}
+      />
+      <Card
+        role="dialog"
+        aria-label={t("onboarding.title")}
+        shadow="none"
+        radius="lg"
+        style={{ top: position.top, left: position.left }}
+        classNames={{
+          base: "fixed z-[9999] w-[300px] border border-line/50 bg-panel p-4 shadow-soft",
+        }}
+      >
+        <div className="flex items-start gap-2.5">
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[#2563eb]/10 text-[#2563eb] dark:text-[#93c5fd]">
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={1.7} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-[13px] font-semibold text-slate-100">
+              {t("onboarding.title")}
+            </h2>
+            <p className="mt-1 text-[11.5px] leading-5 text-slate-500">
+              {t("onboarding.body")}
+            </p>
+          </div>
         </div>
-      </div>
 
-      <div className="mt-3 flex justify-end">
-        <Button size="sm" onClick={dismiss}>
-          {t("onboarding.start")}
-        </Button>
-      </div>
-    </Card>
+        <div className="mt-3 flex justify-end">
+          <Button size="sm" onClick={dismiss}>
+            {t("onboarding.start")}
+          </Button>
+        </div>
+      </Card>
+    </>,
+    document.body,
   );
 }

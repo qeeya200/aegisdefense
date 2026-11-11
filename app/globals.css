@@ -196,6 +196,20 @@
     outline: 1px solid rgb(var(--cyan-400) / 0.65);
     outline-offset: 3px;
   }
+
+  /* Returning to the tab can restore focus to the last nav link and paint a
+     focus ring the user never asked for. Navigation keeps its active state. */
+  .nav-no-focus-ring,
+  .nav-no-focus-ring * {
+    outline: none !important;
+  }
+
+  .nav-no-focus-ring:focus,
+  .nav-no-focus-ring:focus-visible,
+  .nav-no-focus-ring[data-focus-visible="true"] {
+    outline: none !important;
+    box-shadow: none !important;
+  }
 }
 
 @layer utilities {
@@ -605,14 +619,6 @@ html.lang-transition main {
 [class*="text-[9px]"] {
   font-size: 10px;
   line-height: 1.35;
-}
-
-/* First-visit onboarding: highlight the import entry and fade the tooltip in. */
-.onboarding-highlight {
-  border-radius: 10px;
-  box-shadow:
-    0 0 0 2px rgb(37 99 235 / 0.35),
-    0 0 0 5px rgb(37 99 235 / 0.08);
 }
 
 /* Circular theme reveal: hide the default crossfade, then animate the new root. */

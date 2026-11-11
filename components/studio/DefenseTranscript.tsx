@@ -35,6 +35,9 @@ const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
   sharp: "judges.styles.sharp",
   encouraging: "judges.styles.encouraging",
   technical: "judges.styles.technical",
+  socratic: "judges.styles.socratic",
+  pragmatic: "judges.styles.pragmatic",
+  empathetic: "judges.styles.empathetic",
 };
 
 export const META_TAG_CLASS =
@@ -313,7 +316,7 @@ function UserBubble({
           </span>
         </div>
         <div className="flex items-start gap-2.5">
-          <div className="min-w-0 flex-1 rounded-xl rounded-tr-sm border border-cyan-400/25 bg-cyan-400/[0.065] px-4 py-3 text-[13px] leading-6 text-cyan-50/90 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+          <div className="min-w-0 flex-1 rounded-xl border border-cyan-400/25 bg-cyan-400/[0.065] px-4 py-3 text-[13px] leading-6 text-cyan-50/90 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
             {hasText ? (
               <>
                 <p className="whitespace-pre-wrap break-words">
@@ -391,7 +394,7 @@ function JudgeBubble({
 
         <div
           className={cn(
-            "rounded-xl rounded-tl-sm border px-4 py-3 text-[13px] leading-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03)]",
+            "rounded-xl border px-4 py-3 text-[13px] leading-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03)]",
             message.failed
               ? "border-rose-400/25 bg-rose-400/[0.045] text-rose-100/80"
               : cn(accent.border, "bg-white/[0.018] text-slate-200"),
@@ -451,7 +454,7 @@ function JudgeThinkingRow({ judge }: { judge: JudgeProfile }) {
 
         <div
           className={cn(
-            "relative overflow-hidden rounded-xl rounded-tl-sm border border-dashed px-4 py-3",
+            "relative overflow-hidden rounded-xl border border-dashed px-4 py-3",
             accent.border,
             "bg-white/[0.014]",
           )}

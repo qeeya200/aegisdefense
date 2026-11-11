@@ -27,7 +27,7 @@ const upload = {
       heading: "粘贴项目简报",
       minChars: "最少字符数",
       placeholder:
-        "标题：……\n\n摘要：\n……\n\n技术栈：\n……\n\n关键创新点：\n- ……",
+        "标题：面向复杂问答的检索增强系统\n\n摘要：说明项目解决的问题、核心方法与验证结果。\n\n技术栈：列出关键技术选型及选择理由。\n\n关键创新点：逐条写明创新点与对应证据。",
       placeholderLabel: "粘贴项目概述",
       tip: "规范分段有助于提升信息提取精度",
       privacy: "仅保存在当前会话",
@@ -92,11 +92,11 @@ const upload = {
       techStackHint: "多个技术用逗号分隔",
       techStackPlaceholder: "Next.js, TypeScript, PyTorch",
       abstract: "摘要",
-      abstractPlaceholder: "简要描述你的项目……",
+      abstractPlaceholder: "简要说明项目解决的问题、核心方法与验证结果",
       innovations: "关键创新点",
       innovationsHint: "一行写一个创新论点",
       innovationsPlaceholder:
-        "新颖的检索策略……\n实时风险评分机制……",
+        "新颖的检索策略，并说明召回率与准确率的提升幅度\n实时风险评分机制，并说明延迟与误报率数据",
       cancel: "取消",
       save: "保存修改",
       defaultDomain: "应用技术",

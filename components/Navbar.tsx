@@ -67,7 +67,7 @@ export function Navbar() {
                 href={item.href}
                 aria-label={dictionary.nav[item.key].label}
                 className={cn(
-                  "flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[10px] font-medium transition-colors",
+                  "nav-no-focus-ring flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[10px] font-medium transition-colors",
                   active
                     ? "bg-cyan-400/10 text-cyan-200"
                     : "text-slate-500 hover:bg-white/[0.04] hover:text-slate-200",

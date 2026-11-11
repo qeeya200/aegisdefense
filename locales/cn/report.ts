@@ -1,5 +1,5 @@
 const report = {
-  loading: "正在生成报告……",
+  loading: "正在生成报告，请稍候",
   dateUnknown: "日期未知",
   printHeader: "衡鉴 Vetrum · 多维智能评估报告",
   empty: {

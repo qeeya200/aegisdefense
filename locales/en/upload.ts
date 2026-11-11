@@ -27,7 +27,7 @@ const upload = {
       heading: "Paste brief",
       minChars: "Min chars",
       placeholder:
-        "Title: ...\n\nAbstract:\n...\n\nTech Stack:\n...\n\nKey Innovations:\n- ...",
+        "Title: Retrieval-augmented QA for complex questions\n\nAbstract: State the problem, the core method, and the validated result.\n\nTech stack: List key choices and why they were chosen.\n\nKey innovations: One claim per line, with supporting evidence.",
       placeholderLabel: "Paste project overview",
       tip: "Labelled sections improve extraction",
       privacy: "Stays in this session",
@@ -92,11 +92,12 @@ const upload = {
       techStackHint: "Comma-separated",
       techStackPlaceholder: "Next.js, TypeScript, PyTorch",
       abstract: "Abstract",
-      abstractPlaceholder: "A concise project abstract...",
+      abstractPlaceholder:
+        "State the problem, the core method, and the validated result.",
       innovations: "Key innovation points",
       innovationsHint: "One claim per line",
       innovationsPlaceholder:
-        "A novel retrieval strategy...\nReal-time threat scoring...",
+        "A novel retrieval strategy with measured recall and accuracy gains\nReal-time threat scoring with latency and false-positive data",
       cancel: "Cancel",
       save: "Save changes",
       defaultDomain: "Applied Technology",

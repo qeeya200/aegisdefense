@@ -16,25 +16,16 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { judgeBio, judgeName } from "@/lib/judges";
+import {
+  JUDGE_STYLE_KEYS,
+  judgeBio,
+  judgeName,
+  judgeStyles,
+  judgeTagDisplayLabel,
+  type JudgeTagOption,
+} from "@/lib/judges";
 import { cn } from "@/lib/utils";
-import type { TranslationKey } from "@/lib/i18n";
-import type { JudgeProfile, JudgeStyle, JudgeTag } from "@/types";
-
-const TAG_KEYS: Record<JudgeTag, TranslationKey> = {
-  security: "judges.tags.security",
-  architecture: "judges.tags.architecture",
-  pitch: "judges.tags.pitch",
-  code: "judges.tags.code",
-  research: "judges.tags.research",
-  business: "judges.tags.business",
-};
-
-const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
-  sharp: "judges.styles.sharp",
-  encouraging: "judges.styles.encouraging",
-  technical: "judges.styles.technical",
-};
+import type { JudgeProfile } from "@/types";
 
 interface JudgeCardProps {
   judge: JudgeProfile;
@@ -43,6 +34,7 @@ interface JudgeCardProps {
   locked: boolean;
   canEdit: boolean;
   importing?: boolean;
+  tagOptions?: readonly JudgeTagOption[];
   onSelect: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -56,6 +48,7 @@ export function JudgeCard({
   locked,
   canEdit,
   importing = false,
+  tagOptions = [],
   onSelect,
   onEdit,
   onDelete,
@@ -107,7 +100,9 @@ export function JudgeCard({
 
           <div className="mt-1 flex items-center gap-2">
             <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate-500">
-              {t(STYLE_KEYS[judge.style])}
+              {judgeStyles(judge)
+                .map((style) => t(JUDGE_STYLE_KEYS[style]))
+                .join(" · ")}
             </span>
             <span
               aria-label={aggressionLabel}
@@ -165,7 +160,7 @@ export function JudgeCard({
         <div className="flex flex-wrap gap-1.5">
           {judge.tags.map((tag) => (
             <Badge key={tag} tone="neutral" size="tag">
-              {t(TAG_KEYS[tag])}
+              {judgeTagDisplayLabel(tag, tagOptions, language, t)}
             </Badge>
           ))}
         </div>

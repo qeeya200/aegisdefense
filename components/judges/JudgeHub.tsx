@@ -28,28 +28,22 @@ import {
   loadSelectedJudges,
   saveSelectedJudges,
 } from "@/lib/judges-client";
-import { JUDGE_TAGS, judgeName } from "@/lib/judges";
+import {
+  DEFAULT_JUDGE_TAG_OPTIONS,
+  judgeName,
+  judgeTagDisplayLabel,
+  type JudgeTagOption,
+} from "@/lib/judges";
 import { MAX_DEFENSE_JUDGES } from "@/lib/judge-constants";
 import { cn } from "@/lib/utils";
-import type { TranslationKey } from "@/lib/i18n";
 import type {
   AuthState,
   JudgeProfile,
-  JudgeTag,
 } from "@/types";
 
 type HubTab = "system" | "mine" | "plaza";
 
 const PAGE_SIZE = 6;
-
-const TAG_KEYS: Record<JudgeTag, TranslationKey> = {
-  security: "judges.tags.security",
-  architecture: "judges.tags.architecture",
-  pitch: "judges.tags.pitch",
-  code: "judges.tags.code",
-  research: "judges.tags.research",
-  business: "judges.tags.business",
-};
 
 export function JudgeHub() {
   const { t, language } = useLanguage();
@@ -60,7 +54,10 @@ export function JudgeHub() {
   const [tab, setTab] = useState<HubTab>("system");
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
-  const [tagFilter, setTagFilter] = useState<JudgeTag | "all">("all");
+  const [tagFilter, setTagFilter] = useState<string>("all");
+  const [availableTags, setAvailableTags] = useState<readonly JudgeTagOption[]>(
+    DEFAULT_JUDGE_TAG_OPTIONS,
+  );
   const [selectedJudges, setSelectedJudges] = useState<JudgeProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [plazaLoading, setPlazaLoading] = useState(false);
@@ -98,6 +95,35 @@ export function JudgeHub() {
     return () => {
       active = false;
       window.removeEventListener(AUTH_CHANGED_EVENT, loadAuth);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/judge-tags", { cache: "no-store" })
+      .then(async (response) => (response.ok ? await response.json() : null))
+      .then((payload: unknown) => {
+        if (!active || typeof payload !== "object" || payload === null) return;
+        const tags = (payload as { tags?: unknown }).tags;
+        if (!Array.isArray(tags)) return;
+        setAvailableTags(
+          tags
+            .filter(
+              (tag): tag is Record<string, unknown> =>
+                typeof tag === "object" && tag !== null,
+            )
+            .map((tag) => ({
+              value: typeof tag.value === "string" ? tag.value : "",
+              zh: typeof tag.zh === "string" ? tag.zh : "",
+              en: typeof tag.en === "string" ? tag.en : "",
+            }))
+            .filter((tag) => tag.value),
+        );
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
     };
   }, []);
 
@@ -205,7 +231,7 @@ export function JudgeHub() {
 
   createActionRef.current = () => {
     if (isGuest) {
-      requireLogin();
+      setGateOpen(true);
       return;
     }
     setEditor({ mode: "create", judge: null });
@@ -333,10 +359,17 @@ export function JudgeHub() {
       return (
         name.includes(q) ||
         judge.bio.toLowerCase().includes(q) ||
-        judge.tags.some((tag) => t(TAG_KEYS[tag]).toLowerCase().includes(q))
+        judge.tags.some((tag) =>
+          judgeTagDisplayLabel(
+            tag,
+            availableTags,
+            language,
+            t,
+          ).toLowerCase().includes(q),
+        )
       );
     });
-  }, [plaza, query, tagFilter, language, t]);
+  }, [plaza, query, tagFilter, language, t, availableTags]);
 
   const visibleJudges =
     tab === "system" ? system : tab === "mine" ? mine : filteredPlaza;
@@ -435,20 +468,20 @@ export function JudgeHub() {
             >
               {t("judges.hub.allTags")}
             </Chip>
-            {JUDGE_TAGS.map((tag) => (
+            {availableTags.map((tag) => (
               <Chip
-                key={tag}
+                key={tag.value}
                 as="button"
                 type="button"
-                onClick={() => setTagFilter(tag)}
-                variant={tagFilter === tag ? "solid" : "bordered"}
-                color={tagFilter === tag ? "primary" : "default"}
+                onClick={() => setTagFilter(tag.value)}
+                variant={tagFilter === tag.value ? "solid" : "bordered"}
+                color={tagFilter === tag.value ? "primary" : "default"}
                 size="sm"
                 radius="full"
-                aria-pressed={tagFilter === tag}
+                aria-pressed={tagFilter === tag.value}
                 className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/50"
               >
-                {t(TAG_KEYS[tag])}
+                {judgeTagDisplayLabel(tag.value, availableTags, language, t)}
               </Chip>
             ))}
           </div>
@@ -505,6 +538,7 @@ export function JudgeHub() {
                     currentUser && judge.creatorId === currentUser.id,
                   )}
                   importing={importingId === judge.id}
+                  tagOptions={availableTags}
                   onSelect={() => handleSelect(judge)}
                   onEdit={() =>
                     setEditor({ mode: "edit", judge })
@@ -552,6 +586,7 @@ export function JudgeHub() {
           mode={editor.mode}
           judge={editor.judge}
           currentUser={currentUser}
+          availableTags={availableTags}
           onClose={() => setEditor(null)}
           onSaved={(saved) => {
             setMine((current) => [

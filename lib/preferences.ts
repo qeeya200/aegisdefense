@@ -33,10 +33,14 @@ export function readStoredLanguage(): Language | null {
   }
 }
 
+/**
+ * Product default is Simplified Chinese. Only an explicit English browser
+ * locale opts into English; any other locale falls back to Chinese.
+ */
 export function preferredLanguage(): Language {
-  if (typeof navigator === "undefined") return "en";
-  const locale = navigator.language.toLowerCase();
-  return locale.startsWith("zh") ? "cn" : "en";
+  if (typeof navigator === "undefined") return "cn";
+  const locale = (navigator.language || "").toLowerCase();
+  return locale.startsWith("en") ? "en" : "cn";
 }
 
 const THEME_MEDIA_QUERY = "(prefers-color-scheme: dark)";

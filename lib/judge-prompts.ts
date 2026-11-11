@@ -1,5 +1,6 @@
 import "server-only";
 
+import { judgeStyles } from "@/lib/judges";
 import type { JudgeProfile } from "@/types";
 
 /**
@@ -22,19 +23,29 @@ const STYLE_COPY: Record<JudgeProfile["style"], string> = {
     "Encouraging but exacting. Recognise one concrete strength briefly, then ask the one question that exposes the next gap.",
   technical:
     "Technical deep-dive. Demand mechanisms, numbers, failure modes, interfaces and evidence. Reject hand-waving such as 'it scales' without a mechanism.",
+  socratic:
+    "Socratic questioning. Never state the conclusion; ask a short chain of questions that leads the candidate to expose their own assumption.",
+  pragmatic:
+    "Pragmatic delivery. Push for the concrete next step, owner, timeline and measurable outcome; reject abstract plans without execution detail.",
+  empathetic:
+    "Empathetic but rigorous. Acknowledge the pressure the candidate is under, then ask the hard question in plain, respectful language.",
 };
 
 const STYLE_LABEL: Record<JudgeProfile["style"], string> = {
   sharp: "sharp, adversarial, blunt",
   encouraging: "encouraging, warm but exacting",
   technical: "technical, mechanism-first and evidence-driven",
+  socratic: "socratic, question-led and assumption-exposing",
+  pragmatic: "pragmatic, execution-first and outcome-driven",
+  empathetic: "empathetic, respectful but rigorous",
 };
 
 /** Restated at the very end of the system prompt so it cannot be diluted. */
 export function buildVoiceLock(judge: JudgeProfile): string {
+  const styles = judgeStyles(judge);
   return [
     "VOICE LOCK — this overrides any generic tone guidance in the panel protocol.",
-    `Tone: ${STYLE_LABEL[judge.style] ?? judge.style}. Aggression: ${judge.aggressiveness}/5.`,
+    `Tone: ${styles.map((style) => STYLE_LABEL[style]).join("; ")}. Aggression: ${judge.aggressiveness}/5.`,
     judge.tags.length ? `Domains: ${judge.tags.join(", ")}.` : "",
     "Every sentence must sound like this examiner: the same directness, sentence rhythm and vocabulary for the whole turn. If a protocol line would make the reply sound generic, the protocol yields to this voice lock — never the reverse.",
   ]
@@ -117,7 +128,11 @@ export function getSystemJudgePrompt(id: string): string | null {
 
 export function buildCustomJudgePrompt(judge: JudgeProfile): string {
   const aggression = AGGRESSION_COPY[judge.aggressiveness] ?? AGGRESSION_COPY[3];
-  const style = STYLE_COPY[judge.style];
+  const styles = judgeStyles(judge);
+  const styleCopy = styles
+    .map((style) => STYLE_COPY[style])
+    .filter(Boolean)
+    .join(" ");
 
   return [
     `You are ${judge.name}, a custom defense examiner configured by the candidate's organization. Stay in this role for the whole turn.`,
@@ -125,7 +140,7 @@ export function buildCustomJudgePrompt(judge: JudgeProfile): string {
     judge.bio ? `JUDGE BRIEF: ${judge.bio}` : "",
     judge.tags.length ? `DOMAIN TAGS: ${judge.tags.join(", ")}` : "",
     `AGGRESSIVENESS (1-5): ${judge.aggressiveness}. ${aggression}`,
-    `DEFENSE STYLE: ${style}`,
+    `DEFENSE STYLE: ${styleCopy}`,
     judge.criteria ? `EVALUATION CRITERIA:\n${judge.criteria}` : "",
     judge.focusMetrics ? `FOCUS METRICS:\n${judge.focusMetrics}` : "",
     judge.testTriggers

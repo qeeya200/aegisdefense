@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { ClipboardEvent } from "react";
 import { ImagePlus, Loader2, Send, Square, X } from "lucide-react";
 import { Kbd, Textarea } from "@heroui/react";
@@ -77,6 +77,34 @@ export function DefenseComposer({
     }
   };
 
+  const composerRef = useRef<HTMLDivElement>(null);
+
+  // Switching tabs and coming back can restore focus to the reply box, which
+  // then paints a focus ring even though the user is not typing. Clear that
+  // restored focus so the composer only shows focus after an explicit click.
+  useEffect(() => {
+    const clearRestoredFocus = () => {
+      const active = document.activeElement as HTMLElement | null;
+      if (
+        active &&
+        active.tagName === "TEXTAREA" &&
+        composerRef.current?.contains(active)
+      ) {
+        active.blur();
+      }
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") clearRestoredFocus();
+    };
+
+    window.addEventListener("focus", clearRestoredFocus);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("focus", clearRestoredFocus);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
+
   const submit = () => {
     if (canSend) onSend();
   };
@@ -93,6 +121,7 @@ export function DefenseComposer({
         </div>
       ) : null}
       <div
+        ref={composerRef}
         className={cn(
           "group relative rounded-xl border bg-black/35 transition-colors duration-300",
           locked
