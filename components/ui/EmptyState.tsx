@@ -24,7 +24,7 @@ export function EmptyState({
   return (
     <section
       className={cn(
-        "relative overflow-hidden rounded-xl border border-line/50 bg-panel",
+        "relative overflow-hidden rounded-xl border border-line/50 bg-panel/80 backdrop-blur-sm",
         className,
       )}
     >

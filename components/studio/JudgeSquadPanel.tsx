@@ -73,7 +73,7 @@ export function JudgeSquadPanel({
       shadow="none"
       radius="lg"
       classNames={{
-        base: "overflow-hidden border border-line/70 bg-panel",
+        base: "overflow-hidden border border-line/70 bg-panel/80 backdrop-blur-sm",
       }}
     >
       <CardHeader className="flex items-center gap-2 border-b border-white/[0.055] bg-white/[0.012] px-4 py-3.5">

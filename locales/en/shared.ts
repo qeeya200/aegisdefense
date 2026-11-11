@@ -14,6 +14,8 @@ const shared = {
     switchToLight: "Switch to light mode",
     switchToDark: "Switch to dark mode",
     dismissNotice: "Dismiss",
+    collapseNav: "Collapse navigation",
+    expandNav: "Expand navigation",
     cancel: "Cancel",
     confirmDelete: "Delete",
   },

@@ -11,6 +11,14 @@
 }
 
 @layer base {
+  :root {
+    --sidebar-width: 248px;
+  }
+
+  html[data-sidebar="collapsed"] {
+    --sidebar-width: 76px;
+  }
+
   :root,
   [data-theme="dark"] {
     color-scheme: dark;

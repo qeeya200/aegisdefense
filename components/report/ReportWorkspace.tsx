@@ -688,7 +688,7 @@ function VulnerabilityCard({
     : null;
 
   return (
-    <article className="group relative overflow-hidden rounded-xl border border-line/60 bg-panel p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#2563eb]/30 hover:bg-elevated/70 hover:shadow-[0_10px_30px_-18px_rgba(37,99,235,0.5)] print:break-inside-avoid">
+    <article className="group relative overflow-hidden rounded-xl border border-line/60 bg-panel/80 p-4 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#2563eb]/30 hover:bg-elevated/70 hover:shadow-[0_10px_30px_-18px_rgba(37,99,235,0.5)] print:break-inside-avoid print:bg-panel">
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge
           tone={SEVERITY_TONE[vulnerability.severity]}

@@ -220,7 +220,7 @@ export function UploadConsole({
               "group relative flex min-h-[330px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed px-6 py-10 text-center transition-colors duration-200 focus-visible:outline-none",
               dragging
                 ? "border-[#2563eb]/60 bg-[#2563eb]/[0.04] dark:border-[#60a5fa]/60"
-                : "border-line/50 bg-panel hover:border-[#2563eb]/40 dark:hover:border-[#60a5fa]/40",
+                : "border-line/50 bg-panel/80 backdrop-blur-sm hover:border-[#2563eb]/40 dark:hover:border-[#60a5fa]/40",
             )}
           >
             <div
@@ -319,7 +319,7 @@ export function UploadConsole({
               minRows={9}
               classNames={{
                 inputWrapper:
-                  "min-h-[210px] rounded-xl border border-white/[0.08] bg-panel px-3.5 py-3.5 shadow-none data-[hover=true]:bg-panel group-data-[focus=true]:border-cyan-400/35 group-data-[focus=true]:bg-panel",
+                  "min-h-[210px] rounded-xl border border-white/[0.08] bg-panel/80 px-3.5 py-3.5 shadow-none backdrop-blur-sm data-[hover=true]:bg-panel/80 group-data-[focus=true]:border-cyan-400/35 group-data-[focus=true]:bg-panel/80",
                 input:
                   "font-mono text-[11px] leading-6 text-slate-300 placeholder:text-slate-700",
               }}
@@ -377,7 +377,7 @@ function ParsingState({
   const progress = Math.min(94, 20 + stage * 28);
 
   return (
-    <div className="relative flex min-h-[330px] flex-col items-center justify-center overflow-hidden rounded-xl border border-cyan-400/20 bg-panel px-6 py-8">
+    <div className="relative flex min-h-[330px] flex-col items-center justify-center overflow-hidden rounded-xl border border-cyan-400/20 bg-panel/80 px-6 py-8 backdrop-blur-sm">
       <div className="pointer-events-none absolute inset-0 bg-grid-pattern mask-fade" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-16 animate-scan bg-gradient-to-b from-transparent via-cyan-300/[0.08] to-transparent" />
 

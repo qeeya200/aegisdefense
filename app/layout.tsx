@@ -46,7 +46,7 @@ export const viewport: Viewport = {
   colorScheme: "dark light",
 };
 
-const PREFERENCE_BOOTSTRAP = `(function(){try{var t=localStorage.getItem("vetrum:theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}var r=document.documentElement;r.setAttribute("data-theme",t);r.classList.toggle("dark",t==="dark");var l=localStorage.getItem("vetrum:lang");if(l!=="cn"&&l!=="en"){var n=(navigator.language||"").toLowerCase();l=n.indexOf("en")===0?"en":"cn";}r.lang=l==="cn"?"zh-CN":"en";r.setAttribute("data-lang",l);}catch(e){}})();`;
+const PREFERENCE_BOOTSTRAP = `(function(){try{var t=localStorage.getItem("vetrum:theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}var r=document.documentElement;r.setAttribute("data-theme",t);r.classList.toggle("dark",t==="dark");if(localStorage.getItem("vetrum:sidebar-collapsed")==="1"){r.setAttribute("data-sidebar","collapsed");}var l=localStorage.getItem("vetrum:lang");if(l!=="cn"&&l!=="en"){var n=(navigator.language||"").toLowerCase();l=n.indexOf("en")===0?"en":"cn";}r.lang=l==="cn"?"zh-CN":"en";r.setAttribute("data-lang",l);}catch(e){}})();`;
 
 /**
  * Netlify injects a HUD script on published sites that appends an <iframe> to
@@ -79,7 +79,7 @@ export default function RootLayout({
         <AppProviders>
           <Sidebar />
           <OnboardingHint />
-          <div className="flex min-h-screen flex-col lg:pl-[248px] print:pl-0">
+          <div className="flex min-h-screen flex-col transition-[padding-left] duration-300 ease-out lg:pl-[var(--sidebar-width)] print:pl-0">
             <Navbar />
             <main className="relative mx-auto w-full max-w-[1560px] flex-1 px-4 pb-8 md:px-6 lg:px-8 lg:pb-11">
               <PageTransition>{children}</PageTransition>

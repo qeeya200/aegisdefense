@@ -410,7 +410,7 @@ export function LoginForm({ guestLimit = 5 }: { guestLimit?: number }) {
       </CyberCard>
 
       <div className="space-y-4">
-        <div className="rounded-xl border border-line/50 bg-panel p-5">
+        <div className="rounded-xl border border-line/50 bg-panel/80 p-5 backdrop-blur-sm">
           <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">
             <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.7} />
             {t("auth.guestTitle")}
@@ -420,7 +420,7 @@ export function LoginForm({ guestLimit = 5 }: { guestLimit?: number }) {
           </p>
         </div>
 
-        <div className="rounded-xl border border-line/50 bg-panel p-5">
+        <div className="rounded-xl border border-line/50 bg-panel/80 p-5 backdrop-blur-sm">
           <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">
             {t("auth.benefitsTitle")}
           </p>

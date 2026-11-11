@@ -6,6 +6,7 @@ import {
   LockKeyhole,
   Search,
   Sparkles,
+  Tag,
   Users,
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
@@ -384,7 +385,7 @@ export function JudgeHub() {
   return (
     <div className="space-y-5">
       <section className="space-y-3">
-        <div className="overflow-hidden rounded-xl border border-line/50 bg-panel">
+        <div className="overflow-hidden rounded-xl border border-line/50 bg-panel/80 backdrop-blur-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.055] px-4 py-3">
           <Tabs
             aria-label={`${t("judges.hub.tabs.system")} / ${t("judges.hub.tabs.mine")} / ${t("judges.hub.tabs.plaza")}`}
@@ -464,9 +465,15 @@ export function JudgeHub() {
               size="sm"
               radius="full"
               aria-pressed={tagFilter === "all"}
-              className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/50"
+              classNames={{
+                base: "h-5 cursor-pointer focus-visible:outline-none",
+                content: "gap-0.5 px-1 text-[10px] [&_svg]:h-2.5 [&_svg]:w-2.5",
+              }}
             >
-              {t("judges.hub.allTags")}
+              <span className="flex items-center gap-1">
+                <Sparkles className="h-3 w-3 shrink-0" />
+                {t("judges.hub.allTags")}
+              </span>
             </Chip>
             {availableTags.map((tag) => (
               <Chip
@@ -479,9 +486,16 @@ export function JudgeHub() {
                 size="sm"
                 radius="full"
                 aria-pressed={tagFilter === tag.value}
-                className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/50"
+                classNames={{
+                  base: "h-5 cursor-pointer focus-visible:outline-none",
+                  content:
+                    "gap-0.5 px-1 text-[10px] [&_svg]:h-2.5 [&_svg]:w-2.5",
+                }}
               >
-                {judgeTagDisplayLabel(tag.value, availableTags, language, t)}
+                <span className="flex items-center gap-1">
+                  <Tag className="h-3 w-3 shrink-0" />
+                  {judgeTagDisplayLabel(tag.value, availableTags, language, t)}
+                </span>
               </Chip>
             ))}
           </div>

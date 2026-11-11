@@ -687,7 +687,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
           {statsCards.map((card) => (
             <div
               key={card.label}
-              className="rounded-xl border border-line/50 bg-panel px-3.5 py-3"
+              className="rounded-xl border border-line/50 bg-panel/80 px-3.5 py-3 backdrop-blur-sm"
             >
               <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate-500">
                 {card.label}
@@ -728,7 +728,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
               return (
                 <div
                   key={key}
-                  className="flex items-center justify-between gap-4 rounded-xl bg-panel px-4 py-3.5"
+                  className="flex items-center justify-between gap-4 rounded-xl bg-panel/80 px-4 py-3.5 backdrop-blur-sm"
                 >
                   <div className="min-w-0">
                     <p className="text-[12.5px] font-medium text-slate-100">

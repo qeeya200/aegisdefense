@@ -218,7 +218,7 @@ export function AdminSkeleton() {
         ))}
       </div>
 
-      <div className="rounded-xl border border-line/50 bg-panel p-5">
+      <div className="rounded-xl border border-line/50 bg-panel/80 backdrop-blur-sm p-5">
         <SkeletonBlock className="h-4 w-28 rounded" />
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <SkeletonBlock className="h-[52px] rounded-xl" />
@@ -273,7 +273,7 @@ export function AdminSkeleton() {
         <SkeletonBlock className="mt-5 h-9 w-32 rounded-lg" />
       </div>
 
-      <div className="rounded-xl border border-line/50 bg-panel p-5">
+      <div className="rounded-xl border border-line/50 bg-panel/80 backdrop-blur-sm p-5">
         <SkeletonBlock className="h-4 w-28 rounded" />
         <div className="mt-5 space-y-3">
           <SkeletonBlock className="h-3 w-full max-w-[520px] rounded" />
@@ -292,7 +292,7 @@ export function JudgesPageSkeleton() {
     <div aria-hidden="true">
       <PageHeaderSkeleton actions={2} />
       <div className="space-y-5">
-        <div className="overflow-hidden rounded-xl border border-line/50 bg-panel">
+        <div className="overflow-hidden rounded-xl border border-line/50 bg-panel/80 backdrop-blur-sm">
           <div className="flex flex-wrap items-center gap-4 border-b border-white/[0.055] px-4 py-3">
             <SkeletonBlock className="h-6 w-16 rounded" />
             <SkeletonBlock className="h-6 w-16 rounded" />
@@ -315,7 +315,7 @@ export function LibraryPageSkeleton() {
   return (
     <div aria-hidden="true">
       <PageHeaderSkeleton />
-      <div className="rounded-xl border border-line/50 bg-panel p-5">
+      <div className="rounded-xl border border-line/50 bg-panel/80 backdrop-blur-sm p-5">
         <div className="flex items-center gap-5 border-b border-white/[0.055]">
           <SkeletonBlock className="mb-2 h-6 w-24 rounded" />
           <SkeletonBlock className="mb-2 h-6 w-20 rounded" />

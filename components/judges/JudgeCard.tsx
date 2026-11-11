@@ -68,7 +68,7 @@ export function JudgeCard({
       radius="lg"
       classNames={{
         base: cn(
-          "group relative flex h-full flex-col overflow-hidden border bg-panel transition-[border-color,box-shadow,background-color] duration-200",
+          "group relative flex h-full flex-col overflow-hidden border bg-panel/80 backdrop-blur-sm transition-[border-color,box-shadow,background-color] duration-200",
           selected
             ? "border-line shadow-soft"
             : "border-line/50 hover:border-[#2563eb]/35 hover:shadow-soft",
@@ -133,7 +133,7 @@ export function JudgeCard({
               onClick={onEdit}
               aria-label={t("judges.hub.edit")}
               title={t("judges.hub.edit")}
-              className="h-7 w-7 min-w-7 rounded-md border border-transparent text-slate-500 hover:border-line/60 hover:text-[#2563eb] dark:hover:text-[#93c5fd]"
+              className="h-7 w-7 min-w-7 rounded-md border border-transparent text-slate-500 hover:border-line/60 hover:text-slate-200"
             >
               <Pencil className="h-3.5 w-3.5" />
             </Button>
@@ -144,7 +144,7 @@ export function JudgeCard({
               onClick={onDelete}
               aria-label={t("judges.hub.delete")}
               title={t("judges.hub.delete")}
-              className="h-7 w-7 min-w-7 rounded-md border border-transparent text-slate-500 hover:border-line/60 hover:text-[#b45309] dark:hover:text-[#fcd34d]"
+              className="h-7 w-7 min-w-7 rounded-md border border-transparent text-slate-500 hover:border-line/60 hover:text-slate-200"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
