@@ -12,6 +12,7 @@ const report = {
     innovation: "互联网+大创",
     pitch: "融资路演",
     journal: "期刊审稿",
+    custom: "自定义场景",
   },
   printHeader: "衡鉴 Vetrum · 多维智能评估报告",
   empty: {

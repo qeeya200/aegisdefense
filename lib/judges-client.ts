@@ -1,9 +1,10 @@
 "use client";
 
-import type { JudgeProfile } from "@/types";
+import type { DefenseScenario, JudgeProfile } from "@/types";
 
 const SELECTED_JUDGE_KEY = "vetrum:selected-judge";
 const SELECTED_JUDGES_KEY = "vetrum:selected-judges";
+const SCENARIO_PANEL_PREFIX = "vetrum:scenario-panel:";
 
 /** Header action bridge: the page header opens the editor owned by JudgeHub. */
 export const JUDGE_CREATE_EVENT = "vetrum:open-judge-editor";
@@ -61,6 +62,34 @@ export function saveSelectedJudges(judges: JudgeProfile[]): void {
     window.localStorage.removeItem(SELECTED_JUDGE_KEY);
   } catch {
     // Storage pressure: the selection still applies to the current page.
+  }
+}
+
+/** Roster of a built-in scenario, stored separately from the judge hub picks. */
+export function loadScenarioPanel(scenario: DefenseScenario): JudgeProfile[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(SCENARIO_PANEL_PREFIX + scenario);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isJudgeProfile) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveScenarioPanel(
+  scenario: DefenseScenario,
+  judges: JudgeProfile[],
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      SCENARIO_PANEL_PREFIX + scenario,
+      JSON.stringify(judges),
+    );
+  } catch {
+    // Storage can be unavailable; the roster still applies to this session.
   }
 }
 

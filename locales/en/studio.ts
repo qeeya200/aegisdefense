@@ -27,11 +27,14 @@ const studio = {
       scenarioLabel: "Target scenario",
       severityLabel: "Severity",
       start: "Start defense",
+      collapse: "Collapse calibration",
+      expand: "Expand calibration",
       scenarioCoursework: "Course project",
       scenarioThesis: "Graduation thesis",
       scenarioInnovation: "Innovation contest",
       scenarioPitch: "Investor pitch",
       scenarioJournal: "Journal review",
+      scenarioCustom: "Custom scenario",
       hintCoursework:
         "Focus on clarity of fundamentals and completeness; keep the tone encouraging.",
       hintThesis:
@@ -42,6 +45,9 @@ const studio = {
         "Press market size, moat, and growth path the way an investor grills valuation.",
       hintJournal:
         "Apply peer-review rigor to methodology, experiment design, and claim boundaries.",
+      hintCustom:
+        "Assemble your own panel from system judges or your custom judges in the judge hub.",
+      pickJudges: "Pick judges",
       severityCalm: "Warm-up",
       severityStandard: "Standard panel",
       severityRelentless: "Stress test",

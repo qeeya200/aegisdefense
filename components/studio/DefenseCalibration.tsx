@@ -1,6 +1,8 @@
 "use client";
 
-import { ArrowRight, Compass } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, ChevronDown, ChevronUp, Compass } from "lucide-react";
+import Link from "next/link";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -36,6 +38,11 @@ const SCENARIOS: Array<{
     value: "journal",
     label: "studio.room.calibration.scenarioJournal",
     hint: "studio.room.calibration.hintJournal",
+  },
+  {
+    value: "custom",
+    label: "studio.room.calibration.scenarioCustom",
+    hint: "studio.room.calibration.hintCustom",
   },
 ];
 
@@ -77,20 +84,48 @@ export function DefenseCalibration({
   onConfirm,
 }: DefenseCalibrationProps) {
   const { t } = useLanguage();
+  const [collapsed, setCollapsed] = useState(false);
   const activeScenario = SCENARIOS.find((item) => item.value === scenario);
   const activeLevel = LEVELS.find((item) => item.value === pressure);
 
   return (
-    <div className="glass-surface mx-auto mb-4 w-full max-w-[560px] rounded-xl p-4">
-      <div className="flex items-center gap-2">
+    <div className="glass-surface relative z-30 mx-auto w-full max-w-[560px] overflow-hidden rounded-xl shadow-[0_18px_44px_-24px_rgba(0,0,0,0.75)]">
+      <button
+        type="button"
+        onClick={() => setCollapsed((previous) => !previous)}
+        aria-expanded={!collapsed}
+        aria-label={t(
+          collapsed
+            ? "studio.room.calibration.expand"
+            : "studio.room.calibration.collapse",
+        )}
+        className="flex w-full items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-white/[0.02]"
+      >
         <Compass className="h-3.5 w-3.5 text-[#2563eb]" strokeWidth={1.8} />
-        <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-300">
+        <p className="flex-1 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-300">
           {t("studio.room.calibration.title")}
         </p>
-      </div>
-      <p className="mt-1.5 text-[11px] leading-5 text-slate-500">
-        {t("studio.room.calibration.subtitle")}
-      </p>
+        {collapsed ? (
+          <ChevronUp className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.8} />
+        ) : (
+          <ChevronDown
+            className="h-3.5 w-3.5 text-slate-500"
+            strokeWidth={1.8}
+          />
+        )}
+      </button>
+
+      <div
+        className={cn(
+          "grid transition-[grid-template-rows] duration-300 ease-out",
+          collapsed ? "grid-rows-[0fr]" : "grid-rows-[1fr]",
+        )}
+      >
+        <div className="overflow-hidden">
+          <div className="max-h-[calc(100dvh-11rem)] overflow-y-auto px-4 pb-4">
+            <p className="text-[11px] leading-5 text-slate-500">
+              {t("studio.room.calibration.subtitle")}
+            </p>
 
       <p className="mt-3 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-500">
         {t("studio.room.calibration.scenarioLabel")}
@@ -113,11 +148,21 @@ export function DefenseCalibration({
           </button>
         ))}
       </div>
-      {activeScenario ? (
-        <p className="mt-1.5 text-[10px] leading-4 text-slate-600">
-          {t(activeScenario.hint)}
-        </p>
-      ) : null}
+            {activeScenario ? (
+              <div className="mt-1.5 flex items-start justify-between gap-3">
+                <p className="min-w-0 text-[10px] leading-4 text-slate-600">
+                  {t(activeScenario.hint)}
+                </p>
+                {scenario === "custom" ? (
+                  <Link
+                    href="/judges"
+                    className="shrink-0 font-mono text-[8px] uppercase tracking-[0.12em] text-[#2563eb] transition-opacity hover:opacity-80 dark:text-[#93c5fd]"
+                  >
+                    {t("studio.room.calibration.pickJudges")} →
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
 
       <p className="mt-3 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-500">
         {t("studio.room.calibration.severityLabel")}
@@ -146,16 +191,19 @@ export function DefenseCalibration({
         </p>
       ) : null}
 
-      <Button
-        type="button"
-        variant="primary"
-        size="sm"
-        onClick={onConfirm}
-        className="mt-3 w-full gap-1.5"
-      >
-        {t("studio.room.calibration.start")}
-        <ArrowRight className="h-3 w-3" strokeWidth={2} />
-      </Button>
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          onClick={onConfirm}
+          className="mt-3 w-full gap-1.5"
+        >
+          {t("studio.room.calibration.start")}
+          <ArrowRight className="h-3 w-3" strokeWidth={2} />
+        </Button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

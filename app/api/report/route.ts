@@ -242,6 +242,7 @@ export async function POST(request: Request) {
       messages: payload.messages,
       language: payload.language,
       judges,
+      scenario: payload.scenario,
       provider: (await getEffectiveProviderConfig()) ?? undefined,
     });
 

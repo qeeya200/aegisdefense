@@ -6,6 +6,7 @@ import type {
   MentorPersonaId,
 } from "@/types";
 import type { Language, TranslationKey } from "@/lib/i18n";
+import { SCENARIO_JUDGES } from "@/lib/scenario-judges";
 
 /**
  * Official, code-defined judges. They are available to every account, including
@@ -265,7 +266,10 @@ export const SYSTEM_JUDGES: readonly JudgeProfile[] = [
 ];
 
 export function isSystemJudge(id: string): boolean {
-  return SYSTEM_JUDGES.some((judge) => judge.id === id);
+  return (
+    SYSTEM_JUDGES.some((judge) => judge.id === id) ||
+    SCENARIO_JUDGES.some((judge) => judge.id === id)
+  );
 }
 
 /** Transport persona slot used for dimensions and legacy attribution. */
@@ -278,7 +282,11 @@ export function judgePersonaId(judge: JudgeProfile): MentorPersonaId {
 }
 
 export function getSystemJudge(id: string): JudgeProfile | null {
-  return SYSTEM_JUDGES.find((judge) => judge.id === id) ?? null;
+  return (
+    SYSTEM_JUDGES.find((judge) => judge.id === id) ??
+    SCENARIO_JUDGES.find((judge) => judge.id === id) ??
+    null
+  );
 }
 
 export function isJudgeTag(value: unknown): value is JudgeTag {

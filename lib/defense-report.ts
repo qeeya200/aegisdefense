@@ -13,6 +13,7 @@ import {
   isVulnerabilitySeverity,
   REPORT_DIMENSION_ORDER,
   REPORT_DIMENSIONS,
+  scenarioDimensionWeights,
 } from "@/lib/report-dimensions";
 import type {
   ContentLanguage,
@@ -186,6 +187,8 @@ export interface GenerateDefenseReportInput {
   judges: DefenseReportJudge[];
   abortSignal?: AbortSignal;
   provider?: import("@/lib/ai-agent").DefenseProviderConfig;
+  /** Drives the dimension weighting of the final score. */
+  scenario?: import("@/types").DefenseScenario;
 }
 
 export interface GeneratedDefenseReport {
@@ -465,6 +468,7 @@ function normalizeReport(
   rounds: number,
   language: ContentLanguage,
   judges: DefenseReportJudge[],
+  weights?: Record<EvaluationDimensionId, number>,
 ): DefenseReport {
   const fallback = REPORT_FALLBACKS[language];
   const examinerById = new Map<string, Record<string, unknown>>();
@@ -531,7 +535,7 @@ function normalizeReport(
       return {
         id,
         score: readScore(entry?.score, averageScore(examiners)),
-        weight: meta.weight,
+        weight: weights?.[id] ?? meta.weight,
         rationale: readText(
           entry?.rationale,
           fallback.dimensionRationale[id] ?? meta.summary,
@@ -685,6 +689,7 @@ export async function generateDefenseReport(
       rounds,
       language,
       input.judges,
+      scenarioDimensionWeights(input.scenario),
     ),
     model,
   };

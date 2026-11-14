@@ -33,12 +33,18 @@ import {
 import { consumeDefenseStream, DefenseStreamError } from "@/lib/defense-stream";
 import {
   fetchJudge,
+  loadScenarioPanel,
   loadSelectedJudges,
+  saveScenarioPanel,
   saveSelectedJudges,
 } from "@/lib/judges-client";
-import { stripJudgeSpeakerTag } from "@/lib/judges";
+import { SYSTEM_JUDGES, stripJudgeSpeakerTag } from "@/lib/judges";
 import { loadProject } from "@/lib/session";
 import { persistDefenseReport } from "@/lib/report-session";
+import {
+  getScenarioPanelJudges,
+  isDefenseScenario,
+} from "@/lib/scenario-judges";
 import { createId, cn } from "@/lib/utils";
 import type {
   AuthState,
@@ -190,7 +196,11 @@ export function DefenseRoom() {
   const [focusMode, setFocusMode] = useState(false);
   const [focusSwitching, setFocusSwitching] = useState(false);
   const [pressure, setPressure] = useState<DefensePressure>("standard");
-  const [scenario, setScenario] = useState<DefenseScenario>("thesis");
+  const [scenario, setScenario] = useState<DefenseScenario>(() => {
+    if (typeof window === "undefined") return "thesis";
+    const saved = window.localStorage.getItem("aegis.defense.scenario");
+    return isDefenseScenario(saved) ? saved : "thesis";
+  });
   const [calibrationDone, setCalibrationDone] = useState(false);
 
   const messagesRef = useRef<DefenseRoomMessage[]>([]);
@@ -217,26 +227,42 @@ export function DefenseRoom() {
   useEffect(() => {
     const saved = window.localStorage.getItem("aegis.defense.pressure");
     if (saved === "calm" || saved === "relentless") setPressure(saved);
-    const savedScenario = window.localStorage.getItem("aegis.defense.scenario");
-    if (
-      savedScenario === "coursework" ||
-      savedScenario === "thesis" ||
-      savedScenario === "innovation" ||
-      savedScenario === "pitch" ||
-      savedScenario === "journal"
-    ) {
-      setScenario(savedScenario);
-    }
   }, []);
 
-  const handleScenarioChange = useCallback((next: DefenseScenario) => {
-    setScenario(next);
-    try {
-      window.localStorage.setItem("aegis.defense.scenario", next);
-    } catch {
-      // Storage can be unavailable; the session still uses the new value.
-    }
-  }, []);
+  const persistRoster = useCallback(
+    (list: JudgeProfile[], scene: DefenseScenario) => {
+      if (scene === "custom") saveSelectedJudges(list);
+      else saveScenarioPanel(scene, list);
+    },
+    [],
+  );
+
+  const handleScenarioChange = useCallback(
+    (next: DefenseScenario) => {
+      // Keep the roster of the scene we are leaving so switching back restores
+      // it; the custom scene shares the judge hub selection instead.
+      if (next !== scenario) persistRoster(selectedJudges, scenario);
+
+      setScenario(next);
+      try {
+        window.localStorage.setItem("aegis.defense.scenario", next);
+      } catch {
+        // Storage can be unavailable; the session still uses the new value.
+      }
+
+      const saved =
+        next === "custom" ? loadSelectedJudges() : loadScenarioPanel(next);
+      const roster =
+        saved.length > 0
+          ? saved
+          : next === "custom"
+            ? SYSTEM_JUDGES.slice(0, 3)
+            : getScenarioPanelJudges(next);
+      setSelectedJudges(roster);
+      persistRoster(roster, next);
+    },
+    [scenario, selectedJudges, persistRoster],
+  );
 
   const handlePressureChange = useCallback(
     (next: DefensePressure) => {
@@ -327,8 +353,21 @@ export function DefenseRoom() {
 
   useEffect(() => {
     let active = true;
-    const stored = loadSelectedJudges();
-    if (stored.length === 0) return;
+    // Each built-in scenario owns a saved roster; the custom scenario mirrors
+    // the judge hub selection so picks made there survive the round trip.
+    const stored =
+      scenario === "custom"
+        ? loadSelectedJudges()
+        : loadScenarioPanel(scenario);
+    if (stored.length === 0) {
+      const panel =
+        scenario === "custom"
+          ? SYSTEM_JUDGES.slice(0, 3)
+          : getScenarioPanelJudges(scenario);
+      setSelectedJudges(panel);
+      persistRoster(panel, scenario);
+      return;
+    }
 
     setSelectedJudges(stored);
     void Promise.all(stored.map((judge) => fetchJudge(judge.id))).then(
@@ -337,24 +376,25 @@ export function DefenseRoom() {
         const valid = fresh.filter(
           (judge): judge is JudgeProfile => judge !== null,
         );
+        if (valid.length === 0) return;
         setSelectedJudges(valid);
-        saveSelectedJudges(valid);
+        persistRoster(valid, scenario);
       },
     );
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [persistRoster, scenario]);
 
   useEffect(() => {
     if (!authState || authState.authenticated) return;
     const allowed = selectedJudges.filter((judge) => judge.isSystem);
     if (allowed.length !== selectedJudges.length) {
       setSelectedJudges(allowed);
-      saveSelectedJudges(allowed);
+      persistRoster(allowed, scenario);
     }
-  }, [authState, selectedJudges]);
+  }, [authState, selectedJudges, scenario, persistRoster]);
 
   const commitMessages = useCallback(
     (updater: (previous: DefenseRoomMessage[]) => DefenseRoomMessage[]) => {
@@ -645,7 +685,7 @@ export function DefenseRoom() {
           ) {
             const allowed = selectedJudges.filter((judge) => judge.isSystem);
             setSelectedJudges(allowed);
-            saveSelectedJudges(allowed);
+            persistRoster(allowed, scenario);
           }
 
           const willAutoRetry =
@@ -1190,13 +1230,17 @@ export function DefenseRoom() {
           />
 
           {messages.length === 0 && !calibrationDone && phase === "staged" ? (
-            <DefenseCalibration
-              scenario={scenario}
-              pressure={pressure}
-              onScenarioChange={handleScenarioChange}
-              onPressureChange={handlePressureChange}
-              onConfirm={handleConfirmCalibration}
-            />
+            <div className="pointer-events-none relative z-30 h-0">
+              <div className="pointer-events-auto absolute inset-x-0 bottom-0 px-4 pb-3">
+                <DefenseCalibration
+                  scenario={scenario}
+                  pressure={pressure}
+                  onScenarioChange={handleScenarioChange}
+                  onPressureChange={handlePressureChange}
+                  onConfirm={handleConfirmCalibration}
+                />
+              </div>
+            </div>
           ) : null}
 
           <DefenseComposer
@@ -1229,11 +1273,11 @@ export function DefenseRoom() {
             onRemove={(id) => {
               const next = selectedJudges.filter((judge) => judge.id !== id);
               setSelectedJudges(next);
-              saveSelectedJudges(next);
+              persistRoster(next, scenario);
             }}
             onReorder={(next) => {
               setSelectedJudges(next);
-              saveSelectedJudges(next);
+              persistRoster(next, scenario);
             }}
           />
 

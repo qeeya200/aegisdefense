@@ -1,4 +1,5 @@
 import type {
+  DefenseScenario,
   EvaluationDimensionId,
   MentorPersonaId,
   VulnerabilitySeverity,
@@ -143,6 +144,58 @@ export function getDimensionMeta(
   id: EvaluationDimensionId,
 ): ReportDimensionMeta {
   return REPORT_DIMENSIONS[id];
+}
+
+/**
+ * Calibration shifts how much each dimension counts toward the overall score.
+ * Every row sums to 1 so scores stay comparable within a scenario.
+ */
+export const SCENARIO_DIMENSION_WEIGHTS: Record<
+  DefenseScenario,
+  Record<EvaluationDimensionId, number>
+> = {
+  coursework: {
+    "technical-depth": 0.3,
+    "defense-expression": 0.3,
+    "innovation-rigor": 0.2,
+    "practical-deployment": 0.2,
+  },
+  thesis: {
+    "technical-depth": 0.3,
+    "defense-expression": 0.15,
+    "innovation-rigor": 0.4,
+    "practical-deployment": 0.15,
+  },
+  innovation: {
+    "technical-depth": 0.2,
+    "defense-expression": 0.2,
+    "innovation-rigor": 0.25,
+    "practical-deployment": 0.35,
+  },
+  pitch: {
+    "technical-depth": 0.2,
+    "defense-expression": 0.15,
+    "innovation-rigor": 0.15,
+    "practical-deployment": 0.5,
+  },
+  journal: {
+    "technical-depth": 0.25,
+    "defense-expression": 0.15,
+    "innovation-rigor": 0.45,
+    "practical-deployment": 0.15,
+  },
+  custom: {
+    "technical-depth": 0.3,
+    "defense-expression": 0.2,
+    "innovation-rigor": 0.3,
+    "practical-deployment": 0.2,
+  },
+};
+
+export function scenarioDimensionWeights(
+  scenario: DefenseScenario | undefined,
+): Record<EvaluationDimensionId, number> | undefined {
+  return scenario ? SCENARIO_DIMENSION_WEIGHTS[scenario] : undefined;
 }
 
 export function dimensionForAgent(

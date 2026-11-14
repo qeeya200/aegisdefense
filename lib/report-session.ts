@@ -328,7 +328,8 @@ export function loadDefenseReport(): StoredDefenseReport | null {
         parsed.scenario === "thesis" ||
         parsed.scenario === "innovation" ||
         parsed.scenario === "pitch" ||
-        parsed.scenario === "journal"
+        parsed.scenario === "journal" ||
+        parsed.scenario === "custom"
           ? parsed.scenario
           : undefined,
       savedAt:

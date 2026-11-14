@@ -444,12 +444,12 @@ const PRESSURE_OVERLAY: Record<DefensePressure, string> = {
   relentless: `SESSION PRESSURE: RELENTLESS. Go straight at the weakest link in the dossier and name it plainly. Push back hard on hand-waving, unfalsifiable claims, and missing numbers. Every follow-up must attack the weakest sentence of the previous answer, and up to three consecutive follow-ups on the same point are allowed. No praise, no summarising, no softening.`,
 };
 
-const SCENARIO_OVERLAY: Record<DefenseScenario, string> = {
-  coursework: `SCENARIO: COURSEWORK. Judge completeness, adherence to the brief, and grasp of fundamentals. Weigh clarity of method above novelty; hard questions should test whether the author truly understands what they built.`,
+const SCENARIO_OVERLAY: Record<DefenseScenario, string> = {  coursework: `SCENARIO: COURSEWORK. Judge completeness, adherence to the brief, and grasp of fundamentals. Weigh clarity of method above novelty; hard questions should test whether the author truly understands what they built.`,
   thesis: `SCENARIO: THESIS DEFENSE. Judge workload, novelty boundaries, reproducibility, and methodological soundness. Separate what is genuinely new from what is incremental, and ask how the results could be reproduced.`,
   innovation: `SCENARIO: INNOVATION COMPETITION. Judge the business model, team capability, real market need, and feasibility of landing it. Probe unit economics and evidence of actual adoption rather than projections.`,
   pitch: `SCENARIO: INVESTOR PITCH. Judge market size, unit economics, moat, traction, and growth path. Be blunt about unsupported market numbers and hand-waved distribution plans.`,
   journal: `SCENARIO: TOP-TIER JOURNAL REVIEW. Judge methodological rigor, experimental design, baselines, ablations, and statistical significance. Treat every claim as requiring evidence and flag anything that would not survive peer review.`,
+  custom: `SCENARIO: CUSTOM PANEL. No scenario-specific emphasis was selected. Follow your own mandate strictly and judge the dossier on its own terms, using the setting the candidate describes in the material.`,
 };
 
 function parseScenario(value: unknown): DefenseScenario | undefined {
@@ -457,7 +457,8 @@ function parseScenario(value: unknown): DefenseScenario | undefined {
     value === "thesis" ||
     value === "innovation" ||
     value === "pitch" ||
-    value === "journal"
+    value === "journal" ||
+    value === "custom"
     ? value
     : undefined;
 }

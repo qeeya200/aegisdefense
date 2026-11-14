@@ -2,329 +2,311 @@
 
 ![Vetrum 衡鉴](./public/logo.svg)
 
-Vetrum（衡鉴）是一个面向**学术答辩与创业路演**的多智能体防御评审平台。导入一份项目档案后，系统会组织多位风格迥异的 AI 评委进行交叉质询，并在答辩结束后输出可量化、可修复的评审报告。
+Vetrum（衡鉴）是一个面向**学术答辩与创业路演**的多智能体防御评审平台。导入项目档案后，系统按所选场景装配评委组，进行多轮流式质询（支持阶梯式追问与脚手架），结束后编译出可量化、可修复的评审报告，并归档到云端。
 
-界面采用高对比、低噪声的赛博科技风格：自定义 SVG 盾形标识、HarmonyOS Sans 字体、青蓝主色，以及完整的浅色 / 深色双主题与中英双语切换。
+界面为高对比、低噪声的赛博科技风格，支持浅色 / 深色双主题与中英双语。
 
----
-
-## 1. 项目概览
-
-| 项目 | 说明 |
-| --- | --- |
-| 产品名称 | Vetrum 衡鉴 |
-| 包名 / 版本 | `vetrum` / `0.1.0` |
-| 形态 | 纯前端交互 + Next.js 服务端模型代理，可私有化部署 |
-| 主题 | 深色 / 浅色双主题，偏好持久化 |
-| 语言 | 简体中文 / English，严格单语显示 |
-| 字体 | HarmonyOS Sans（本地 woff2 自托管） |
-| 标识 | `public/logo.svg`，同时作为站点图标与品牌标识 |
-
-### 核心工作流
-
-1. **总控台 `/`** —— 查看当前档案、评委阵容与防御态势总览。
-2. **档案导入 `/upload`** —— 上传 PDF、粘贴纯文本或载入示例，抽取结构化项目档案。
-3. **答辩室 `/studio`** —— 三位 AI 评委依次交叉质询，流式返回追问与压力测试。
-4. **分析报告 `/report`** —— 汇总多维评分、结论判定、漏洞清单与一键修复提示。
-
-### 核心能力
-
-- **多智能体交叉质询**：三位评委分别覆盖工程实现、学术方法与商业产品视角。
-- **流式答辩**：基于 Server-Sent Events 逐字输出，首字延迟低。
-- **四维评分体系**：技术深度、答辩表达、创新严谨性、落地可行性，固定维度保证雷达图跨会话可比。
-- **三级结论**：通过（Pass）、有条件通过（Conditional）、需重做（Revise）。
-- **可执行修复提示**：为每条漏洞生成可直接交给 Cursor / Trae 的修复指令。
-- **本地优先**：档案与报告保存在浏览器端，服务端不落库。
+- 技术文档（架构 / 意图控制 / 可复现性）：[`docs/TECHNICAL_DOCUMENTATION.md`](./docs/TECHNICAL_DOCUMENTATION.md)
+- 产品形态：Next.js 全栈应用，自带本地 PostgreSQL（PGlite），可私有化部署
+- 模型：任意 OpenAI 兼容接口，密钥存数据库，由管理台配置
 
 ---
 
-## 2. 复现与验证
+## 1. 10 分钟极速复现指南
 
-### 2.1 十分钟极速复现指南
+目标：从零到本地跑通「注册 → 配置模型 → 导入档案 → 答辩 → 报告」。
 
-目标：从零到本地跑通「导入 → 答辩 → 报告」全流程。
+### 第 0–1 分钟：环境前置
 
-#### 第 0–1 分钟：环境前置
-
-| 依赖 | 版本要求 | 说明 |
+| 依赖 | 要求 | 说明 |
 | --- | --- | --- |
-| Node.js | **≥ 18.17**（推荐 **20 LTS**，本项目在 20.18.1 验证） | Next.js 14.2 的最低要求 |
-| 包管理器 | npm ≥ 9 / pnpm ≥ 8 | 仓库自带 `package-lock.json`；使用 pnpm 时将自动生成 `pnpm-lock.yaml` |
+| Node.js | **≥ 18.17**，推荐 **20 LTS** | Next.js 14.2 的最低要求；开发脚本直接使用 `process.execPath` |
+| npm | ≥ 9（或 pnpm ≥ 8） | 仓库含 `package-lock.json` |
+| PostgreSQL | **不需要单独安装** | `scripts/dev.mjs` 会启动 Netlify DB 本地模拟器（PGlite，数据落在 `.netlify/database`） |
+| 模型服务 | 任意 OpenAI 兼容接口 | 首屏不依赖；启动后在 `/admin` 填写 |
 | 操作系统 | Windows / macOS / Linux | 无平台相关原生依赖 |
-| 模型服务 | 任意 OpenAI 兼容接口 | 需提供 API Key 与 Base URL |
 
 ```bash
 node -v   # 期望 v18.17+ 或 v20.x
-npm -v    # 或 pnpm -v
+npm -v
 ```
 
-#### 第 1–3 分钟：获取代码并安装依赖
+### 第 1–3 分钟：获取代码与安装依赖
 
 ```bash
 git clone https://gitee.com/n008/aegisdefense.git
 cd aegisdefense
 
-# 方式 A：pnpm
-pnpm install
-
-# 方式 B：npm（严格按锁文件还原，复现性最佳）
-npm ci
+npm ci          # 严格按锁文件还原，复现性最佳
+# 或 npm install / pnpm install
 ```
 
-> 依赖清单见 [第 3 节](#3-技术栈与依赖清单)，全部版本以 `package.json` / `package-lock.json` 为准。
+所有依赖版本以 `package.json` 与 `package-lock.json` 为准（清单见第 2 节）。
 
-#### 第 3–4 分钟：配置环境变量
-
-复制模板并填写模型密钥：
+### 第 3–4 分钟：环境变量
 
 ```bash
-cp .env.example .env.local     # Windows PowerShell: Copy-Item .env.example .env.local
+cp .env.example .env.local
+# Windows PowerShell：
+# Copy-Item .env.example .env.local
 ```
+
+模板内容（全部可选，且**不包含模型密钥**）：
 
 ```dotenv
-OPENAI_API_KEY=你的密钥
-OPENAI_BASE_URL=https://api.openai.com/v1
-OPENAI_MODEL=gpt-4o-mini
+# 数据库由 scripts/dev.mjs 自动注入，无需填写
+# NETLIFY_DB_URL=
+
+# 逗号分隔的手机号：登录后固定授予管理员角色
+VETRUM_ADMIN_PHONES=
+
+# 短信验证码 HMAC 盐；生产环境务必设置
+VETRUM_SMS_SECRET=
+
+# 设为 1 时，即使生产环境也在接口响应中返回短信验证码（仅本地/演示）
+VETRUM_SMS_DEBUG=
 ```
 
-- `OPENAI_API_KEY` 为**必填**，仅在服务端读取，不会下发到浏览器。
-- `OPENAI_BASE_URL` 可替换为任意兼容服务，例如 `https://api.deepseek.com/v1`。
-- 未配置密钥时应用仍可启动，但答辩与报告生成会返回配置错误。
+关键点：
 
-#### 第 4–6 分钟：启动开发服务器
+- **模型配置不在环境变量里**。`OPENAI_API_KEY` 之类的旧变量已废弃，提供方配置统一存数据库 `settings` 表，由 `/admin → 设置` 管理（`lib/ai-config.ts` 明确不使用环境兜底）。
+- `NETLIFY_DB_URL` 仅由运行时注入：本地是 `scripts/dev.mjs`，线上由 Netlify Database 注入。
+- `.env.local` 已在 `.gitignore` 中，请勿提交真实密钥。
+
+### 第 4–6 分钟：启动
 
 ```bash
-pnpm dev        # npm 用户：npm run dev
+npm run dev     # 等价于 node scripts/dev.mjs
 ```
 
-访问 <http://localhost:3000>，热更新已开启。
+启动顺序（脚本实际行为）：
 
-#### 第 6–8 分钟：走通全流程
+1. 启动本地 PostgreSQL 模拟器，数据目录 `.netlify/database`；
+2. 自动应用 `netlify/database/migrations` 下的迁移；
+3. 以 `NETLIFY_DB_URL` 为环境变量 spawn `next dev`。
 
-1. 进入 `/upload`，上传一页 PDF 或粘贴一段项目描述，等待解析。
-2. 进入 `/studio`，选择主答评委，提交第一段陈述，观察流式追问。
-3. 完成至少一轮问答后，点击「生成报告」，等待评委汇总。
-4. 进入 `/report`，核对评分雷达图、结论、漏洞列表与修复提示。
-5. 切换浅色 / 深色与中 / 英文，确认界面无错位、无混排。
+看到 `[dev] local PostgreSQL ready at …` 后访问 <http://localhost:3000>。
 
-#### 第 8–10 分钟：生产构建验证
+> 若 `npm run dev` 因本机 npm 包装损坏报 `Cannot find module 'node-gyp/bin/node-gyp.js'`，直接执行 `node scripts/dev.mjs` 绕过 npm，不需要修复依赖。
+
+### 第 6–8 分钟：首次配置（只做一次）
+
+1. 打开 `/login`，用手机号登录。开发环境短信功能默认关闭，**验证码会打印在服务端日志**（终端里可见）；也可以设置 `VETRUM_SMS_DEBUG=1` 从接口响应中获取。数据库中第一个注册的账号自动成为管理员，`VETRUM_ADMIN_PHONES` 中的号码也固定为管理员。
+2. 进入 `/admin`：
+   - **AI 设置**：填写 `apiKey`，按需修改 `baseUrl`（默认 `https://api.deepseek.com`）、`model`（默认 `deepseek-flash`）、`temperature`（默认 0.65）、`maxTokens`（默认 700）。
+   - **功能开关**：确认 `features.ai` 已开启，否则答辩会返回 `AI_MAINTENANCE`。
+   - 可选：在数据库外配置阿里云短信参数以启用真实短信登录。
+
+### 第 8–10 分钟：走通全流程
+
+1. **`/upload`**：上传 PDF 或粘贴文本，等待解析为结构化档案。
+2. **`/studio`**：先完成「答辩场景校准」——选择场景（课程 / 毕设 / 大创 / 路演 / 期刊 / 自定义）与严苛度（温和引导 / 实战模拟 / 极限压力），确认后评委组按场景自动装配，开始首问。
+3. 回答质询，观察三阶追问：基础验证 → 场景边界 → 脚手架（给 A/B 两条圆回角度）。
+4. 点击生成报告，进入 **`/report`** 查看四维评分、结论、缺陷清单与修复建议；登录用户的报告会同步归档到数据库。
+5. 可选验证：切换主题与语言；在 `/judges` 创建自定义评委并为其上传知识库文件；在 `/library` 查看历史报告。
+
+### 第 10 分钟：生产构建验证
 
 ```bash
-pnpm build       # npm 用户：npm run build
-pnpm start       # npm 用户：npm run start
+npm run build
+npm run start        # 默认 3000 端口
 ```
 
-构建成功并能在 `http://localhost:3000` 正常访问，即完成一次完整复现。
-
-### 2.2 复现性声明与重现指南
-
-本节描述**如何验证环境一致性与结果可复现**，并界定可复现的范围。
-
-**可复现的部分**
-
-- 代码、依赖版本（`package-lock.json` 锁定）与构建产物结构。
-- 页面路由、布局、主题、字体、双语文案与交互状态。
-- PDF 解析、请求校验、流式协议、报告结构与评分维度定义。
-
-**不完全确定的部分**
-
-- 模型生成的正文内容：受服务商、模型版本、温度参数与网络状况影响，措辞与分数会有差异；报告**结构**、维度与判定规则保持稳定。
-- PDF 文本抽取结果：扫描件或加密文件可能无法解析，属预期行为。
-
-**重现步骤**
-
-1. 使用与声明一致的 Node 版本（推荐 20 LTS）。
-2. 使用 `npm ci`（或 `pnpm install` 后核对锁文件）安装依赖。
-3. 比对 `package.json`、`next.config.mjs`、`tailwind.config.ts` 是否被修改。
-4. 运行类型检查：`npx tsc --noEmit`，应零错误。
-5. 运行 `pnpm build`，应零构建错误。
-6. 按 2.1 第 6–8 分钟步骤走通全流程，检查项见下节。
-
-**界面一致性核对清单**
-
-- [ ] 浅色模式下所有主色按钮为深蓝底 + 纯白文字。
-- [ ] 深色模式下主色按钮保持青蓝发光样式。
-- [ ] 中文界面不出现英文代号，英文界面不出现中文标签。
-- [ ] 页面内容紧贴导航栏下方，无异常空白带。
-- [ ] 报告生成弹窗垂直居中、内部间距均匀。
-- [ ] `/`、`/upload`、`/studio`、`/report` 均返回 200。
-- [ ] 浏览器控制台无报错。
-
-### 2.3 复现性声明（正式）
-
-> **Vetrum 衡鉴 · 复现性与生产就绪声明**
->
-> 本项目的界面层在定稿前完成了系统性的 UI 硬化与回归验证，覆盖浅色 / 深色双主题、中文 / 英文双语、桌面与移动端响应式布局，以及全部四个核心页面与报告生成弹窗。验证结果显示：**在项目定义的范围内不存在已知的界面缺陷（zero known UI defects）**，界面可视为已完成硬化并具备生产就绪条件。
->
-> 声明依据如下：
->
-> 1. **类型安全**：全量 TypeScript 严格检查（`npx tsc --noEmit`）零错误。
-> 2. **构建可用**：`next build` 生产构建零错误、零阻断性警告。
-> 3. **主题对比度**：浅色模式下主色按钮文字强制为纯白（不依赖被主题重映射的 `white` 令牌），深色模式保留青蓝发光；两套主题均通过浏览器实测。
-> 4. **排版一致性**：全局统一 HarmonyOS Sans，标题、正文、按钮与卡片无字体回落断裂。
-> 5. **布局稳定**：导航栏与页面容器顶部间距在所有路由一致，无重叠、无空白带；报告弹窗垂直居中且内部无空洞。
-> 6. **品牌资产**：`public/logo.svg` 同时用于站点图标、品牌标识、加载状态与报告空态，浅色 / 深色下均无裁切与对比度问题。
-> 7. **国际化纯净**：两种语言严格单选显示，无中英混排与占位文案残留。
-> 8. **数据边界**：模型密钥仅存在于服务端，档案与报告仅保存在浏览器本地，服务端无持久化用户数据。
->
-> 上述结论以提交 `ef75d33` 为基线，最后验证日期 2026-10-29。任何后续代码变更都应重新执行 2.2 的重现步骤并复核核对清单。
+构建通过且页面可访问即完成一次完整复现。
 
 ---
 
-## 3. 技术栈与依赖清单
+## 2. 依赖清单
 
-### 运行时依赖（`dependencies`）
+### 运行时依赖
 
 | 依赖 | 版本 | 用途 |
 | --- | --- | --- |
-| `next` | ^14.2.35 | App Router、SSR、Route Handlers |
+| `next` | ^14.2.35 | App Router、Route Handlers、SSE |
 | `react` / `react-dom` | ^18.3.1 | UI 运行时 |
-| `openai` | ^6.49.0 | 服务端模型调用与流式响应 |
-| `unpdf` | ^0.12.1 | 服务端 PDF 文本抽取 |
-| `recharts` | ^2.15.4 | 评分雷达图与数据可视化 |
-| `lucide-react` | ^0.468.0 | 图标系统 |
-| `clsx` + `tailwind-merge` | ^2.1.1 / ^2.5.5 | 类名合并工具 |
+| `@heroui/react` | ^2.7.11 | 组件库（按钮、弹窗、Toast 等） |
+| `framer-motion` | ^11.18.0 | 过渡动画 |
+| `openai` | ^6.49.0 | 服务端模型调用与流式输出 |
+| `unpdf` | ^0.12.1 | PDF 文本抽取 |
+| `@netlify/database` | ^1.1.0 | Netlify DB 运行时代理 |
+| `pg` | ^8.23.1 | PostgreSQL 驱动 |
+| `@alicloud/dypnsapi20170525` / `@alicloud/openapi-client` | ^2.0.0 / ^0.4.15 | 阿里云短信登录 |
+| `recharts` | ^2.15.4 | 评分雷达图 |
+| `lucide-react` | ^0.468.0 | 图标 |
+| `clsx` + `tailwind-merge` | ^2.1.1 / ^2.5.5 | 类名合并 |
 | `server-only` | ^0.0.1 | 阻断服务端模块被客户端导入 |
 
-### 开发依赖（`devDependencies`）
+### 开发依赖
 
 | 依赖 | 版本 | 用途 |
 | --- | --- | --- |
 | `typescript` | ^5.7.2 | 类型检查 |
-| `tailwindcss` | ^3.4.17 | 原子化样式与主题令牌 |
-| `postcss` / `autoprefixer` | ^8.4.49 / ^10.4.20 | 样式构建管线 |
+| `@netlify/database-dev` | ^0.10.1 | 本地 PGlite 模拟器与迁移执行 |
+| `tailwindcss` / `postcss` / `autoprefixer` | ^3.4.17 / ^8.4.49 / ^10.4.20 | 样式管线 |
+| `@heroui/theme` | ^2.4.17 | HeroUI 主题 |
 | `eslint` + `eslint-config-next` | ^8.57.1 / 14.2.35 | 代码规范 |
-| `@types/*` | 见 `package.json` | 类型声明 |
+| `@types/node` / `@types/pg` / `@types/react` / `@types/react-dom` | 见 `package.json` | 类型声明 |
 
-### 自托管资产（不通过 npm 安装）
+### 自托管资产
 
-| 资产 | 路径 | 说明 |
-| --- | --- | --- |
-| HarmonyOS Sans SC | `public/fonts/HarmonyOS_Sans_SC_Medium.woff2` | 通过 `@font-face` 注册，并置于 Tailwind `font-sans` 栈首位 |
-| 品牌标识 | `public/logo.svg` | 站点图标、导航品牌、加载与报告空态 |
-
-> `package.json` 中的 `^` 为语义化范围；实际安装版本以 `package-lock.json` 为准。
-
----
-
-## 4. 设计规范
-
-- **色彩**：青蓝（cyan-400 / cyan-500）为主色，深色主题使用发光叠加，浅色主题使用深青蓝实色以保证对比度。
-- **主题机制**：`data-theme="dark|light"` 挂载于 `<html>`，配色通过 CSS 变量与 Tailwind 令牌映射；`localStorage` 键为 `vetrum:theme`。
-- **字体**：全局 HarmonyOS Sans；等宽小标签（编号、时间戳）保留 JetBrains Mono 作为设计点缀。
-- **语言**：`localStorage` 键为 `vetrum:lang`（`cn` / `en`），字典位于 `locales/`，组件通过 `t()` 与 `<T />` 读取。
-- **标识**：`logo.svg` 为纯渐变图形，无固定底色，浅色与深色背景均可直接使用。
+| 资产 | 路径 |
+| --- | --- |
+| HarmonyOS Sans SC | `public/fonts/HarmonyOS_Sans_SC_Medium.woff2` |
+| 品牌标识 | `public/logo.svg` |
+| 评委头像 | `public/*.png`（场景评委使用首字头像，不依赖图片） |
 
 ---
 
-## 5. 目录结构
+## 3. 技术栈与架构速览
+
+| 层 | 选型 |
+| --- | --- |
+| 前端 | React 18、Next.js 14 App Router、Tailwind、HeroUI |
+| 服务端 | Route Handlers（Node runtime）、`server-only` 模块 |
+| 模型编排 | 十层 Prompt 装配、SSE 流式、三阶追问状态机 |
+| 存储 | 浏览器 localStorage + Netlify DB（PostgreSQL / PGlite） |
+| 鉴权 | 手机号 + 短信验证码，会话 cookie（`vetrum_session`） |
+
+```
+浏览器 ── fetch/SSE ──▶ Route Handlers ──▶ 模型（OpenAI 兼容）
+   │                        │
+   └─ localStorage          └─ Netlify DB（users / judges / reports / settings）
+```
+
+报告归档策略：`/api/report` 先写库再响应，返回 `archived`；未归档时客户端进入本地重试队列，因此「点结束答辩后关闭浏览器」也不会丢报告。
+
+---
+
+## 4. 目录结构
 
 ```text
-.
-├─ app/
-│  ├─ page.tsx              # 总控台
-│  ├─ upload/page.tsx       # 档案导入
-│  ├─ studio/page.tsx       # 答辩室
-│  ├─ report/page.tsx       # 分析报告
-│  ├─ layout.tsx            # 根布局、字体、图标、主题引导脚本
-│  ├─ globals.css           # 主题令牌、字体声明、动效
-│  └─ api/
-│     ├─ parse/route.ts     # POST  PDF 文本抽取（≤ 20 MB）
-│     ├─ defense/route.ts   # POST  SSE 多智能体答辩流（≤ 1.5 MB）
-│     └─ report/route.ts    # POST  报告汇总（≤ 1.5 MB，单次 JSON）
-├─ components/
-│  ├─ dashboard/            # 总控台卡片、评委阵列、态势雷达
-│  ├─ ingestion/            # 上传工作台、档案卡、遥测侧栏
-│  ├─ studio/               # 答辩室、评委面板、对话流、报告弹窗
-│  ├─ report/               # 报告工作台、评分雷达、分数环、修复提示
-│  ├─ providers/            # 语言与主题 Provider
-│  ├─ ui/                   # Button、Badge、PageHeader、T、品牌标识
-│  ├─ Navbar.tsx / Sidebar.tsx / SiteFooter.tsx
-│  └─ DynamicMetadata.tsx
-├─ lib/
-│  ├─ ai-agent.ts           # 服务端评委引擎、请求校验、流式协议
-│  ├─ defense-report.ts     # 报告生成与降级策略
-│  ├─ personas.ts           # 评委资料（客户端安全）
-│  ├─ report-dimensions.ts  # 四维评分定义
-│  ├─ report-verdict.ts     # 三级结论元数据
-│  ├─ report-session.ts     # 报告本地存取
-│  ├─ session.ts            # 档案会话交接（localStorage）
-│  ├─ pdf-parser.ts         # PDF 解析封装
-│  ├─ navigation.ts         # 路由表
-│  ├─ preferences.ts        # 主题 / 语言持久化
-│  └─ utils.ts              # 类名与格式化工具
-├─ locales/                 # en / cn 字典（shared、dashboard、upload、studio、report）
-├─ types/index.ts           # 全局类型定义
-├─ public/                  # logo.svg、HarmonyOS Sans 字体
-├─ tailwind.config.ts       # 主题令牌映射
-├─ next.config.mjs
-└─ package.json
+app/
+├─ page.tsx              总控台
+├─ upload/               档案导入（PDF / 文本）
+├─ studio/               答辩室（校准、质询、报告触发）
+├─ report/               分析报告
+├─ library/              报告档案库
+├─ judges/               评委中心（系统评委 / 自定义评委 / 知识库）
+├─ login/                登录与注册
+├─ admin/                管理台（AI、短信、功能开关、用户、日志）
+├─ video/                演示视频页
+├─ layout.tsx            根布局、主题与语言引导
+├─ globals.css           主题令牌、玻璃态、动效
+└─ api/
+   ├─ defense/route.ts   答辩流（SSE）
+   ├─ report/route.ts    报告编译 + 归档
+   ├─ reports/           报告读写（云端档案）
+   ├─ parse/route.ts     PDF 文本抽取
+   ├─ judges/**          评委 CRUD、知识库文件
+   ├─ files/**           档案与原件
+   ├─ logs/**            答辩日志
+   ├─ auth/**            登录、注册、登出、心跳
+   └─ admin/**           设置、用户、统计
+
+components/               dashboard / ingestion / studio / report / judges / admin / ui
+lib/                      AI 编排、报告、评委、存储、i18n（见技术文档）
+locales/                  cn / en 字典
+types/index.ts            跨层类型契约
+netlify/database/         版本化 SQL 迁移
+scripts/dev.mjs           本地启动（PGlite + Next）
+docs/                     技术文档
+public/                   字体、图标、头像
 ```
 
 ---
 
-## 6. 路由与接口
+## 5. 路由与接口
+
+### 页面
 
 | 路由 | 说明 |
 | --- | --- |
-| `/` | 总控台：当前档案、评委阵容、防御态势 |
-| `/upload` | 档案导入：PDF 上传、文本粘贴、示例载入 |
-| `/studio` | 答辩室：评委选择、流式交叉质询、报告生成 |
-| `/report` | 分析报告：评分、结论、漏洞与修复提示 |
+| `/` | 总控台：当前档案、评委阵容、态势概览 |
+| `/upload` | 档案导入：PDF 上传、文本粘贴、示例 |
+| `/studio` | 答辩室：场景校准、评委组、流式质询 |
+| `/report` | 报告详情：四维评分、结论、缺陷与修复 |
+| `/library` | 历史报告档案库 |
+| `/judges` | 评委中心：系统评委、自定义评委、知识库文件 |
+| `/login` | 手机号登录 / 注册 |
+| `/admin` | 管理台：AI 与短信配置、功能开关、用户与日志 |
+| `/video` | 演示视频 |
+
+### 接口（节选）
 
 | 接口 | 方法 | 说明 |
 | --- | --- | --- |
-| `/api/parse` | POST | `multipart/form-data`，字段 `file`；仅接受 PDF，上限 20 MB；返回 `{ text, pageCount }` |
-| `/api/defense` | POST | 返回 `text/event-stream`；事件为 `meta` / `delta` / `done` / `error`；请求体上限 1.5 MB |
-| `/api/report` | POST | 接收完整对话与项目上下文，返回单次 JSON 报告；请求体上限 1.5 MB |
+| `/api/defense` | POST | SSE：`meta` / `delta` / `handoff` / `done` / `error`；支持 `pressure`、`scenario`、`deepInquiry` |
+| `/api/report` | POST | 单次 JSON 报告；先归档再响应，返回 `{ report, archived }` |
+| `/api/reports` | GET/POST | 云端报告列表与上报（本地队列重试目标） |
+| `/api/parse` | POST | PDF / 文本抽取 |
+| `/api/judges` | GET/POST | 评委广场与创建 |
+| `/api/judges/[id]/files` | POST/GET | 评委知识库文件上传与列表 |
+| `/api/auth/*` | POST | 发送验证码、校验登录、登出、心跳 |
+| `/api/admin/settings` | GET/PUT | 全局设置（含 AI 提供方） |
 
-所有接口均声明 `runtime = "nodejs"` 且 `dynamic = "force-dynamic"`；`/api/defense` 与 `/api/report` 的错误响应统一为 `{ error: { code, message } }`，`/api/parse` 为 `{ error: string }`。
+错误响应统一为 `{ error: { code, message } }`，错误码见技术文档 5.2。
 
 ---
 
-## 7. 环境变量
+## 6. 环境变量
 
-参考 [`.env.example`](./.env.example)：
-
-| 变量 | 必填 | 默认值 | 说明 |
+| 变量 | 必填 | 默认 | 说明 |
 | --- | --- | --- | --- |
-| `OPENAI_API_KEY` | 是 | 无 | 模型密钥，仅服务端读取 |
-| `OPENAI_BASE_URL` | 否 | `https://api.openai.com/v1` | OpenAI 兼容接口地址 |
-| `OPENAI_MODEL` | 否 | `gpt-4o-mini` | 模型标识 |
+| `NETLIFY_DB_URL` | 否 | 由运行时注入 | 本地由 `scripts/dev.mjs` 注入；部署由 Netlify Database 注入 |
+| `VETRUM_ADMIN_PHONES` | 否 | 空 | 逗号分隔手机号，登录后固定为管理员；首个注册账号也会自动成为管理员 |
+| `VETRUM_SMS_SECRET` | 否 | 本地固定盐 | 验证码 HMAC 盐，生产必须设置 |
+| `VETRUM_SMS_DEBUG` | 否 | 空 | `1` 时接口响应返回验证码，便于本地/演示登录 |
 
-`.env.local` 已被 `.gitignore` 忽略，请勿提交任何真实密钥。
+模型与短信的**业务配置不在环境变量中**，而是存 `settings` 表并在 `/admin` 管理：
 
----
-
-## 8. 常用命令
-
-以下脚本与 `package.json` 完全一致：
-
-| npm | pnpm | 作用 |
-| --- | --- | --- |
-| `npm run dev` | `pnpm dev` | 启动开发服务器（热更新） |
-| `npm run build` | `pnpm build` | 生产构建 |
-| `npm run start` | `pnpm start` | 以生产模式启动（默认 3000 端口） |
-| `npm run lint` | `pnpm lint` | ESLint 检查 |
-| `npx tsc --noEmit` | `pnpm exec tsc --noEmit` | 类型检查（建议提交前执行） |
-
-> 仓库当前只包含 `package-lock.json`。若坚持使用 pnpm，首次 `pnpm install` 会依据该锁文件解析依赖并生成 `pnpm-lock.yaml`；如需与 npm 完全对齐，直接使用 `npm ci`。
+| 配置项 | 默认值 |
+| --- | --- |
+| `ai.baseUrl` | `https://api.deepseek.com` |
+| `ai.model` | `deepseek-flash` |
+| `ai.temperature` | 0.65 |
+| `ai.maxTokens` | 700 |
+| `features.ai` | 开 |
+| `guest.turnLimit` | 5 |
+| `defense.minDialogueChars` | 120 |
 
 ---
 
-## 9. 本地数据与隐私
+## 7. 常用命令
 
-- 档案快照存于 `localStorage`（键 `vetrum:active-project`），正文截断至 180,000 字符、最多 24 个分块，以适配浏览器配额。
-- 报告存于 `localStorage`（键 `vetrum:last-analysis`），刷新页面或重开浏览器后仍可查看，可通过页面操作清除。
-- 主题与语言偏好存于 `localStorage`（`vetrum:theme`、`vetrum:lang`）。
-- 服务端不落库、不写文件；模型密钥不进入客户端包，也不会在响应中回显。
-- 生产环境建议通过 HTTPS 反向代理访问，避免密钥与内容在传输链路上暴露。
+| 命令 | 作用 |
+| --- | --- |
+| `npm run dev` | 启动 PGlite + 迁移 + Next dev（等价 `node scripts/dev.mjs`） |
+| `npm run build` | 生产构建 |
+| `npm run start` | 生产模式启动（默认 3000） |
+| `npm run lint` | ESLint |
+| `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json` | 类型检查（不依赖 npm 包装） |
+| `curl -I http://localhost:3000/studio` | 页面健康检查 |
+
+本地数据库文件位于 `.netlify/database`。需要完全重置时，停止 dev 后删除该目录并重新启动即可（迁移会自动重建）。
 
 ---
 
-## 10. 部署
+## 8. 数据与隐私
 
-### Node 服务器（推荐）
+| 数据 | 位置 |
+| --- | --- |
+| 当前档案（摘要、节选、图片） | 浏览器 localStorage |
+| 场景 / 严苛度 / 评委阵容 | 浏览器 localStorage |
+| 最近一次报告 | `vetrum:last-analysis` |
+| 待上传报告队列 | `aegis.reports.pending` |
+| 账号、会话、自定义评委、知识库、报告归档、设置 | Netlify DB |
+| 模型密钥 | 数据库 `settings`，仅服务端读取 |
+
+- 模型密钥不会进入客户端包，也不会在响应中回显。
+- 访客模式有轮次上限（默认 5 轮），且只能使用系统评委。
+- 报告归档针对登录用户；访客报告仅保存在本地。
+- 生产部署请使用 HTTPS，避免会话 cookie 与内容在传输链路暴露。
+
+---
+
+## 9. 部署
+
+### Node 服务器
 
 ```bash
 npm ci
@@ -332,36 +314,55 @@ npm run build
 PORT=3000 npm start
 ```
 
-- 通过 Nginx 反向代理到 `127.0.0.1:3000`。
-- 在部署平台配置第 7 节的环境变量。
-- 若需容器化，可在 `next.config.mjs` 中启用 `output: "standalone"`，仅拷贝 `.next/standalone`、`.next/static` 与 `public` 即可运行。
+- 需要可达的 PostgreSQL，并以 `NETLIFY_DB_URL` 注入；启动前执行 `netlify/database/migrations` 下的迁移。
+- 配置第 6 节环境变量；登录后到 `/admin` 填写 AI 提供方配置。
+- 建议 Nginx 反向代理到 `127.0.0.1:3000`；SSE 需关闭缓冲（`proxy_buffering off`）。
 
-### Vercel
+### Netlify
+
+框架自动识别 Next.js；Netlify Database 会自动提供 `NETLIFY_DB_URL` 并应用迁移。在站点设置中补充第 6 节环境变量即可。
+
+---
+
+## 10. 复现性与验证
+
+**可复现**：代码与依赖版本、数据库迁移、页面与交互、请求校验、流式协议、报告结构与四维权重、结论阈值。
+
+**不保证逐字一致**：模型措辞受服务商、模型版本与采样影响；系统保证的是结构、状态、分数与结论可复现。
+
+**提交前检查**
 
 ```bash
-npx vercel
+node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json
+npm run build
 ```
 
-框架自动识别为 Next.js，环境变量在项目设置中配置即可。
+详细的确定性边界、意图控制策略与验证记录见 [`docs/TECHNICAL_DOCUMENTATION.md`](./docs/TECHNICAL_DOCUMENTATION.md)。
 
 ---
 
 ## 11. 常见问题
 
-**启动后答辩无响应或提示配置错误？**
-确认 `.env.local` 中 `OPENAI_API_KEY` 已填写，且 `OPENAI_BASE_URL` 可访问；修改环境变量后需重启开发服务器。
+**启动报 `Cannot find module 'node-gyp/bin/node-gyp.js'`？**
+本机 npm 包装损坏，直接运行 `node scripts/dev.mjs`，不需要重装依赖。
 
-**PDF 无法解析？**
-接口仅支持可提取文本的 PDF（≤ 20 MB）。扫描件、加密文件或纯图片 PDF 会返回 422，请改用粘贴文本方式导入。
+**答辩提示 AI 不可用？**
+进入 `/admin` 检查 `features.ai` 是否开启、`ai.apiKey` 是否已填写；修改后无需重启（设置读库）。
 
-**页面提示存储空间不足？**
-档案正文已做截断，若仍失败，请清理浏览器站点数据后重试。
+**登录收不到验证码？**
+开发环境短信默认关闭，验证码打印在服务端日志；或设置 `VETRUM_SMS_DEBUG=1` 通过接口响应获取。
 
-**浅色模式下按钮文字发暗？**
-本项目已将主色按钮文字固定为纯白字面色值，避免主题令牌重映射导致的反色；若仍异常，确认未覆盖 `globals.css` 中的主题变量。
+**报告没有出现在档案库？**
+确认已登录（访客报告只存本地）；若归档请求失败，登录后刷新会由本地队列自动重试。
+
+**PDF 解析失败？**
+仅支持可抽取文本的 PDF；扫描件、加密文件请改用粘贴文本。
+
+**本地数据库损坏或想重来？**
+停止 dev，删除 `.netlify/database`，重新 `npm run dev`。
 
 ---
 
 ## 12. 许可
 
-本仓库未声明开源许可，默认保留所有权利。如需对外分发，请先补充 `LICENSE` 并确认第三方资产（HarmonyOS Sans、Lucide、Recharts 等）的授权条款。
+本仓库未声明开源许可，默认保留所有权利。对外分发前请补充 `LICENSE`，并确认第三方资产（HarmonyOS Sans、HeroUI、Lucide、Recharts 等）的授权条款。

@@ -265,7 +265,8 @@ export type DefenseScenario =
   | "thesis"
   | "innovation"
   | "pitch"
-  | "journal";
+  | "journal"
+  | "custom";
 
 export interface DefenseDeepInquiry {
   judgeId: string;

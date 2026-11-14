@@ -12,6 +12,7 @@ const report = {
     innovation: "Innovation contest",
     pitch: "Investor pitch",
     journal: "Journal review",
+    custom: "Custom scenario",
   },
   printHeader: "Vetrum · Multidimensional Evaluation Report",
   empty: {
