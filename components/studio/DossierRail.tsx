@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { Progress } from "@heroui/react";
 import {
+  ChevronDown,
   ChevronRight,
   Database,
+  FileText,
   Layers,
   ShieldCheck,
   Sparkles,
@@ -13,12 +16,20 @@ import {
 import { CyberCard } from "@/components/CyberCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
+import { findChunkByQuote } from "@/lib/doc-reference";
 import type { TranslationKey } from "@/lib/i18n";
 import { cn, formatNumber } from "@/lib/utils";
 import type {
   DefenseProject,
   DefenseRoomPhase,
 } from "@/types";
+
+export const DOSSIER_LOCATE_EVENT = "dossier:locate";
+
+export interface DossierLocateDetail {
+  quote?: string;
+  chunkIndex?: number;
+}
 
 interface DossierRailProps {
   project: DefenseProject;
@@ -43,6 +54,58 @@ export function DossierRail({
 }: DossierRailProps) {
   const { t } = useLanguage();
   const confidence = Math.round(project.analysis.confidence * 100);
+  const chunks = project.document.chunks;
+  const [sourceOpen, setSourceOpen] = useState(true);
+  const [notice, setNotice] = useState<string | null>(null);
+  const sourceRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const timerRef = { current: 0 as number };
+
+    const handleLocate = (event: Event) => {
+      const detail = (event as CustomEvent<DossierLocateDetail>).detail;
+      if (!detail) return;
+
+      const match =
+        typeof detail.chunkIndex === "number"
+          ? chunks.find((chunk) => chunk.index === detail.chunkIndex) ?? null
+          : detail.quote
+            ? findChunkByQuote(chunks, detail.quote)?.chunk ?? null
+            : null;
+
+      if (!match) return;
+
+      setSourceOpen(true);
+      window.setTimeout(() => {
+        const node = sourceRef.current?.querySelector<HTMLElement>(
+          `[data-dossier-chunk="${match.index}"]`,
+        );
+        if (!node) return;
+
+        if (window.innerWidth >= 1024) {
+          node.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else {
+          setNotice(
+            t("studio.dossier.source.located").replace(
+              "{index}",
+              String(match.index + 1),
+            ),
+          );
+          window.clearTimeout(timerRef.current);
+          timerRef.current = window.setTimeout(() => setNotice(null), 2400);
+        }
+
+        node.classList.add("dossier-flash");
+        window.setTimeout(() => node.classList.remove("dossier-flash"), 2300);
+      }, 80);
+    };
+
+    window.addEventListener(DOSSIER_LOCATE_EVENT, handleLocate);
+    return () => {
+      window.removeEventListener(DOSSIER_LOCATE_EVENT, handleLocate);
+      window.clearTimeout(timerRef.current);
+    };
+  }, [chunks, t]);
 
   return (
     <CyberCard accent="none" className="overflow-hidden">
@@ -135,6 +198,89 @@ export function DossierRail({
               formatNumber(project.document.wordCount),
             )}
           />
+        </div>
+      </div>
+
+      <div className="border-t border-white/[0.055] px-4 py-3">
+        <button
+          type="button"
+          onClick={() => setSourceOpen((prev) => !prev)}
+          aria-expanded={sourceOpen}
+          className="flex w-full items-center gap-2 text-left"
+        >
+          <FileText className="h-3 w-3 text-slate-500" strokeWidth={1.6} />
+          <span className="text-[10px] uppercase tracking-[0.14em] text-slate-500">
+            {t("studio.dossier.source.title")}
+          </span>
+          <span className="ml-auto font-mono text-[7px] uppercase tracking-[0.12em] text-slate-600">
+            {t("studio.dossier.source.pages").replace(
+              "{count}",
+              String(project.document.pageCount),
+            )}{" "}
+            · {formatNumber(chunks.length)}
+          </span>
+          <ChevronDown
+            className={cn(
+              "h-3 w-3 text-slate-600 transition-transform duration-300",
+              sourceOpen && "rotate-180",
+            )}
+          />
+        </button>
+
+        {notice ? (
+          <p
+            role="status"
+            className="mt-2 rounded border border-[#2563eb]/25 bg-[#2563eb]/[0.06] px-2 py-1.5 text-[10px] text-slate-300"
+          >
+            {notice}
+          </p>
+        ) : null}
+
+        <div
+          className={cn(
+            "grid transition-[grid-template-rows] duration-300 ease-out print:grid-rows-[1fr]",
+            sourceOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+          )}
+        >
+          <div className="overflow-hidden">
+            <div className="mt-2 flex items-center justify-between gap-2 border-b border-white/[0.055] pb-1.5">
+              <span className="truncate font-mono text-[8px] uppercase tracking-[0.1em] text-slate-600">
+                {project.document.fileName}
+              </span>
+              <span className="shrink-0 font-mono text-[7px] uppercase tracking-[0.12em] text-slate-700">
+                {formatNumber(project.document.wordCount)}
+              </span>
+            </div>
+
+            <div
+              ref={sourceRef}
+              className="mt-2 max-h-[420px] space-y-3 overflow-y-auto pr-1"
+            >
+              {chunks.length === 0 ? (
+                <p className="px-1 py-2 text-[10.5px] text-slate-600">
+                  {t("studio.dossier.source.empty")}
+                </p>
+              ) : (
+                chunks.map((chunk) => (
+                  <article
+                    key={chunk.id}
+                    data-dossier-chunk={chunk.index}
+                    className="dossier-chunk scroll-mt-4 rounded-md border border-transparent px-2.5 py-2 transition-colors"
+                  >
+                    <span className="font-mono text-[7px] uppercase tracking-[0.14em] text-slate-700">
+                      {t("studio.dossier.source.segment").replace(
+                        "{index}",
+                        String(chunk.index + 1),
+                      )}
+                    </span>
+                    <p className="mt-1 whitespace-pre-wrap text-[11px] leading-[1.85] text-slate-400">
+                      {chunk.content}
+                    </p>
+                  </article>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       </div>
 

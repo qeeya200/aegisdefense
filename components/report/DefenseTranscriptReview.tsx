@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { MessagesSquare } from "lucide-react";
 import { Accordion, AccordionItem, Divider } from "@heroui/react";
@@ -14,10 +14,17 @@ import {
 } from "@/components/ui/ImagePreview";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { META_TAG_CLASS } from "@/components/studio/DefenseTranscript";
+import { ThreadFrame } from "@/components/studio/ThreadFrame";
+import {
+  collapseThreadWindow,
+  groupTranscriptByThread,
+} from "@/lib/defense-threads";
 import { getSystemJudge } from "@/lib/judges";
 import type { StoredTranscriptMessage } from "@/lib/report-session";
 import type { TranslationKey } from "@/lib/i18n";
 import type { JudgeStyle } from "@/types";
+
+const THREADS_STORAGE_KEY = "aegis.threads.expanded";
 
 const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
   sharp: "judges.styles.sharp",
@@ -40,6 +47,14 @@ export function DefenseTranscriptReview({
   const openRef = useRef(open);
   openRef.current = open;
   const [preview, setPreview] = useState<PreviewImage | null>(null);
+  const [expandAll, setExpandAll] = useState(false);
+  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (window.sessionStorage.getItem(THREADS_STORAGE_KEY) === "1") {
+      setExpandAll(true);
+    }
+  }, []);
 
   useEffect(() => {
     // Printing must always include the full transcript, even when the reader
@@ -69,14 +84,19 @@ export function DefenseTranscriptReview({
 
   // Mirror the live transcript: wrap-up turns close a round instead of
   // opening one, so they do not advance the round counter.
-  const roundByIndex = new Map<number, number>();
+  const roundByMessage = new Map<StoredTranscriptMessage, number>();
   let round = 0;
-  messages.forEach((message, index) => {
+  messages.forEach((message) => {
     if (message.role === "assistant" && !message.wrapUp) {
       round += 1;
-      roundByIndex.set(index, round);
+      roundByMessage.set(message, round);
     }
   });
+
+  const threads = groupTranscriptByThread(
+    messages,
+    (message) => message.judgeId ?? null,
+  );
 
   return (
     <>
@@ -132,39 +152,101 @@ export function DefenseTranscriptReview({
               </p>
             ) : (
               <div className="print-expand max-h-[520px] space-y-5 overflow-y-auto pr-1">
-                {messages.map((message, index) => {
-                  if (message.role === "user") {
-                    return (
-                      <CandidateRow
-                        key={`user-${index}`}
-                        message={message}
-                        onPreview={setPreview}
-                      />
-                    );
-                  }
+                {threads.length > 1 ? (
+                  <div className="flex justify-end print:hidden">
+                    <button
+                      type="button"
+                      onClick={() => setExpandAll((prev) => !prev)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.02] px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-500 transition-colors hover:border-[#2563eb]/35 hover:text-slate-300"
+                    >
+                      {expandAll
+                        ? t("studio.transcript.thread.collapseAll")
+                        : t("studio.transcript.thread.expandAll")}
+                    </button>
+                  </div>
+                ) : null}
 
+                {threads.map((thread) => {
+                  const root = thread.rootQuestion;
                   const speakerName =
                     (language === "cn"
-                      ? message.judgeNameZh || message.judgeName
-                      : message.judgeName) ?? null;
-                  const speakerRound = roundByIndex.get(index) ?? 0;
-                  const isCustom = message.judgeId
-                    ? !message.judgeId.startsWith("system:")
-                    : false;
+                      ? root.judgeNameZh || root.judgeName
+                      : root.judgeName) ?? null;
+                  const avatar = thread.judgeId
+                    ? getSystemJudge(thread.judgeId)?.avatar ?? null
+                    : null;
+                  const expanded = overrides[thread.id] ?? expandAll;
+                  const hiddenCount = collapseThreadWindow(
+                    thread.messages,
+                  ).hiddenCount;
 
                   return (
-                    <Fragment key={`assistant-${index}`}>
-                      {deepInquiryRounds.includes(speakerRound) ? (
-                        <DeepInquiryDivider />
-                      ) : null}
-                      <JudgeRow
-                        message={message}
-                        round={speakerRound}
-                        speakerName={speakerName}
-                        isCustom={isCustom}
-                        onPreview={setPreview}
-                      />
-                    </Fragment>
+                    <ThreadFrame
+                      key={thread.id}
+                      thread={thread}
+                      expanded={expanded}
+                      onToggle={() =>
+                        setOverrides((prev) => ({
+                          ...prev,
+                          [thread.id]: !expanded,
+                        }))
+                      }
+                      avatar={
+                        <UserAvatar
+                          user={{
+                            id: thread.judgeId ?? "judge",
+                            nickname: speakerName,
+                            avatar: root.judgeAvatar ?? avatar,
+                          }}
+                          size="sm"
+                          className="h-7 w-7"
+                        />
+                      }
+                      name={speakerName ?? t("report.transcript.judge")}
+                      roundsLabel={t("studio.transcript.round").replace(
+                        "{round}",
+                        String(thread.rounds),
+                      )}
+                      expandLabel={t(
+                        "studio.transcript.thread.expand",
+                      ).replace("{count}", String(hiddenCount))}
+                      collapseLabel={t("studio.transcript.thread.collapse")}
+                      render={(message) => {
+                        if (message.role === "user") {
+                          return (
+                            <CandidateRow
+                              message={message}
+                              onPreview={setPreview}
+                            />
+                          );
+                        }
+
+                        const speakerRound =
+                          roundByMessage.get(message) ?? 0;
+                        const rowName =
+                          (language === "cn"
+                            ? message.judgeNameZh || message.judgeName
+                            : message.judgeName) ?? null;
+                        const isCustom = message.judgeId
+                          ? !message.judgeId.startsWith("system:")
+                          : false;
+
+                        return (
+                          <>
+                            {deepInquiryRounds.includes(speakerRound) ? (
+                              <DeepInquiryDivider />
+                            ) : null}
+                            <JudgeRow
+                              message={message}
+                              round={speakerRound}
+                              speakerName={rowName}
+                              isCustom={isCustom}
+                              onPreview={setPreview}
+                            />
+                          </>
+                        );
+                      }}
+                    />
                   );
                 })}
               </div>

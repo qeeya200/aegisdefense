@@ -14,7 +14,11 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import { judgeName } from "@/lib/judges";
 import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import type { JudgeProfile, JudgeStyle } from "@/types";
+import type {
+  DefenseRoomPhase,
+  JudgeProfile,
+  JudgeStyle,
+} from "@/types";
 
 const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
   sharp: "judges.styles.sharp",
@@ -29,12 +33,16 @@ interface JudgeSquadPanelProps {
   judges: JudgeProfile[];
   onRemove: (id: string) => void;
   onReorder: (next: JudgeProfile[]) => void;
+  activeJudgeId?: string | null;
+  phase?: DefenseRoomPhase;
 }
 
 export function JudgeSquadPanel({
   judges,
   onRemove,
   onReorder,
+  activeJudgeId = null,
+  phase = "staged",
 }: JudgeSquadPanelProps) {
   const { t, language } = useLanguage();
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -73,7 +81,7 @@ export function JudgeSquadPanel({
       shadow="none"
       radius="lg"
       classNames={{
-        base: "overflow-hidden border border-line/70 bg-panel/80 backdrop-blur-sm",
+        base: "glass-surface overflow-hidden",
       }}
     >
       <CardHeader className="flex items-center gap-2 border-b border-white/[0.055] bg-white/[0.012] px-4 py-3.5">
@@ -108,6 +116,14 @@ export function JudgeSquadPanel({
           <div className="divide-y divide-white/[0.045]">
             {judges.map((judge) => {
               const name = judgeName(judge, language);
+              const holdsFloor = activeJudgeId === judge.id;
+              const activity = holdsFloor
+                ? phase === "streaming"
+                  ? "speaking"
+                  : phase === "thinking"
+                    ? "thinking"
+                    : "idle"
+                : "idle";
 
               return (
                 <div
@@ -141,6 +157,7 @@ export function JudgeSquadPanel({
                   className={cn(
                     "group flex items-center gap-2.5 px-3 py-3.5 transition-colors hover:bg-white/[0.018]",
                     sortable && "cursor-grab active:cursor-grabbing",
+                    holdsFloor && "judge-row-active",
                     draggingId === judge.id && "opacity-40",
                     overId === judge.id &&
                       "bg-[#2563eb]/[0.06] shadow-[inset_2px_0_0_0_rgba(37,99,235,0.65)]",
@@ -161,7 +178,7 @@ export function JudgeSquadPanel({
                           move(judge.id, 1);
                         }
                       }}
-                      className="grid h-7 w-4 shrink-0 cursor-grab place-items-center rounded text-slate-600 opacity-0 transition-opacity hover:text-slate-300 focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing [@media(hover:none)]:opacity-100"
+                      className="grid h-7 w-4 shrink-0 cursor-grab place-items-center rounded text-slate-500 transition-colors hover:text-slate-300 active:cursor-grabbing"
                     >
                       <GripVertical className="h-3.5 w-3.5" />
                     </span>
@@ -169,6 +186,7 @@ export function JudgeSquadPanel({
                   <UserAvatar
                     user={{ id: judge.id, nickname: name, avatar: judge.avatar }}
                     size="sm"
+                    activity={activity}
                     className="h-8 w-8"
                   />
                   <div className="min-w-0 flex-1">

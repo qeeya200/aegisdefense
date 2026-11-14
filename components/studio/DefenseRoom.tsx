@@ -9,6 +9,8 @@ import {
   FileText,
   Loader2,
   LockKeyhole,
+  Maximize2,
+  Minimize2,
   Radio,
   Terminal,
 } from "lucide-react";
@@ -37,7 +39,7 @@ import {
 import { stripJudgeSpeakerTag } from "@/lib/judges";
 import { loadProject } from "@/lib/session";
 import { persistDefenseReport } from "@/lib/report-session";
-import { createId } from "@/lib/utils";
+import { createId, cn } from "@/lib/utils";
 import type {
   AuthState,
   ChatImageAttachment,
@@ -182,6 +184,8 @@ export function DefenseRoom() {
   const [reportError, setReportError] = useState<string | null>(null);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [pendingJudge, setPendingJudge] = useState<JudgeProfile | null>(null);
+  const [focusMode, setFocusMode] = useState(false);
+  const [focusSwitching, setFocusSwitching] = useState(false);
 
   const messagesRef = useRef<DefenseRoomMessage[]>([]);
   const imageNoticeIdRef = useRef(0);
@@ -202,6 +206,57 @@ export function DefenseRoom() {
       reportAbortRef.current?.abort();
     };
   }, []);
+
+  // Focus mode: restore for this tab, mirror onto <body> so the global rails
+  // can hide, and drop everything again once the room unmounts.
+  useEffect(() => {
+    if (window.sessionStorage.getItem("aegis.focusMode") === "1") {
+      setFocusMode(true);
+    }
+    return () => {
+      delete document.body.dataset.focusMode;
+      window.sessionStorage.removeItem("aegis.focusMode");
+    };
+  }, []);
+
+  useEffect(() => {
+    if (focusMode) {
+      document.body.dataset.focusMode = "true";
+    } else {
+      delete document.body.dataset.focusMode;
+    }
+    window.sessionStorage.setItem("aegis.focusMode", focusMode ? "1" : "0");
+    setFocusSwitching(true);
+    const timer = window.setTimeout(() => setFocusSwitching(false), 320);
+    return () => window.clearTimeout(timer);
+  }, [focusMode]);
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.shiftKey &&
+        event.key.toLowerCase() === "f"
+      ) {
+        event.preventDefault();
+        setFocusMode((prev) => !prev);
+        return;
+      }
+      if (event.key !== "Escape" || !focusMode) return;
+      const active = document.activeElement as HTMLElement | null;
+      if (
+        active &&
+        (active.tagName === "INPUT" ||
+          active.tagName === "TEXTAREA" ||
+          active.isContentEditable)
+      ) {
+        return;
+      }
+      setFocusMode(false);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [focusMode]);
 
   useEffect(() => {
     let active = true;
@@ -930,12 +985,25 @@ export function DefenseRoom() {
 
   return (
     <>
-      <div className="grid gap-6 xl:grid-cols-12">
+      <div
+        className={cn(
+          "grid gap-6 transition-all duration-300 ease-out",
+          focusMode
+            ? "mx-auto w-full max-w-[760px] grid-cols-1"
+            : "xl:grid-cols-12",
+          focusSwitching && "pointer-events-none",
+        )}
+      >
         <CyberCard
           accent="cyan"
           bracket
           scan
-          className="flex h-[calc(100dvh-230px)] min-h-[620px] flex-col overflow-hidden xl:col-span-8"
+          className={cn(
+            "flex flex-col overflow-hidden",
+            focusMode
+              ? "h-[calc(100dvh-140px)] min-h-[520px]"
+              : "h-[calc(100dvh-230px)] min-h-[620px] xl:col-span-8",
+          )}
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.055] bg-white/[0.012] px-4 py-3 md:px-5">
             <div className="flex min-w-0 items-center gap-3">
@@ -956,6 +1024,36 @@ export function DefenseRoom() {
             </div>
 
             <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="subtle"
+                size="sm"
+                onClick={() => setFocusMode((prev) => !prev)}
+                title={
+                  focusMode
+                    ? t("studio.room.focus.exit")
+                    : t("studio.room.focus.enter")
+                }
+                aria-label={
+                  focusMode
+                    ? t("studio.room.focus.exit")
+                    : t("studio.room.focus.enter")
+                }
+                aria-pressed={focusMode}
+                className="h-7 gap-1.5 px-2 font-mono text-[8px]"
+              >
+                {focusMode ? (
+                  <Minimize2 className="h-3 w-3" />
+                ) : (
+                  <Maximize2 className="h-3 w-3" />
+                )}
+                <span className="hidden sm:inline">
+                  {focusMode
+                    ? t("studio.room.focus.exit")
+                    : t("studio.room.focus.enter")}
+                </span>
+              </Button>
+
               <Button
                 type="button"
                 variant="subtle"
@@ -1018,6 +1116,7 @@ export function DefenseRoom() {
             deepInquiry={deepInquiry}
             deepInquiryStartRounds={deepInquiryStartRounds}
             messages={messages}
+            chunks={project.document.chunks}
             phase={phase}
             error={error}
             busy={busy}
@@ -1044,9 +1143,12 @@ export function DefenseRoom() {
           />
         </CyberCard>
 
+        {focusMode ? null : (
         <div className="space-y-6 xl:col-span-4">
           <JudgeSquadPanel
             judges={selectedJudges}
+            activeJudgeId={pendingJudge?.id ?? null}
+            phase={phase}
             onRemove={(id) => {
               const next = selectedJudges.filter((judge) => judge.id !== id);
               setSelectedJudges(next);
@@ -1076,6 +1178,7 @@ export function DefenseRoom() {
             </span>
           </div>
         </div>
+        )}
       </div>
 
       <DefenseReportDialog

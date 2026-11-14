@@ -37,7 +37,7 @@ export function Navbar() {
       isBordered={false}
       isBlurred={false}
       classNames={{
-        base: "print:hidden sticky top-0 z-30 border-b border-white/[0.055] bg-canvas/10 backdrop-blur-2xl",
+        base: "app-navbar glass-edge-bottom print:hidden sticky top-0 z-30 bg-canvas/10 backdrop-blur-2xl",
         wrapper: "h-[68px] max-w-none px-4 md:px-6 lg:px-8",
       }}
     >

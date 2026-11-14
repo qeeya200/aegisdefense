@@ -68,10 +68,10 @@ export function JudgeCard({
       radius="lg"
       classNames={{
         base: cn(
-          "group relative flex h-full flex-col overflow-hidden border bg-panel/80 backdrop-blur-sm transition-[border-color,box-shadow,background-color] duration-200",
+          "glass-surface group relative flex h-full flex-col overflow-hidden",
           selected
-            ? "border-line shadow-soft"
-            : "border-line/50 hover:border-[#2563eb]/35 hover:shadow-soft",
+            ? "outline outline-1 outline-[#2563eb]/30"
+            : "glass-surface-interactive",
         ),
       }}
     >

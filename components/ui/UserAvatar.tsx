@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import type { OnlineStatus } from "@/types";
 
 export type UserAvatarSize = "xs" | "sm" | "md" | "lg";
+export type AvatarActivity = "idle" | "thinking" | "speaking";
 
 export interface UserAvatarIdentity {
   id?: string;
@@ -27,6 +28,7 @@ interface UserAvatarProps {
   user: UserAvatarIdentity | null;
   size?: UserAvatarSize;
   showStatus?: boolean;
+  activity?: AvatarActivity;
   className?: string;
 }
 
@@ -69,6 +71,7 @@ export function UserAvatar({
   user,
   size = "md",
   showStatus = false,
+  activity = "idle",
   className,
 }: UserAvatarProps) {
   const { t } = useLanguage();
@@ -76,14 +79,14 @@ export function UserAvatar({
   const nickname = user?.nickname ?? null;
   const phone = user?.phone ?? null;
   const avatar = user?.avatar ?? null;
-  const status = user?.status;
+  const presence = user?.status;
   const seed = user?.id || phone || nickname || "vetrum";
   const initial = avatarInitial(nickname, phone);
   const gradient = presetGradient(avatar) ?? fallbackGradient(seed);
   const hasImageAvatar = isDataAvatar(avatar) || isAssetAvatar(avatar);
   const displayName =
     nickname?.trim() || (phone ? `+86 ${phone}` : "Vetrum");
-  const statusLabel = status ? t(STATUS_LABEL_KEYS[status]) : null;
+  const statusLabel = presence ? t(STATUS_LABEL_KEYS[presence]) : null;
 
   return (
     <span
@@ -120,14 +123,38 @@ export function UserAvatar({
         }
       />
 
-      {showStatus && status ? (
+      {activity === "speaking" ? (
+        <span
+          aria-hidden="true"
+          data-activity="speaking"
+          className="avatar-speak-ring"
+        />
+      ) : null}
+
+      {activity === "thinking" ? (
+        <span
+          aria-hidden="true"
+          data-activity="thinking"
+          className="absolute -bottom-1 -right-1 flex items-center gap-[2px] rounded-full bg-[#ffffff] px-[3px] py-[3px] ring-1 ring-line/60 dark:bg-[#0f172a]"
+        >
+          {[0, 1, 2].map((index) => (
+            <span
+              key={index}
+              className="avatar-think-dot h-[3px] w-[3px] rounded-full bg-[#2563eb] dark:bg-[#93c5fd]"
+              style={{ animationDelay: `${index * 150}ms` }}
+            />
+          ))}
+        </span>
+      ) : null}
+
+      {showStatus && presence ? (
         <span
           aria-hidden="true"
           className={cn(
             "absolute -bottom-0.5 -right-0.5 rounded-full transition-colors duration-200",
             "ring-2 ring-[#ffffff] dark:ring-[#0f172a]",
             DOT_SIZE_CLASSES[size],
-            STATUS_DOT_CLASSES[status],
+            STATUS_DOT_CLASSES[presence],
           )}
         />
       ) : null}

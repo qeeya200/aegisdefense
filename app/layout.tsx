@@ -79,7 +79,7 @@ export default function RootLayout({
         <AppProviders>
           <Sidebar />
           <OnboardingHint />
-          <div className="flex min-h-screen flex-col transition-[padding-left] duration-300 ease-out lg:pl-[var(--sidebar-width)] print:pl-0">
+          <div className="app-shell flex min-h-screen flex-col transition-[padding-left] duration-300 ease-out lg:pl-[var(--sidebar-width)] print:pl-0">
             <Navbar />
             <main className="relative mx-auto w-full max-w-[1560px] flex-1 px-4 pb-8 md:px-6 lg:px-8 lg:pb-11">
               <PageTransition>{children}</PageTransition>

@@ -110,7 +110,7 @@ export function DefenseComposer({
   };
 
   return (
-    <div className="relative border-t border-white/[0.06] bg-surface/80 p-3.5 backdrop-blur-xl md:p-4">
+    <div className="relative border-t border-white/[0.06] bg-surface/85 p-3.5 md:p-4">
       {imageNotice ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-full z-30 flex justify-center px-4 pb-3">
           <Toast
@@ -123,10 +123,8 @@ export function DefenseComposer({
       <div
         ref={composerRef}
         className={cn(
-          "group relative rounded-xl border bg-black/35 transition-colors duration-300",
-          locked
-            ? "border-white/[0.06]"
-            : "border-white/[0.1] focus-within:border-cyan-400/40",
+          "glass-input group relative rounded-xl transition-colors duration-300",
+          locked && "opacity-85",
         )}
       >
         <span className="pointer-events-none absolute left-0 top-0 h-3 w-3 rounded-tl-xl border-l border-t border-cyan-300/25" />

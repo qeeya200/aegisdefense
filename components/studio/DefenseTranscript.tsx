@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -19,6 +19,11 @@ import {
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { ACCENT_STYLES } from "@/lib/agents";
+import {
+  collapseThreadWindow,
+  groupTranscriptByThread,
+} from "@/lib/defense-threads";
+import { extractQuotes, findChunkByQuote } from "@/lib/doc-reference";
 import { judgeName, stripJudgeSpeakerTag } from "@/lib/judges";
 import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -27,9 +32,14 @@ import type {
   DefenseDeepInquiry,
   DefenseRoomMessage,
   DefenseRoomPhase,
+  DocumentChunk,
   JudgeProfile,
   JudgeStyle,
 } from "@/types";
+import { ThreadFrame } from "./ThreadFrame";
+import { DOSSIER_LOCATE_EVENT } from "./DossierRail";
+
+const THREADS_STORAGE_KEY = "aegis.threads.expanded";
 
 const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
   sharp: "judges.styles.sharp",
@@ -52,6 +62,7 @@ interface DefenseTranscriptProps {
   deepInquiry?: DefenseDeepInquiry | null;
   deepInquiryStartRounds?: number[];
   messages: DefenseRoomMessage[];
+  chunks?: DocumentChunk[];
   phase: DefenseRoomPhase;
   error: string | null;
   busy: boolean;
@@ -68,15 +79,18 @@ export function DefenseTranscript({
   deepInquiry = null,
   deepInquiryStartRounds = [],
   messages,
+  chunks = [],
   phase,
   error,
   busy,
   onOpen,
   onRetry,
 }: DefenseTranscriptProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<PreviewImage | null>(null);
+  const [expandAll, setExpandAll] = useState(false);
+  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const openingJudge = judgingJudge ?? activeJudge ?? judges[0] ?? null;
 
   useEffect(() => {
@@ -93,6 +107,29 @@ export function DefenseTranscript({
       roundByAssistant.set(message.id, round);
     }
   }
+
+  const firstDeepRound =
+    deepInquiryStartRounds.length > 0
+      ? Math.min(...deepInquiryStartRounds)
+      : null;
+
+  const threads = groupTranscriptByThread(
+    messages,
+    (message) => (message.role === "user" ? null : message.judge?.id ?? null),
+  );
+  // The newest thread always shows in full so a fresh examiner reply never
+  // lands inside a folded block the user has not opened.
+  const latestThreadId = threads[threads.length - 1]?.id ?? null;
+
+  useEffect(() => {
+    if (window.sessionStorage.getItem(THREADS_STORAGE_KEY) === "1") {
+      setExpandAll(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    window.sessionStorage.setItem(THREADS_STORAGE_KEY, expandAll ? "1" : "0");
+  }, [expandAll]);
 
   const isEmpty = messages.length === 0;
 
@@ -160,38 +197,111 @@ export function DefenseTranscript({
         </div>
       ) : (
         <div className="space-y-5">
-          {messages.map((message) => {
-            if (message.role === "user") {
-              return (
-                <UserBubble
-                  key={message.id}
-                  message={message}
-                  viewer={viewer}
-                  onPreview={setPreview}
-                />
-              );
-            }
+          {threads.length > 1 ? (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setExpandAll((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.02] px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.14em] text-slate-500 transition-colors hover:border-[#2563eb]/35 hover:text-slate-300"
+              >
+                {expandAll
+                  ? t("studio.transcript.thread.collapseAll")
+                  : t("studio.transcript.thread.expandAll")}
+              </button>
+            </div>
+          ) : null}
 
+          {threads.map((thread) => {
             // Never fall back to the rotating "next" speaker here: it changes
             // between rounds and would relabel historical bubbles.
-            const speaker = message.judge ?? judges[0] ?? null;
+            const speaker = thread.judgeId
+              ? judges.find((judge) => judge.id === thread.judgeId) ?? null
+              : judges[0] ?? null;
             if (!speaker) return null;
 
-            const round = roundByAssistant.get(message.id) ?? 0;
+            const name = judgeName(speaker, language);
+            // While an answer is being processed the newest thread must stay
+            // open even if the reader collapsed it earlier.
+            const awaitingReply =
+              thread.id === latestThreadId &&
+              (phase === "thinking" || phase === "streaming");
+            const expanded = awaitingReply
+              ? true
+              : overrides[thread.id] ??
+                (expandAll || thread.id === latestThreadId);
+            const hiddenCount = collapseThreadWindow(
+              thread.messages,
+            ).hiddenCount;
 
             return (
-              <Fragment key={message.id}>
-                {deepInquiryStartRounds.includes(round) ? (
-                  <div className="flex items-center gap-3 py-1">
-                    <span className="h-px flex-1 bg-white/[0.06] dark:bg-white/[0.08]" />
-                    <span className="shrink-0 font-mono text-[8px] uppercase tracking-[0.18em] text-[#2563eb] dark:text-[#93c5fd]">
-                      {t("studio.room.deepInquiry.started")}
-                    </span>
-                    <span className="h-px flex-1 bg-white/[0.06] dark:bg-white/[0.08]" />
-                  </div>
-                ) : null}
-                <JudgeBubble message={message} judge={speaker} round={round} />
-              </Fragment>
+              <ThreadFrame
+                key={thread.id}
+                thread={thread}
+                expanded={expanded}
+                onToggle={() =>
+                  setOverrides((prev) => ({
+                    ...prev,
+                    [thread.id]: !expanded,
+                  }))
+                }
+                avatar={
+                  <UserAvatar
+                    user={{
+                      id: speaker.id,
+                      nickname: name,
+                      avatar: speaker.avatar,
+                    }}
+                    size="sm"
+                    className="h-7 w-7"
+                  />
+                }
+                name={name}
+                roundsLabel={t("studio.transcript.round").replace(
+                  "{round}",
+                  String(thread.rounds),
+                )}
+                expandLabel={t("studio.transcript.thread.expand").replace(
+                  "{count}",
+                  String(hiddenCount),
+                )}
+                collapseLabel={t("studio.transcript.thread.collapse")}
+                render={(message) => {
+                  if (message.role === "user") {
+                    return (
+                      <UserBubble
+                        message={message}
+                        viewer={viewer}
+                        onPreview={setPreview}
+                      />
+                    );
+                  }
+
+                  const round = roundByAssistant.get(message.id) ?? 0;
+
+                  return (
+                    <>
+                      {deepInquiryStartRounds.includes(round) ? (
+                        <div className="flex items-center gap-3 py-1">
+                          <span className="h-px flex-1 bg-white/[0.06] dark:bg-white/[0.08]" />
+                          <span className="shrink-0 font-mono text-[8px] uppercase tracking-[0.18em] text-[#2563eb] dark:text-[#93c5fd]">
+                            {t("studio.room.deepInquiry.started")}
+                          </span>
+                          <span className="h-px flex-1 bg-white/[0.06] dark:bg-white/[0.08]" />
+                        </div>
+                      ) : null}
+                      <JudgeBubble
+                        message={message}
+                        judge={speaker}
+                        round={round}
+                        chunks={chunks}
+                        inquiry={
+                          firstDeepRound !== null && round >= firstDeepRound
+                        }
+                      />
+                    </>
+                  );
+                }}
+              />
             );
           })}
 
@@ -347,10 +457,14 @@ function JudgeBubble({
   message,
   judge,
   round,
+  chunks,
+  inquiry = false,
 }: {
   message: DefenseRoomMessage;
   judge: JudgeProfile;
   round: number;
+  chunks: DocumentChunk[];
+  inquiry?: boolean;
 }) {
   const { t, language } = useLanguage();
   const accent = ACCENT_STYLES[judge.accent];
@@ -362,6 +476,7 @@ function JudgeBubble({
       <UserAvatar
         user={{ id: judge.id, nickname: name, avatar: judge.avatar }}
         size="md"
+        activity={message.streaming ? "speaking" : "idle"}
         className="mt-0.5"
       />
       <div className="min-w-0 max-w-[86%] flex-1">
@@ -394,14 +509,15 @@ function JudgeBubble({
 
         <div
           className={cn(
-            "rounded-xl border px-4 py-3 text-[13px] leading-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03)]",
+            "relative rounded-xl border px-4 py-3 text-[13px] leading-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03)]",
+            inquiry && "judge-bubble-inquiry",
             message.failed
               ? "border-rose-400/25 bg-rose-400/[0.045] text-rose-100/80"
               : cn(accent.border, "bg-white/[0.018] text-slate-200"),
           )}
         >
           <p className="whitespace-pre-wrap break-words">
-            {content}
+            <ReferenceText content={content} chunks={chunks} />
             {message.streaming ? (
               <span
                 className="ml-0.5 inline-block h-3.5 w-[6px] translate-y-0.5 animate-pulse"
@@ -425,6 +541,62 @@ function JudgeBubble({
   );
 }
 
+/**
+ * Examiner text with quoted source spans turned into locator buttons. Quotes
+ * that no longer match the attached document stay as plain text, so a stale
+ * reference never produces a dead control or a console error.
+ */
+function ReferenceText({
+  content,
+  chunks,
+}: {
+  content: string;
+  chunks: DocumentChunk[];
+}) {
+  const spans = extractQuotes(content);
+  if (spans.length === 0) return <>{content}</>;
+
+  const nodes: ReactNode[] = [];
+  let cursor = 0;
+
+  spans.forEach((span) => {
+    if (span.start > cursor) {
+      nodes.push(content.slice(cursor, span.start));
+    }
+
+    const match = findChunkByQuote(chunks, span.quote);
+    if (match) {
+      nodes.push(
+        <button
+          key={`ref-${span.start}`}
+          type="button"
+          className="dossier-quote"
+          title={span.quote}
+          onClick={() =>
+            window.dispatchEvent(
+              new CustomEvent(DOSSIER_LOCATE_EVENT, {
+                detail: { quote: span.quote, chunkIndex: match.index },
+              }),
+            )
+          }
+        >
+          {span.quote}
+        </button>,
+      );
+    } else {
+      nodes.push(content.slice(span.start, span.end));
+    }
+
+    cursor = span.end;
+  });
+
+  if (cursor < content.length) {
+    nodes.push(content.slice(cursor));
+  }
+
+  return <>{nodes}</>;
+}
+
 function JudgeThinkingRow({ judge }: { judge: JudgeProfile }) {
   const { t, language } = useLanguage();
   const accent = ACCENT_STYLES[judge.accent];
@@ -435,6 +607,7 @@ function JudgeThinkingRow({ judge }: { judge: JudgeProfile }) {
       <UserAvatar
         user={{ id: judge.id, nickname: name, avatar: judge.avatar }}
         size="md"
+        activity="thinking"
         className="mt-0.5"
       />
       <div className="min-w-0 max-w-[86%] flex-1">

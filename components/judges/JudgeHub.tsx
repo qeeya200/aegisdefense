@@ -385,7 +385,7 @@ export function JudgeHub() {
   return (
     <div className="space-y-5">
       <section className="space-y-3">
-        <div className="overflow-hidden rounded-xl border border-line/50 bg-panel/80 backdrop-blur-sm">
+        <div className="glass-surface overflow-hidden rounded-xl">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.055] px-4 py-3">
           <Tabs
             aria-label={`${t("judges.hub.tabs.system")} / ${t("judges.hub.tabs.mine")} / ${t("judges.hub.tabs.plaza")}`}

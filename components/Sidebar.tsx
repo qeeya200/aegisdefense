@@ -62,7 +62,7 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="print:hidden fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-width)] flex-col border-r border-white/[0.055] bg-canvas/10 backdrop-blur-2xl transition-[width] duration-300 ease-out lg:flex">
+    <aside className="app-sidebar glass-edge-right print:hidden fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-width)] flex-col bg-canvas/10 backdrop-blur-2xl transition-[width] duration-300 ease-out lg:flex">
       <div
         className={cn(
           "flex h-[86px] shrink-0 items-center",

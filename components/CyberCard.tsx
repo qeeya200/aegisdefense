@@ -36,9 +36,8 @@ export function CyberCard({
       data-scan={scan || undefined}
       classNames={{
         base: cn(
-          "relative overflow-hidden border border-line/50 bg-panel/80 backdrop-blur-sm print:break-inside-avoid print:overflow-visible print:bg-panel",
-          interactive &&
-            "transition-colors duration-200 hover:border-cyan-400/40",
+          "glass-surface relative overflow-hidden print:break-inside-avoid print:overflow-visible",
+          interactive && "glass-surface-interactive",
           className,
         ),
       }}

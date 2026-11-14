@@ -1,6 +1,10 @@
 const studio = {
   room: {
     chamber: "Defense room",
+    focus: {
+      enter: "Focus mode",
+      exit: "Exit focus",
+    },
     report: {
       compileHint: "Generate a report from this transcript",
       requiresQuestion: "At least one agent judge question is needed",
@@ -57,6 +61,12 @@ const studio = {
     imageAlt: "Attached image",
     copy: "Copy",
     copied: "Copied",
+    thread: {
+      expand: "Show {count} more rounds",
+      collapse: "Collapse thread",
+      expandAll: "Expand all",
+      collapseAll: "Collapse all",
+    },
   },
   composer: {
     placeholder: {
@@ -106,6 +116,13 @@ const studio = {
     evidence: "Evidence",
     words: "{count} words",
     swap: "Change dossier",
+    source: {
+      title: "Source document",
+      pages: "{count} pages",
+      segment: "Segment {index}",
+      located: "Highlighted segment {index}",
+      empty: "No source text available for this dossier",
+    },
     phase: {
       standby: "Ready",
       formulating: "Thinking",

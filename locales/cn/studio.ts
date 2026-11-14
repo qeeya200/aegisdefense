@@ -1,6 +1,10 @@
 const studio = {
   room: {
     chamber: "答辩室",
+    focus: {
+      enter: "专注模式",
+      exit: "退出专注",
+    },
     report: {
       compileHint: "基于本次答辩记录生成评审报告",
       requiresQuestion: "至少需要智能评委提出一个问题",
@@ -53,6 +57,12 @@ const studio = {
     imageAlt: "附图",
     copy: "复制",
     copied: "已复制",
+    thread: {
+      expand: "展开其余 {count} 轮",
+      collapse: "收起线索",
+      expandAll: "展开全部",
+      collapseAll: "收起全部",
+    },
   },
   composer: {
     placeholder: {
@@ -102,6 +112,13 @@ const studio = {
     evidence: "证据",
     words: "共 {count} 词",
     swap: "更换档案",
+    source: {
+      title: "原文文档",
+      pages: "{count} 页",
+      segment: "第 {index} 段",
+      located: "已在第 {index} 段高亮",
+      empty: "该档案暂无可用原文",
+    },
     phase: {
       standby: "就绪",
       formulating: "构思问题",
