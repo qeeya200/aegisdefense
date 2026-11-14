@@ -24,6 +24,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/ui/PageSkeleton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { HISTORY_REPORT_LOADED_EVENT } from "@/lib/history";
+import { getSystemJudge } from "@/lib/judges";
 import type { TranslationKey } from "@/lib/i18n";
 import {
   REPORT_DIMENSIONS,
@@ -622,7 +623,7 @@ function JudgeColumn({
           user={{
             id: judge.id,
             nickname: displayName,
-            avatar: judge.avatar ?? null,
+            avatar: judge.avatar ?? getSystemJudge(judge.id)?.avatar ?? null,
           }}
           size="sm"
           className="h-8 w-8"

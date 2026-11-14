@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/ImagePreview";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { META_TAG_CLASS } from "@/components/studio/DefenseTranscript";
+import { getSystemJudge } from "@/lib/judges";
 import type { StoredTranscriptMessage } from "@/lib/report-session";
 import type { TranslationKey } from "@/lib/i18n";
 import type { JudgeStyle } from "@/types";
@@ -264,6 +265,11 @@ function JudgeRow({
   const styleLabel = message.judgeStyle
     ? t(STYLE_KEYS[message.judgeStyle])
     : null;
+  // Older archived transcripts stored no avatar; fall back to the live preset
+  // so system judges always show their portrait.
+  const fallbackAvatar = message.judgeId
+    ? getSystemJudge(message.judgeId)?.avatar ?? null
+    : null;
 
   return (
     <div className="chat-message flex animate-fade-up gap-3">
@@ -271,7 +277,7 @@ function JudgeRow({
         user={{
           id: message.judgeId ?? "judge",
           nickname: speakerName,
-          avatar: message.judgeAvatar ?? null,
+          avatar: message.judgeAvatar ?? fallbackAvatar,
         }}
         size="md"
         className="mt-0.5"

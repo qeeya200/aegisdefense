@@ -49,6 +49,16 @@ export function isDataAvatar(
   return Boolean(value && ALLOWED_DATA_PREFIX.test(value));
 }
 
+/** Static asset path shipped with the app, e.g. `/sa.png` for preset judges. */
+export function isAssetAvatar(
+  value: string | null | undefined,
+): value is string {
+  return Boolean(
+    value && value.startsWith("/") && !value.startsWith("//"),
+  );
+}
+
+
 /** Server-side guard for values accepted by `PATCH /api/auth/me`. */
 export function isValidAvatarValue(value: string): boolean {
   if (value.startsWith("preset:")) return isPresetAvatar(value);

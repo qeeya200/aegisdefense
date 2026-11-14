@@ -4,6 +4,7 @@ import {
 } from "@/lib/ai-agent";
 import { getEffectiveProviderConfig } from "@/lib/ai-config";
 import { getSessionUser } from "@/lib/auth";
+import { isAssetAvatar } from "@/lib/avatars";
 import { getGlobalSettings } from "@/lib/db";
 import { generateDefenseReport } from "@/lib/defense-report";
 import { getOwnedJudge } from "@/lib/judges-db";
@@ -35,7 +36,9 @@ async function resolveReportJudges(
       name: profile.name,
       nameZh: profile.nameZh ?? null,
       avatar:
-        profile.avatar && profile.avatar.startsWith("preset:")
+        profile.avatar &&
+        (profile.avatar.startsWith("preset:") ||
+          isAssetAvatar(profile.avatar))
           ? profile.avatar
           : null,
       style: profile.style,

@@ -260,6 +260,29 @@
       linear-gradient(90deg, rgb(255 255 255 / 0.012) 1px, transparent 1px);
   }
 
+  /* Account menu hero: a dedicated gradient per theme, so the labels keep
+     their contrast without any scrim (dark navy = light text, sky = dark text). */
+  .account-hero-bg {
+    background-color: rgb(var(--elevated));
+    background-image: url("/info-dark.png");
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    transition: filter 200ms ease;
+  }
+
+  .account-hero-bg:hover {
+    filter: brightness(1.08);
+  }
+
+  [data-theme="light"] .account-hero-bg {
+    background-image: url("/info-light.png");
+  }
+
+  [data-theme="light"] .account-hero-bg:hover {
+    filter: brightness(0.98);
+  }
+
   .bg-dots {
     background-image: radial-gradient(
       rgb(var(--slate-400) / 0.18) 0.75px,
@@ -399,43 +422,9 @@ html.lang-transition main {
   }
 }
 
-/* Report compiler: layered radar loader and indeterminate progress shimmer. */
-.report-loader-ring {
-  animation: report-loader-ring 2.8s ease-in-out infinite;
-}
-
-.report-loader-orbit {
-  animation: report-loader-orbit 18s linear infinite;
-}
-
-.report-loader-orbit-reverse {
-  animation: report-loader-orbit 26s linear infinite reverse;
-}
-
-.report-loader-sweep {
-  animation: report-loader-orbit 3.6s linear infinite;
-}
-
+/* Report compiler: status text swap while the verdict is being assembled. */
 .report-status-enter {
   animation: report-status-enter 0.45s ease-out both;
-}
-
-@keyframes report-loader-ring {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.94);
-  }
-  50% {
-    opacity: 0.8;
-    transform: scale(1.03);
-  }
-}
-
-@keyframes report-loader-orbit {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 @keyframes report-status-enter {
@@ -450,10 +439,6 @@ html.lang-transition main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .report-loader-ring,
-  .report-loader-orbit,
-  .report-loader-orbit-reverse,
-  .report-loader-sweep,
   .report-status-enter {
     animation: none;
   }

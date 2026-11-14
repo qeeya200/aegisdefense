@@ -5,6 +5,7 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 import {
   avatarInitial,
   fallbackGradient,
+  isAssetAvatar,
   isDataAvatar,
   presetGradient,
 } from "@/lib/avatars";
@@ -79,7 +80,7 @@ export function UserAvatar({
   const seed = user?.id || phone || nickname || "vetrum";
   const initial = avatarInitial(nickname, phone);
   const gradient = presetGradient(avatar) ?? fallbackGradient(seed);
-  const hasDataAvatar = isDataAvatar(avatar);
+  const hasImageAvatar = isDataAvatar(avatar) || isAssetAvatar(avatar);
   const displayName =
     nickname?.trim() || (phone ? `+86 ${phone}` : "Vetrum");
   const statusLabel = status ? t(STATUS_LABEL_KEYS[status]) : null;
@@ -96,7 +97,7 @@ export function UserAvatar({
       )}
     >
       <Avatar
-        src={hasDataAvatar ? avatar : undefined}
+        src={hasImageAvatar ? avatar : undefined}
         alt={displayName}
         showFallback
         radius="full"

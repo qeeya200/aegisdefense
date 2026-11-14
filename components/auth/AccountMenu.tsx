@@ -342,9 +342,10 @@ export function AccountMenu() {
             endContent={<Pencil className="h-3 w-3" />}
             onPress={openProfileEditor}
             classNames={{
-              base: "gap-3 rounded-lg bg-elevated px-3.5 py-3 data-[hover=true]:bg-elevated/80",
+              base: "account-hero-bg gap-3 rounded-lg px-3.5 py-3",
               title:
                 "text-[13px] font-semibold tracking-[-0.01em] text-slate-100",
+              description: "font-mono text-[10px] text-slate-200/90",
             }}
           >
             {displayName}

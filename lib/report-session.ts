@@ -8,6 +8,7 @@ import type {
   MentorPersonaId,
 } from "@/types";
 import { archiveDefenseReport } from "@/lib/history";
+import { isAssetAvatar } from "@/lib/avatars";
 
 const STORAGE_KEY = "vetrum:last-analysis";
 
@@ -106,7 +107,8 @@ function toTranscript(
       entry.judgeName = judge.name;
       entry.judgeNameZh = judge.nameZh ?? null;
       entry.judgeAvatar =
-        judge.avatar && judge.avatar.startsWith("preset:")
+        judge.avatar &&
+        (judge.avatar.startsWith("preset:") || isAssetAvatar(judge.avatar))
           ? judge.avatar
           : null;
       entry.judgeStyle = judge.style;
@@ -183,7 +185,8 @@ function parseTranscript(value: unknown): StoredTranscriptMessage[] {
         : undefined;
     const judgeAvatar =
       typeof entry.judgeAvatar === "string" &&
-      entry.judgeAvatar.startsWith("preset:")
+      (entry.judgeAvatar.startsWith("preset:") ||
+        isAssetAvatar(entry.judgeAvatar))
         ? entry.judgeAvatar
         : null;
     const judgeStyle =
