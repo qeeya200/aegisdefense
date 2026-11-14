@@ -10,6 +10,7 @@ import type {
   DefenseChatMessage,
   DefenseDeepInquiry,
   DefensePressure,
+  DefenseScenario,
   DefenseProjectContext,
   DefenseRequestPayload,
   DocumentFigure,
@@ -360,6 +361,7 @@ export function parseDefenseRequest(input: unknown): DefenseRequestPayload {
     language: parseLanguage(input.language),
     deepInquiry: parseDeepInquiry(input.deepInquiry),
     pressure: parsePressure(input.pressure),
+    scenario: parseScenario(input.scenario),
   };
 }
 
@@ -387,8 +389,12 @@ function parseDeepInquiry(value: unknown): DefenseDeepInquiry | undefined {
     typeof value.trigger === "string" && value.trigger.trim()
       ? value.trigger.trim().slice(0, 200)
       : null;
+  const round =
+    typeof value.round === "number" && Number.isFinite(value.round)
+      ? Math.min(3, Math.max(1, Math.round(value.round)))
+      : 1;
 
-  return { judgeId, trigger };
+  return { judgeId, trigger, round };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -407,6 +413,8 @@ export interface DefenseOrchestrationInput {
   provider?: DefenseProviderConfig;
   /** Session-level pressure; only affects the turn it is sent with. */
   pressure?: DefensePressure;
+  /** Defense setting the panel calibrates its criteria against. */
+  scenario?: DefenseScenario;
 }
 
 export interface DefenseOrchestration {
@@ -436,6 +444,24 @@ const PRESSURE_OVERLAY: Record<DefensePressure, string> = {
   relentless: `SESSION PRESSURE: RELENTLESS. Go straight at the weakest link in the dossier and name it plainly. Push back hard on hand-waving, unfalsifiable claims, and missing numbers. Every follow-up must attack the weakest sentence of the previous answer, and up to three consecutive follow-ups on the same point are allowed. No praise, no summarising, no softening.`,
 };
 
+const SCENARIO_OVERLAY: Record<DefenseScenario, string> = {
+  coursework: `SCENARIO: COURSEWORK. Judge completeness, adherence to the brief, and grasp of fundamentals. Weigh clarity of method above novelty; hard questions should test whether the author truly understands what they built.`,
+  thesis: `SCENARIO: THESIS DEFENSE. Judge workload, novelty boundaries, reproducibility, and methodological soundness. Separate what is genuinely new from what is incremental, and ask how the results could be reproduced.`,
+  innovation: `SCENARIO: INNOVATION COMPETITION. Judge the business model, team capability, real market need, and feasibility of landing it. Probe unit economics and evidence of actual adoption rather than projections.`,
+  pitch: `SCENARIO: INVESTOR PITCH. Judge market size, unit economics, moat, traction, and growth path. Be blunt about unsupported market numbers and hand-waved distribution plans.`,
+  journal: `SCENARIO: TOP-TIER JOURNAL REVIEW. Judge methodological rigor, experimental design, baselines, ablations, and statistical significance. Treat every claim as requiring evidence and flag anything that would not survive peer review.`,
+};
+
+function parseScenario(value: unknown): DefenseScenario | undefined {
+  return value === "coursework" ||
+    value === "thesis" ||
+    value === "innovation" ||
+    value === "pitch" ||
+    value === "journal"
+    ? value
+    : undefined;
+}
+
 function pressureAggressiveness(
   pressure: DefensePressure,
   fallback: number,
@@ -445,15 +471,37 @@ function pressureAggressiveness(
   return fallback;
 }
 
-/** Deep-inquiry sequences have no round cap: each matching answer extends it. */
-
+/** Deep-inquiry sequences escalate in three steps: verify, probe borders, scaffold. */
 function buildDeepInquiryDirective(state: DefenseDeepInquiry): string {
   const focus = state.trigger
     ? ` The sequence was triggered by this test point: "${state.trigger}".`
     : "";
+  const round = Math.min(3, Math.max(1, state.round ?? 1));
 
-  return `TASK FOR THIS TURN — DEEP INQUIRY MODE. Stay on the exact same line of attack as your previous question; do not open a new topic and do not rotate to another dimension.${focus}
-Take the candidate's latest answer and isolate ONE logical gap: an unsupported inference, a missing mechanism, a contradiction, an unproven assumption, or evidence that does not actually establish the claim. Name that gap in one short clause, then ask exactly one sharper follow-up that forces evidence for that exact gap. Do not repeat the previous wording, do not let an evasion pass, and do not accept a restatement as proof.`;
+  if (round >= 3) {
+    return `TASK FOR THIS TURN — DEEP INQUIRY, STEP 3 OF 3 (SCAFFOLDING). The candidate could not defend the previous claim.${focus}
+Stop pressing. First state plainly what is missing from the answer in one short sentence. Then hand the candidate two concrete angles they could use to recover — label them A and B, one clause each, both grounded in the dossier. Close with exactly one question that can be answered using either angle, so the candidate has a way back in. Never mock, never lecture, and never lower the bar into praise.`;
+  }
+
+  if (round === 2) {
+    return `TASK FOR THIS TURN — DEEP INQUIRY, STEP 2 OF 3 (BOUNDARY PROBE). Stay on the exact same line of attack as your previous question.${focus}
+Take the claim the candidate just made and test its boundary: what breaks at ten times the scale, a stricter constraint, a different deployment environment, or an adversarial input? Ask exactly one question that forces a concrete number, mechanism, or failure mode — not a restatement.`;
+  }
+
+  return `TASK FOR THIS TURN — DEEP INQUIRY, STEP 1 OF 3 (BASIC VERIFICATION). Stay on the exact same line of attack as your previous question; do not open a new topic and do not rotate to another dimension.${focus}
+Ask exactly one foundational question that lets the candidate show they understand their own choice: why this option rather than the obvious alternative, what mechanism makes it work, or which evidence actually supports the claim. Keep it answerable in one or two sentences, and do not stack multiple demands.`;
+}
+
+function isEvasiveAnswer(text: string, language: "cn" | "en"): boolean {
+  const trimmed = text.trim();
+  const size =
+    language === "cn"
+      ? trimmed.replace(/\s/g, "").length
+      : trimmed.split(/\s+/).filter(Boolean).length;
+  if (size < (language === "cn" ? 24 : 14)) return true;
+  return /没考虑|没有考虑|不确定|还没|暂时没|后续(会)?补|不太清楚|不知道|尚未|not sure|haven'?t (considered|thought)|no idea|to be determined|tbd|not yet/i.test(
+    trimmed,
+  );
 }
 
 function buildWrapUpDirective(nextJudgeName: string): string {
@@ -704,6 +752,7 @@ function buildSystemPrompt(
   wrapUpNextJudge?: string | null,
   forceHandoff = false,
   pressure: DefensePressure = "standard",
+  scenario?: DefenseScenario,
 ): string {
   const directive = deepInquiry
     ? buildDeepInquiryDirective(deepInquiry)
@@ -741,6 +790,7 @@ function buildSystemPrompt(
     buildDossierBlock(project),
     buildVoiceLock(profile),
     PRESSURE_OVERLAY[pressure],
+    scenario ? SCENARIO_OVERLAY[scenario] : "",
     directive,
   ]
     .filter(Boolean)
@@ -938,10 +988,25 @@ export async function orchestrateDefenseStream(
       input.abortSignal,
     );
     judge = continuingJudge;
-    if (decision.deep) {
+    const currentRound = Math.min(3, Math.max(1, incoming.round ?? 1));
+    if (isEvasiveAnswer(lastAnswer, language)) {
+      // A dodge never ends the thread: escalate the ladder instead of wrapping.
+      // Once step 3 (scaffolding) has been offered, a still-empty answer ends
+      // the sequence so the panel does not stall on one point forever.
+      if (currentRound >= 3) {
+        wrapUpNextJudge = announcedNext(continuingJudge);
+      } else {
+        deepInquiry = {
+          judgeId: continuingJudge.profile.id,
+          trigger: decision.trigger ?? incoming.trigger,
+          round: currentRound + 1,
+        };
+      }
+    } else if (decision.deep) {
       deepInquiry = {
         judgeId: continuingJudge.profile.id,
         trigger: decision.trigger,
+        round: currentRound,
       };
     } else {
       wrapUpNextJudge = announcedNext(continuingJudge);
@@ -961,8 +1026,12 @@ export async function orchestrateDefenseStream(
         input.abortSignal,
       );
       judge = asker;
-      if (decision.deep) {
-        deepInquiry = { judgeId: asker.profile.id, trigger: decision.trigger };
+      if (decision.deep || isEvasiveAnswer(lastAnswer, language)) {
+        deepInquiry = {
+          judgeId: asker.profile.id,
+          trigger: decision.trigger,
+          round: 1,
+        };
       } else {
         wrapUpNextJudge = announcedNext(asker);
       }
@@ -988,6 +1057,7 @@ export async function orchestrateDefenseStream(
     wrapUpNextJudge,
     input.forceNextJudge === true,
     input.pressure ?? "standard",
+    input.scenario,
   );
   const chatHistory = buildChatHistory(
     input.messages,

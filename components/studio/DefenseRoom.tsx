@@ -51,9 +51,11 @@ import type {
   DefenseReport,
   DefenseRoomMessage,
   DefenseRoomPhase,
+  DefenseScenario,
   JudgeProfile,
   MentorPersonaId,
 } from "@/types";
+import { DefenseCalibration } from "./DefenseCalibration";
 import { DefenseComposer } from "./DefenseComposer";
 import {
   DefenseReportDialog,
@@ -188,6 +190,8 @@ export function DefenseRoom() {
   const [focusMode, setFocusMode] = useState(false);
   const [focusSwitching, setFocusSwitching] = useState(false);
   const [pressure, setPressure] = useState<DefensePressure>("standard");
+  const [scenario, setScenario] = useState<DefenseScenario>("thesis");
+  const [calibrationDone, setCalibrationDone] = useState(false);
 
   const messagesRef = useRef<DefenseRoomMessage[]>([]);
   const imageNoticeIdRef = useRef(0);
@@ -213,6 +217,25 @@ export function DefenseRoom() {
   useEffect(() => {
     const saved = window.localStorage.getItem("aegis.defense.pressure");
     if (saved === "calm" || saved === "relentless") setPressure(saved);
+    const savedScenario = window.localStorage.getItem("aegis.defense.scenario");
+    if (
+      savedScenario === "coursework" ||
+      savedScenario === "thesis" ||
+      savedScenario === "innovation" ||
+      savedScenario === "pitch" ||
+      savedScenario === "journal"
+    ) {
+      setScenario(savedScenario);
+    }
+  }, []);
+
+  const handleScenarioChange = useCallback((next: DefenseScenario) => {
+    setScenario(next);
+    try {
+      window.localStorage.setItem("aegis.defense.scenario", next);
+    } catch {
+      // Storage can be unavailable; the session still uses the new value.
+    }
   }, []);
 
   const handlePressureChange = useCallback(
@@ -223,7 +246,6 @@ export function DefenseRoom() {
       } catch {
         // Storage can be unavailable; the session still uses the new value.
       }
-      if (next === "standard") return;
       setFeatureNotice({
         id: Date.now(),
         message: t("studio.room.pressure.changed").replace(
@@ -475,6 +497,7 @@ export function DefenseRoom() {
             judgeIds: selectedJudges.map((judge) => judge.id),
             deepInquiry: deepInquiry ?? undefined,
             pressure,
+            scenario,
             language,
           }),
           signal: controller.signal,
@@ -712,6 +735,7 @@ export function DefenseRoom() {
       authState,
       deepInquiry,
       pressure,
+      scenario,
       commitMessages,
       t,
       language,
@@ -748,6 +772,7 @@ export function DefenseRoom() {
     setDeepInquiry(null);
     setDeepInquiryStartRounds([]);
     setPendingJudge(null);
+    setCalibrationDone(false);
   }, []);
 
   const handleGenerateReport = useCallback(async () => {
@@ -780,6 +805,7 @@ export function DefenseRoom() {
           messages: history,
           judgeIds: selectedJudges.map((judge) => judge.id),
           pressure,
+          scenario,
           language,
         }),
         signal: controller.signal,
@@ -826,6 +852,7 @@ export function DefenseRoom() {
         messagesRef.current,
         deepInquiryStartRounds,
         pressure,
+        scenario,
       );
       if (stored && !archivedOnServer) {
         // Guests, or servers that failed to archive, fall back to the client
@@ -859,6 +886,7 @@ export function DefenseRoom() {
     selectedJudges,
     deepInquiryStartRounds,
     pressure,
+    scenario,
     router,
     clearDefenseRecord,
   ]);
@@ -877,8 +905,10 @@ export function DefenseRoom() {
     }
   };
 
-  const handleOpen = () => {
-    if (project && !busy) void runTurn([]);
+  const handleConfirmCalibration = () => {
+    if (!project || busy) return;
+    setCalibrationDone(true);
+    void runTurn([]);
   };
 
   const notifyImageNotice = useCallback((message: string) => {
@@ -1156,9 +1186,18 @@ export function DefenseRoom() {
             phase={phase}
             error={error}
             busy={busy}
-            onOpen={handleOpen}
             onRetry={handleRetry}
           />
+
+          {messages.length === 0 && !calibrationDone && phase === "staged" ? (
+            <DefenseCalibration
+              scenario={scenario}
+              pressure={pressure}
+              onScenarioChange={handleScenarioChange}
+              onPressureChange={handlePressureChange}
+              onConfirm={handleConfirmCalibration}
+            />
+          ) : null}
 
           <DefenseComposer
             value={draft}

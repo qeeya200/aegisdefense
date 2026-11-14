@@ -151,9 +151,9 @@ const judges = {
       remove: "移出评委组",
       reorder: "拖动调整顺序",
       pressureLabel: "答辩难度",
-      pressureCalm: "温和",
-      pressureStandard: "标准",
-      pressureRelentless: "高压",
+      pressureCalm: "温和引导",
+      pressureStandard: "实战模拟",
+      pressureRelentless: "极限压力",
       limit: "答辩评委组最多 {count} 位评委。",
     },
     errors: {

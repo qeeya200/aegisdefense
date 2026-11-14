@@ -259,9 +259,19 @@ export type ContentLanguage = "en" | "cn";
 /** Session-level panel pressure, switchable mid-defense. */
 export type DefensePressure = "calm" | "standard" | "relentless";
 
+/** Defense setting the panel calibrates its criteria against. */
+export type DefenseScenario =
+  | "coursework"
+  | "thesis"
+  | "innovation"
+  | "pitch"
+  | "journal";
+
 export interface DefenseDeepInquiry {
   judgeId: string;
   trigger: string | null;
+  /** Escalation step: 1 basic verification, 2 boundary probe, 3 scaffolding. */
+  round?: number;
 }
 
 export interface DefenseRequestPayload {
@@ -272,6 +282,7 @@ export interface DefenseRequestPayload {
   language?: ContentLanguage;
   deepInquiry?: DefenseDeepInquiry;
   pressure?: DefensePressure;
+  scenario?: DefenseScenario;
 }
 
 export interface MentorPersonaProfile {

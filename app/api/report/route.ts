@@ -18,6 +18,7 @@ import type {
   ContentLanguage,
   DefenseChatMessage,
   DefensePressure,
+  DefenseScenario,
   DefenseProjectContext,
   DefenseReport,
   DefenseReportJudge,
@@ -83,6 +84,7 @@ async function archiveReport(
   messages: DefenseChatMessage[],
   judges: DefenseReportJudge[],
   pressure?: DefensePressure,
+  scenario?: DefenseScenario,
 ): Promise<boolean> {
   const byId = new Map(judges.map((judge) => [judge.id, judge]));
   const transcript: StoredTranscriptMessage[] = messages.map((message) => {
@@ -112,6 +114,7 @@ async function archiveReport(
     savedAt: new Date().toISOString(),
   };
   if (pressure && pressure !== "standard") stored.pressure = pressure;
+  if (scenario) stored.scenario = scenario;
 
   try {
     await createReport(userId, stored, null);
@@ -255,6 +258,7 @@ export async function POST(request: Request) {
           payload.messages,
           judges,
           payload.pressure,
+          payload.scenario,
         )
       : false;
 

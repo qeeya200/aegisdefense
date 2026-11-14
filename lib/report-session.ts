@@ -2,6 +2,7 @@ import type {
   ChatImageAttachment,
   DefenseChatRole,
   DefensePressure,
+  DefenseScenario,
   DefenseProjectContext,
   DefenseReport,
   DefenseRoomMessage,
@@ -48,6 +49,8 @@ export interface StoredDefenseReport {
   deepInquiryRounds?: number[];
   /** Panel pressure the session ran at; absent means standard. */
   pressure?: DefensePressure;
+  /** Defense scenario selected during calibration. */
+  scenario?: DefenseScenario;
   savedAt: string;
 }
 
@@ -228,6 +231,7 @@ export function persistDefenseReport(
   messages?: DefenseRoomMessage[],
   deepInquiryRounds?: number[],
   pressure?: DefensePressure,
+  scenario?: DefenseScenario,
 ): StoredDefenseReport | null {
   if (typeof window === "undefined") return null;
 
@@ -251,6 +255,7 @@ export function persistDefenseReport(
   };
   if (rounds.length > 0) payload.deepInquiryRounds = rounds;
   if (pressure && pressure !== "standard") payload.pressure = pressure;
+  if (scenario) payload.scenario = scenario;
 
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -318,6 +323,14 @@ export function loadDefenseReport(): StoredDefenseReport | null {
           : parsed.pressure === "standard"
             ? "standard"
             : undefined,
+      scenario:
+        parsed.scenario === "coursework" ||
+        parsed.scenario === "thesis" ||
+        parsed.scenario === "innovation" ||
+        parsed.scenario === "pitch" ||
+        parsed.scenario === "journal"
+          ? parsed.scenario
+          : undefined,
       savedAt:
         typeof parsed.savedAt === "string"
           ? parsed.savedAt

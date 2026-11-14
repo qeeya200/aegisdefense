@@ -15,10 +15,42 @@ const studio = {
     },
     uplink: "Stream active",
     pressure: {
-      calm: "Calm",
-      standard: "Standard",
-      relentless: "Relentless",
+      calm: "Warm-up",
+      standard: "Standard panel",
+      relentless: "Stress test",
       changed: "Pressure set to {level}; it applies from the next examiner.",
+    },
+    calibration: {
+      title: "Defense calibration",
+      subtitle:
+        "Pick the target scenario and severity. Examiners adapt their questioning; the grading rubric stays the same.",
+      scenarioLabel: "Target scenario",
+      severityLabel: "Severity",
+      start: "Start defense",
+      scenarioCoursework: "Course project",
+      scenarioThesis: "Graduation thesis",
+      scenarioInnovation: "Innovation contest",
+      scenarioPitch: "Investor pitch",
+      scenarioJournal: "Journal review",
+      hintCoursework:
+        "Focus on clarity of fundamentals and completeness; keep the tone encouraging.",
+      hintThesis:
+        "Probe research method, novelty, and workload; press for theoretical grounding.",
+      hintInnovation:
+        "Stress real-world value, team roles, and the business loop; test feasibility.",
+      hintPitch:
+        "Press market size, moat, and growth path the way an investor grills valuation.",
+      hintJournal:
+        "Apply peer-review rigor to methodology, experiment design, and claim boundaries.",
+      severityCalm: "Warm-up",
+      severityStandard: "Standard panel",
+      severityRelentless: "Stress test",
+      hintCalm:
+        "Sort out logical flow first, flag obvious gaps, and build your confidence.",
+      hintStandard:
+        "Real defense pacing: 80% core questions, 20% moderate escalation.",
+      hintRelentless:
+        "Relentless follow-ups and edge-case pressure — for candidates who are fully prepared.",
     },
     sse: "Stream",
     sessionNote: "Session transcript · 3 agent judges",
@@ -53,9 +85,8 @@ const studio = {
   },
   transcript: {
     channelArmed: "Panel ready",
-    emptyTitle: "Dossier ready. Begin the examination",
+    emptyTitle: "Dossier ready. Awaiting the examination",
     emptyBody: "Indexed and ready for retrieval.",
-    open: "Start examination",
     candidate: "Candidate",
     round: "Round {round}",
     interrupted: "Response interrupted",

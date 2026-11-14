@@ -263,6 +263,11 @@ export function ReportWorkspace() {
                   )}
                 </Badge>
               ) : null}
+              {stored.scenario ? (
+                <Badge tone="neutral">
+                  {t(`report.scenario.${stored.scenario}` as TranslationKey)}
+                </Badge>
+              ) : null}
             </div>
 
             <div className="relative mt-3 w-fit max-w-full">

@@ -2,9 +2,16 @@ const report = {
   loading: "正在生成报告，请稍候",
   dateUnknown: "日期未知",
   pressure: {
-    calm: "温和难度",
-    standard: "标准难度",
-    relentless: "高压难度",
+    calm: "温和引导",
+    standard: "实战模拟",
+    relentless: "极限压力",
+  },
+  scenario: {
+    coursework: "课程大作业",
+    thesis: "毕业设计",
+    innovation: "互联网+大创",
+    pitch: "融资路演",
+    journal: "期刊审稿",
   },
   printHeader: "衡鉴 Vetrum · 多维智能评估报告",
   empty: {

@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
-  ArrowRight,
   Check,
   Copy,
   FileText,
@@ -66,7 +65,6 @@ interface DefenseTranscriptProps {
   phase: DefenseRoomPhase;
   error: string | null;
   busy: boolean;
-  onOpen: () => void;
   onRetry: () => void;
 }
 
@@ -83,7 +81,6 @@ export function DefenseTranscript({
   phase,
   error,
   busy,
-  onOpen,
   onRetry,
 }: DefenseTranscriptProps) {
   const { t, language } = useLanguage();
@@ -163,7 +160,7 @@ export function DefenseTranscript({
           {openingJudge ? <JudgeThinkingRow judge={openingJudge} /> : null}
         </div>
       ) : isEmpty ? (
-        <div className="relative isolate flex min-h-[430px] flex-col items-center justify-center overflow-hidden px-2 text-center">
+        <div className="relative isolate flex min-h-full flex-col items-center justify-center overflow-hidden px-2 py-10 text-center">
           <div className="pointer-events-none absolute inset-0 -z-10 bg-grid-pattern mask-fade" />
 
           <span className="grid h-12 w-12 place-items-center rounded-full border border-line/60">
@@ -181,19 +178,6 @@ export function DefenseTranscript({
             <span className="font-medium text-slate-300">{projectTitle}</span>{" "}
             {t("studio.transcript.emptyBody")}
           </p>
-
-          <Button
-            onClick={onOpen}
-            size="md"
-            className="mt-6"
-            disabled={judges.length === 0}
-            title={
-              judges.length === 0 ? t("judges.squad.empty") : undefined
-            }
-          >
-            {t("studio.transcript.open")}
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Button>
         </div>
       ) : (
         <div className="space-y-5">

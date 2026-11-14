@@ -394,6 +394,7 @@ async function handleDefense(request: Request) {
       judges: judgeRuntimes,
       deepInquiry: payload.deepInquiry,
       pressure: payload.pressure,
+      scenario: payload.scenario,
       language: payload.language,
       abortSignal: abortController.signal,
       provider: applyPressureTemperature(
@@ -526,6 +527,7 @@ async function handleDefense(request: Request) {
                 forceNextJudge: true,
                 language: payload.language,
                 pressure: payload.pressure,
+                scenario: payload.scenario,
                 abortSignal: abortController.signal,
                 provider: followProvider,
               });

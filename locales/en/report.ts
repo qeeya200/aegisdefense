@@ -2,9 +2,16 @@ const report = {
   loading: "Generating report, please wait",
   dateUnknown: "Unknown date",
   pressure: {
-    calm: "Calm panel",
+    calm: "Warm-up",
     standard: "Standard panel",
-    relentless: "Relentless panel",
+    relentless: "Stress test",
+  },
+  scenario: {
+    coursework: "Course project",
+    thesis: "Graduation thesis",
+    innovation: "Innovation contest",
+    pitch: "Investor pitch",
+    journal: "Journal review",
   },
   printHeader: "Vetrum · Multidimensional Evaluation Report",
   empty: {
