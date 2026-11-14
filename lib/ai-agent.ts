@@ -9,6 +9,7 @@ import type {
   ContentLanguage,
   DefenseChatMessage,
   DefenseDeepInquiry,
+  DefensePressure,
   DefenseProjectContext,
   DefenseRequestPayload,
   DocumentFigure,
@@ -358,7 +359,13 @@ export function parseDefenseRequest(input: unknown): DefenseRequestPayload {
     judgeIds: parseJudgeIds(input.judgeIds),
     language: parseLanguage(input.language),
     deepInquiry: parseDeepInquiry(input.deepInquiry),
+    pressure: parsePressure(input.pressure),
   };
+}
+
+function parsePressure(value: unknown): DefensePressure {
+  if (value === "calm" || value === "relentless") return value;
+  return "standard";
 }
 
 function parseLanguage(value: unknown): ContentLanguage | undefined {
@@ -398,6 +405,8 @@ export interface DefenseOrchestrationInput {
   forceNextJudge?: boolean;
   abortSignal?: AbortSignal;
   provider?: DefenseProviderConfig;
+  /** Session-level pressure; only affects the turn it is sent with. */
+  pressure?: DefensePressure;
 }
 
 export interface DefenseOrchestration {
@@ -420,6 +429,21 @@ const CONTINUE_DIRECTIVE =
 
 const HANDOFF_DIRECTIVE =
   "TASK FOR THIS TURN: A different examiner has just handed the floor to you. Open a NEW line of inquiry from your own mandate. Do not react to, continue, or follow up on the candidate's previous answer; do not quote it, do not mention the previous examiner's topic, and never ask a follow-up question. Ask exactly ONE independent question grounded in the dossier and in your own discipline. If you feel the previous answer needs further pressure, that is not your task in this turn — the same examiner would have to open deep inquiry instead.";
+
+const PRESSURE_OVERLAY: Record<DefensePressure, string> = {
+  calm: `SESSION PRESSURE: CALM. Ask one question at a time and let the candidate finish a thought. Challenge only the single weakest claim in the dossier. Keep it to at most one follow-up on the same point; if an answer is vague, note the gap briefly and move to a new topic next turn. Stay professional and constructive — this is a rehearsal, not an ambush.`,
+  standard: "",
+  relentless: `SESSION PRESSURE: RELENTLESS. Go straight at the weakest link in the dossier and name it plainly. Push back hard on hand-waving, unfalsifiable claims, and missing numbers. Every follow-up must attack the weakest sentence of the previous answer, and up to three consecutive follow-ups on the same point are allowed. No praise, no summarising, no softening.`,
+};
+
+function pressureAggressiveness(
+  pressure: DefensePressure,
+  fallback: number,
+): number {
+  if (pressure === "calm") return Math.min(fallback, 2);
+  if (pressure === "relentless") return 5;
+  return fallback;
+}
 
 /** Deep-inquiry sequences have no round cap: each matching answer extends it. */
 
@@ -679,6 +703,7 @@ function buildSystemPrompt(
   deepInquiry?: DefenseDeepInquiry | null,
   wrapUpNextJudge?: string | null,
   forceHandoff = false,
+  pressure: DefensePressure = "standard",
 ): string {
   const directive = deepInquiry
     ? buildDeepInquiryDirective(deepInquiry)
@@ -696,6 +721,17 @@ function buildSystemPrompt(
     Boolean(project.figures?.length) ||
     history.some((message) => (message.attachments?.length ?? 0) > 0);
 
+  const profile =
+    pressure === "standard"
+      ? judge.profile
+      : {
+          ...judge.profile,
+          aggressiveness: pressureAggressiveness(
+            pressure,
+            judge.profile.aggressiveness,
+          ),
+        };
+
   return [
     judge.prompt,
     SHARED_DEFENSE_PROTOCOL,
@@ -703,7 +739,8 @@ function buildSystemPrompt(
     language ? OUTPUT_LANGUAGE_DIRECTIVE[language] : "",
     judge.knowledgeBlock ?? "",
     buildDossierBlock(project),
-    buildVoiceLock(judge.profile),
+    buildVoiceLock(profile),
+    PRESSURE_OVERLAY[pressure],
     directive,
   ]
     .filter(Boolean)
@@ -950,6 +987,7 @@ export async function orchestrateDefenseStream(
     deepInquiry,
     wrapUpNextJudge,
     input.forceNextJudge === true,
+    input.pressure ?? "standard",
   );
   const chatHistory = buildChatHistory(
     input.messages,

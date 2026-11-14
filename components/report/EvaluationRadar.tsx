@@ -18,6 +18,7 @@ import {
   REPORT_DIMENSION_ORDER,
 } from "@/lib/report-dimensions";
 import type { DefenseReportDimension, EvaluationDimensionId } from "@/types";
+import { ChartTooltipCard } from "./ChartTooltip";
 
 interface EvaluationRadarProps {
   dimensions: DefenseReportDimension[];
@@ -46,50 +47,20 @@ interface RadarPalette {
 function RadarTooltip({
   active,
   payload,
-  palette,
   thresholdLabel,
 }: TooltipProps<number, string> & {
-  palette: RadarPalette;
   thresholdLabel: string;
 }) {
   const point = payload?.[0]?.payload as RadarPoint | undefined;
   if (!active || !point) return null;
 
   return (
-    <div
-      className="rounded-md border border-white/10 px-3 py-2 backdrop-blur"
-      style={{
-        backgroundColor: `color-mix(in srgb, ${palette.panel} 95%, transparent)`,
-        boxShadow: `0 8px 24px -10px color-mix(in srgb, ${palette.cyan} 35%, transparent)`,
-      }}
-    >
-      <p
-        className="font-mono text-[8px] uppercase tracking-[0.18em]"
-        style={{ color: palette.tick }}
-      >
-        {point.label}
-      </p>
-      <p
-        className="mt-1 font-mono text-[18px] font-semibold tabular-nums"
-        style={{ color: palette.cyan }}
-      >
-        {point.score}
-        <span
-          className="ml-1 text-[9px] font-normal"
-          style={{ color: palette.tick }}
-        >
-          /100
-        </span>
-      </p>
-      <p
-        className="mt-1 border-t border-white/[0.06] pt-1 font-mono text-[7.5px] uppercase tracking-[0.14em]"
-        style={{
-          color: `color-mix(in srgb, ${palette.violet} 75%, transparent)`,
-        }}
-      >
-        {thresholdLabel} · {point.threshold}
-      </p>
-    </div>
+    <ChartTooltipCard
+      title={point.label}
+      value={point.score}
+      unit="/100"
+      hint={`${thresholdLabel} · ${point.threshold}`}
+    />
   );
 }
 
@@ -218,10 +189,7 @@ export function EvaluationRadar({
             />
             <Tooltip
               content={
-                <RadarTooltip
-                  palette={palette}
-                  thresholdLabel={t("report.radar.passThreshold")}
-                />
+                <RadarTooltip thresholdLabel={t("report.radar.passThreshold")} />
               }
               cursor={{ stroke: `rgba(${palette.cyanRgb}, 0.25)`, strokeWidth: 1 }}
             />

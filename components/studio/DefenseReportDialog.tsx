@@ -57,7 +57,7 @@ export function DefenseReportDialog({
         ),
         backdrop:
           status === "loading"
-            ? "bg-[#f8fafc]/85 backdrop-blur-xl dark:bg-[#020617]/88"
+            ? "!bg-canvas backdrop-blur-none"
             : "modal-scrim backdrop-blur-md",
       }}
     >
@@ -148,7 +148,7 @@ function CompilingState() {
       </span>
 
       <div className="w-full max-w-sm">
-        <p className="mx-auto max-w-xs text-[11.5px] leading-5 text-slate-500 dark:text-slate-400">
+        <p className="mx-auto max-w-xs text-[11.5px] leading-5 text-slate-600 dark:text-slate-300">
           {t("studio.report.compilingBody")}
         </p>
 

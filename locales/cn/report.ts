@@ -1,6 +1,11 @@
 const report = {
   loading: "正在生成报告，请稍候",
   dateUnknown: "日期未知",
+  pressure: {
+    calm: "温和难度",
+    standard: "标准难度",
+    relentless: "高压难度",
+  },
   printHeader: "衡鉴 Vetrum · 多维智能评估报告",
   empty: {
     title: "报告尚未生成",
@@ -42,6 +47,7 @@ const report = {
     avgResponse: "平均响应耗时",
     seconds: "秒",
     chars: "字",
+    points: "条",
     roundAxis: "轮次",
     noTranscript: "未保存对话记录，节奏分析不可用。",
     fixCoverage: "修复建议覆盖",

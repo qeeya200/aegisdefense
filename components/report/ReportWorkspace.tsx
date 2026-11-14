@@ -256,6 +256,13 @@ export function ReportWorkspace() {
               <Badge tone={verdict.tone}>
                 {verdictCopy.label}
               </Badge>
+              {stored.pressure && stored.pressure !== "standard" ? (
+                <Badge tone="neutral">
+                  {t(
+                    `report.pressure.${stored.pressure}` as TranslationKey,
+                  )}
+                </Badge>
+              ) : null}
             </div>
 
             <div className="relative mt-3 w-fit max-w-full">

@@ -3,6 +3,7 @@ import {
   orchestrateDefenseStream,
   parseDefenseRequest,
   type JudgeRuntime,
+  type DefenseProviderConfig,
 } from "@/lib/ai-agent";
 import { getEffectiveProviderConfig } from "@/lib/ai-config";
 import {
@@ -22,6 +23,7 @@ import type {
   ContentLanguage,
   DefenseChatMessage,
   DefenseProjectContext,
+  DefenseRequestPayload,
   JudgeProfile,
 } from "@/types";
 
@@ -173,6 +175,17 @@ function ensureHandoff(
       : "No verifiable answer was given in this turn; the gap is recorded.";
 
   return `${body || fallbackBody} ${suffix}`;
+}
+
+/** Calmer sessions may wander slightly; relentless ones stay focused. */
+function applyPressureTemperature(
+  pressure: DefenseRequestPayload["pressure"],
+  provider: DefenseProviderConfig | undefined,
+): DefenseProviderConfig | undefined {
+  if (!provider) return provider;
+  if (pressure === "calm") return { ...provider, temperature: 0.62 };
+  if (pressure === "relentless") return { ...provider, temperature: 0.38 };
+  return provider;
 }
 
 /** Resolves the selected judges and enforces visitor / ownership access. */
@@ -380,9 +393,13 @@ async function handleDefense(request: Request) {
       messages: payload.messages,
       judges: judgeRuntimes,
       deepInquiry: payload.deepInquiry,
+      pressure: payload.pressure,
       language: payload.language,
       abortSignal: abortController.signal,
-      provider: (await getEffectiveProviderConfig()) ?? undefined,
+      provider: applyPressureTemperature(
+        payload.pressure,
+        (await getEffectiveProviderConfig()) ?? undefined,
+      ),
     });
   } catch (error) {
     request.signal.removeEventListener("abort", abortUpstream);
@@ -508,6 +525,7 @@ async function handleDefense(request: Request) {
                 judges: judgeRuntimes,
                 forceNextJudge: true,
                 language: payload.language,
+                pressure: payload.pressure,
                 abortSignal: abortController.signal,
                 provider: followProvider,
               });

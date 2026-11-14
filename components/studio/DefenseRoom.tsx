@@ -45,6 +45,7 @@ import type {
   ChatImageAttachment,
   DefenseChatMessage,
   DefenseDeepInquiry,
+  DefensePressure,
   DefenseProject,
   DefenseProjectContext,
   DefenseReport,
@@ -186,6 +187,7 @@ export function DefenseRoom() {
   const [pendingJudge, setPendingJudge] = useState<JudgeProfile | null>(null);
   const [focusMode, setFocusMode] = useState(false);
   const [focusSwitching, setFocusSwitching] = useState(false);
+  const [pressure, setPressure] = useState<DefensePressure>("standard");
 
   const messagesRef = useRef<DefenseRoomMessage[]>([]);
   const imageNoticeIdRef = useRef(0);
@@ -206,6 +208,33 @@ export function DefenseRoom() {
       reportAbortRef.current?.abort();
     };
   }, []);
+
+  // Panel pressure persists across reloads; it only shapes the next turn.
+  useEffect(() => {
+    const saved = window.localStorage.getItem("aegis.defense.pressure");
+    if (saved === "calm" || saved === "relentless") setPressure(saved);
+  }, []);
+
+  const handlePressureChange = useCallback(
+    (next: DefensePressure) => {
+      setPressure(next);
+      try {
+        window.localStorage.setItem("aegis.defense.pressure", next);
+      } catch {
+        // Storage can be unavailable; the session still uses the new value.
+      }
+      if (next === "standard") return;
+      setFeatureNotice({
+        id: Date.now(),
+        message: t("studio.room.pressure.changed").replace(
+          "{level}",
+          t(`studio.room.pressure.${next}` as TranslationKey),
+        ),
+        tone: "success",
+      });
+    },
+    [t],
+  );
 
   // Focus mode: restore for this tab, mirror onto <body> so the global rails
   // can hide, and drop everything again once the room unmounts.
@@ -445,6 +474,7 @@ export function DefenseRoom() {
             messages: history,
             judgeIds: selectedJudges.map((judge) => judge.id),
             deepInquiry: deepInquiry ?? undefined,
+            pressure,
             language,
           }),
           signal: controller.signal,
@@ -681,6 +711,7 @@ export function DefenseRoom() {
       selectedJudges,
       authState,
       deepInquiry,
+      pressure,
       commitMessages,
       t,
       language,
@@ -748,6 +779,7 @@ export function DefenseRoom() {
           project: toProjectContext(project),
           messages: history,
           judgeIds: selectedJudges.map((judge) => judge.id),
+          pressure,
           language,
         }),
         signal: controller.signal,
@@ -776,6 +808,10 @@ export function DefenseRoom() {
         typeof payload === "object" && payload !== null && "report" in payload
           ? (payload as { report?: unknown }).report
           : null;
+      const archivedOnServer =
+        typeof payload === "object" &&
+        payload !== null &&
+        (payload as { archived?: unknown }).archived === true;
 
       if (!nextReport || typeof nextReport !== "object") {
         throw new Error(t("studio.room.errors.reportEmpty"));
@@ -789,8 +825,13 @@ export function DefenseRoom() {
         toProjectContext(project),
         messagesRef.current,
         deepInquiryStartRounds,
+        pressure,
       );
-      if (stored) void syncReportToCloud(stored);
+      if (stored && !archivedOnServer) {
+        // Guests, or servers that failed to archive, fall back to the client
+        // queue. The report route already persisted signed-in sessions.
+        await syncReportToCloud(stored);
+      }
 
       clearDefenseRecord();
       setReportOpen(false);
@@ -817,6 +858,7 @@ export function DefenseRoom() {
     authState,
     selectedJudges,
     deepInquiryStartRounds,
+    pressure,
     router,
     clearDefenseRecord,
   ]);
@@ -973,11 +1015,6 @@ export function DefenseRoom() {
   const dialogueThresholdHint = t("studio.room.report.minDialogueHint")
     .replace("{chars}", String(dialogueChars))
     .replace("{threshold}", String(minDialogueChars));
-  const reportHint = canGenerateReport
-    ? t("studio.room.report.compileHint")
-    : !meetsDialogueThreshold
-      ? dialogueThresholdHint
-      : t("studio.room.report.requiresQuestion");
   const reportLabel =
     reportStatus === "loading"
       ? t("studio.room.report.compiling")
@@ -1024,16 +1061,16 @@ export function DefenseRoom() {
             </div>
 
             <div className="flex items-center gap-2">
+              {focusMode ? (
+                <span className="font-mono text-[7px] uppercase tracking-[0.16em] text-slate-500">
+                  {t(`studio.room.pressure.${pressure}` as TranslationKey)}
+                </span>
+              ) : null}
               <Button
                 type="button"
                 variant="subtle"
                 size="sm"
                 onClick={() => setFocusMode((prev) => !prev)}
-                title={
-                  focusMode
-                    ? t("studio.room.focus.exit")
-                    : t("studio.room.focus.enter")
-                }
                 aria-label={
                   focusMode
                     ? t("studio.room.focus.exit")
@@ -1060,7 +1097,6 @@ export function DefenseRoom() {
                 size="sm"
                 onClick={handleOpenReport}
                 disabled={!canGenerateReport}
-                title={reportHint}
                 className="h-7 gap-1.5 px-2 font-mono text-[8px]"
               >
                 {reportStatus === "loading" ? (
@@ -1149,6 +1185,8 @@ export function DefenseRoom() {
             judges={selectedJudges}
             activeJudgeId={pendingJudge?.id ?? null}
             phase={phase}
+            pressure={pressure}
+            onPressureChange={handlePressureChange}
             onRemove={(id) => {
               const next = selectedJudges.filter((judge) => judge.id !== id);
               setSelectedJudges(next);

@@ -25,6 +25,7 @@ import {
   SEVERITY_ORDER,
 } from "@/lib/report-dimensions";
 import type { DefenseReport, VulnerabilitySeverity } from "@/types";
+import { ChartTooltipCard } from "./ChartTooltip";
 
 interface ReportAnalyticsProps {
   report: DefenseReport;
@@ -186,16 +187,6 @@ export function ReportAnalytics({ report, transcript }: ReportAnalyticsProps) {
             timedRounds.length,
         );
 
-  const tooltipStyle = {
-    backgroundColor: palette.panel,
-    border: `1px solid ${palette.border}`,
-    borderRadius: 8,
-    padding: "6px 10px",
-    fontSize: 10,
-    color: palette.tick,
-    fontFamily: "var(--font-mono), monospace",
-  };
-
   return (
     <section className="animate-fade-up animate-delay-200">
       <div className="mb-3 flex flex-wrap items-center gap-2.5">
@@ -277,11 +268,17 @@ export function ReportAnalytics({ report, transcript }: ReportAnalyticsProps) {
                       />
                       <Tooltip
                         cursor={{ fill: palette.hover }}
-                        contentStyle={tooltipStyle}
-                        formatter={(value: number) => [
-                          `${value} ${t("report.analytics.chars")}`,
-                          t("report.analytics.avgReply"),
-                        ]}
+                        content={({ active, payload, label }) => {
+                          if (!active || !payload?.length) return null;
+                          return (
+                            <ChartTooltipCard
+                              title={`${t("report.analytics.roundAxis")} ${label}`}
+                              value={payload[0]?.value ?? 0}
+                              unit={t("report.analytics.chars")}
+                              hint={t("report.analytics.avgReply")}
+                            />
+                          );
+                        }}
                       />
                       <Bar
                         dataKey="chars"
@@ -329,12 +326,29 @@ export function ReportAnalytics({ report, transcript }: ReportAnalyticsProps) {
                       ))}
                     </Pie>
                     <Tooltip
-                      contentStyle={tooltipStyle}
-                      formatter={(value: number, name: string) => [
-                        value,
-                        dictionary.severity[name as VulnerabilitySeverity]
-                          ?.label ?? name,
-                      ]}
+                      content={({ active, payload }) => {
+                        if (!active || !payload?.length) return null;
+                        const item = payload[0];
+                        const severity = item?.name as VulnerabilitySeverity;
+                        const total = severityData.reduce(
+                          (sum, entry) => sum + entry.count,
+                          0,
+                        );
+                        const share =
+                          total > 0
+                            ? Math.round((Number(item.value) / total) * 100)
+                            : 0;
+                        return (
+                          <ChartTooltipCard
+                            title={
+                              dictionary.severity[severity]?.label ?? severity
+                            }
+                            value={Number(item.value)}
+                            unit={t("report.analytics.points")}
+                            hint={`${share}%`}
+                          />
+                        );
+                      }}
                     />
                   </PieChart>
                 </ResponsiveContainer>

@@ -14,6 +14,12 @@ const studio = {
       finish: "结束答辩",
     },
     uplink: "实时链路",
+    pressure: {
+      calm: "温和",
+      standard: "标准",
+      relentless: "高压",
+      changed: "难度已切换为{level}，从下一位评委开始生效",
+    },
     sse: "流式输出",
     sessionNote: "本次答辩记录 · 3 位智能评委",
     deepInquiry: {

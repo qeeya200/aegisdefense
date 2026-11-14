@@ -1,6 +1,11 @@
 const report = {
   loading: "Generating report, please wait",
   dateUnknown: "Unknown date",
+  pressure: {
+    calm: "Calm panel",
+    standard: "Standard panel",
+    relentless: "Relentless panel",
+  },
   printHeader: "Vetrum · Multidimensional Evaluation Report",
   empty: {
     title: "No report yet",
@@ -42,6 +47,7 @@ const report = {
     avgResponse: "Avg response time",
     seconds: "s",
     chars: "chars",
+    points: "items",
     roundAxis: "Round",
     noTranscript: "No transcript saved, pace analytics unavailable.",
     fixCoverage: "Fix coverage",

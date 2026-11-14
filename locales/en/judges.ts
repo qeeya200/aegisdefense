@@ -156,6 +156,10 @@ const judges = {
       count: "{count} judges ready",
       remove: "Remove from panel",
       reorder: "Drag to reorder",
+      pressureLabel: "Panel pressure",
+      pressureCalm: "Calm",
+      pressureStandard: "Standard",
+      pressureRelentless: "Relentless",
       limit: "A defense panel can hold up to {count} judges.",
     },
     errors: {

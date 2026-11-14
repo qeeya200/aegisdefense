@@ -21,6 +21,7 @@ import { CyberCard } from "@/components/CyberCard";
 import { META_TAG_CLASS } from "@/components/studio/DefenseTranscript";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { flushPendingReports } from "@/lib/cloud-client";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListSkeleton } from "@/components/ui/PageSkeleton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
@@ -122,6 +123,10 @@ export function LibraryWorkspace() {
     setLoading(true);
     setError(null);
     try {
+      // Drain archives queued by a session that was closed before its upload
+      // finished, so they show up in history on this load.
+      await flushPendingReports();
+
       const [filesResponse, reportsResponse, logsResponse, loginsResponse] =
         await Promise.all([
           fetch("/api/files", { cache: "no-store", credentials: "same-origin" }),

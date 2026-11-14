@@ -6,10 +6,22 @@ import { getEffectiveProviderConfig } from "@/lib/ai-config";
 import { getSessionUser } from "@/lib/auth";
 import { isAssetAvatar } from "@/lib/avatars";
 import { getGlobalSettings } from "@/lib/db";
+import { createReport } from "@/lib/cloud";
 import { generateDefenseReport } from "@/lib/defense-report";
+import type {
+  StoredDefenseReport,
+  StoredTranscriptMessage,
+} from "@/lib/report-session";
 import { getOwnedJudge } from "@/lib/judges-db";
 import { getSystemJudge, isSystemJudge, judgePersonaId } from "@/lib/judges";
-import type { ContentLanguage, DefenseReportJudge } from "@/types";
+import type {
+  ContentLanguage,
+  DefenseChatMessage,
+  DefensePressure,
+  DefenseProjectContext,
+  DefenseReport,
+  DefenseReportJudge,
+} from "@/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,6 +70,56 @@ function jsonError(status: number, code: string, message: string) {
     { error: { code, message } },
     { status, headers: { "Cache-Control": "no-store" } },
   );
+}
+
+/**
+ * Mirrors the browser payload shape so cloud history and the local archive
+ * render identically.
+ */
+async function archiveReport(
+  userId: string,
+  report: DefenseReport,
+  project: DefenseProjectContext,
+  messages: DefenseChatMessage[],
+  judges: DefenseReportJudge[],
+  pressure?: DefensePressure,
+): Promise<boolean> {
+  const byId = new Map(judges.map((judge) => [judge.id, judge]));
+  const transcript: StoredTranscriptMessage[] = messages.map((message) => {
+    const judge = message.judgeId ? byId.get(message.judgeId) : undefined;
+    return {
+      role: message.role,
+      content: message.content,
+      agentId: message.agentId,
+      judgeId: message.judgeId,
+      judgeName: message.judgeName ?? judge?.name,
+      judgeNameZh: judge?.nameZh ?? null,
+      judgeAvatar: judge?.avatar ?? null,
+      judgeStyle: judge?.style,
+    };
+  });
+
+  const stored: StoredDefenseReport = {
+    report,
+    project: {
+      title: project.title,
+      domain: project.domain,
+      abstract: project.abstract,
+      techStack: project.techStack,
+      innovations: project.innovations,
+    },
+    transcript,
+    savedAt: new Date().toISOString(),
+  };
+  if (pressure && pressure !== "standard") stored.pressure = pressure;
+
+  try {
+    await createReport(userId, stored, null);
+    return true;
+  } catch (error) {
+    console.error("[report] cloud archive failed", error);
+    return false;
+  }
 }
 
 const CN_ERROR_COPY: Record<string, string> = {
@@ -169,17 +231,35 @@ export async function POST(request: Request) {
   }
 
   try {
+    const user = await getSessionUser();
+    const judges = await resolveReportJudges(payload.judgeIds ?? []);
+
     const { report } = await generateDefenseReport({
       project: payload.project,
       messages: payload.messages,
       language: payload.language,
-      judges: await resolveReportJudges(payload.judgeIds ?? []),
-      abortSignal: request.signal,
+      judges,
       provider: (await getEffectiveProviderConfig()) ?? undefined,
     });
 
+    /**
+     * Archive on the server before responding. The client may be closing the
+     * tab while the verdict compiles, so this cannot depend on the browser
+     * receiving the response or uploading the payload afterwards.
+     */
+    const archived = user
+      ? await archiveReport(
+          user.id,
+          report,
+          payload.project,
+          payload.messages,
+          judges,
+          payload.pressure,
+        )
+      : false;
+
     return Response.json(
-      { report },
+      { report, archived },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

@@ -14,6 +14,12 @@ const studio = {
       finish: "End defense",
     },
     uplink: "Stream active",
+    pressure: {
+      calm: "Calm",
+      standard: "Standard",
+      relentless: "Relentless",
+      changed: "Pressure set to {level}; it applies from the next examiner.",
+    },
     sse: "Stream",
     sessionNote: "Session transcript · 3 agent judges",
     deepInquiry: {

@@ -150,6 +150,10 @@ const judges = {
       count: "{count} 位评委已就位",
       remove: "移出评委组",
       reorder: "拖动调整顺序",
+      pressureLabel: "答辩难度",
+      pressureCalm: "温和",
+      pressureStandard: "标准",
+      pressureRelentless: "高压",
       limit: "答辩评委组最多 {count} 位评委。",
     },
     errors: {

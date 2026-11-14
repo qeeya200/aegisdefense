@@ -15,10 +15,20 @@ import { judgeName } from "@/lib/judges";
 import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type {
+  DefensePressure,
   DefenseRoomPhase,
   JudgeProfile,
   JudgeStyle,
 } from "@/types";
+
+const PRESSURE_LEVELS: Array<{
+  value: DefensePressure;
+  key: TranslationKey;
+}> = [
+  { value: "calm", key: "judges.squad.pressureCalm" },
+  { value: "standard", key: "judges.squad.pressureStandard" },
+  { value: "relentless", key: "judges.squad.pressureRelentless" },
+];
 
 const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
   sharp: "judges.styles.sharp",
@@ -35,6 +45,8 @@ interface JudgeSquadPanelProps {
   onReorder: (next: JudgeProfile[]) => void;
   activeJudgeId?: string | null;
   phase?: DefenseRoomPhase;
+  pressure?: DefensePressure;
+  onPressureChange?: (next: DefensePressure) => void;
 }
 
 export function JudgeSquadPanel({
@@ -43,6 +55,8 @@ export function JudgeSquadPanel({
   onReorder,
   activeJudgeId = null,
   phase = "staged",
+  pressure = "standard",
+  onPressureChange,
 }: JudgeSquadPanelProps) {
   const { t, language } = useLanguage();
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -89,8 +103,37 @@ export function JudgeSquadPanel({
         <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">
           {t("judges.squad.title")}
         </span>
+        {onPressureChange ? (
+          <div
+            role="group"
+            aria-label={t("judges.squad.pressureLabel")}
+            className="ml-auto flex items-center gap-0.5 rounded-md border border-line/60 bg-white/[0.02] p-0.5"
+          >
+            {PRESSURE_LEVELS.map((level) => (
+              <button
+                key={level.value}
+                type="button"
+                onClick={() => onPressureChange(level.value)}
+                aria-pressed={pressure === level.value}
+                className={cn(
+                  "rounded px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em] transition-colors",
+                  pressure === level.value
+                    ? "bg-[#2563eb]/15 text-[#2563eb] dark:text-[#93c5fd]"
+                    : "text-slate-600 hover:text-slate-400",
+                )}
+              >
+                {t(level.key)}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {sortable ? (
-          <span className="ml-auto font-mono text-[7px] uppercase tracking-[0.14em] text-slate-600">
+          <span
+            className={cn(
+              "hidden font-mono text-[7px] uppercase tracking-[0.14em] text-slate-600 lg:inline",
+              onPressureChange ? "" : "ml-auto",
+            )}
+          >
             {t("judges.squad.reorder")}
           </span>
         ) : null}

@@ -1,6 +1,7 @@
 import type {
   ChatImageAttachment,
   DefenseChatRole,
+  DefensePressure,
   DefenseProjectContext,
   DefenseReport,
   DefenseRoomMessage,
@@ -45,6 +46,8 @@ export interface StoredDefenseReport {
   transcript?: StoredTranscriptMessage[];
   /** Rounds whose first answer opened a deep-inquiry sequence. */
   deepInquiryRounds?: number[];
+  /** Panel pressure the session ran at; absent means standard. */
+  pressure?: DefensePressure;
   savedAt: string;
 }
 
@@ -224,6 +227,7 @@ export function persistDefenseReport(
   project: DefenseProjectContext,
   messages?: DefenseRoomMessage[],
   deepInquiryRounds?: number[],
+  pressure?: DefensePressure,
 ): StoredDefenseReport | null {
   if (typeof window === "undefined") return null;
 
@@ -246,6 +250,7 @@ export function persistDefenseReport(
     savedAt: new Date().toISOString(),
   };
   if (rounds.length > 0) payload.deepInquiryRounds = rounds;
+  if (pressure && pressure !== "standard") payload.pressure = pressure;
 
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -307,6 +312,12 @@ export function loadDefenseReport(): StoredDefenseReport | null {
               typeof round === "number" && Number.isFinite(round) && round > 0,
           )
         : undefined,
+      pressure:
+        parsed.pressure === "calm" || parsed.pressure === "relentless"
+          ? parsed.pressure
+          : parsed.pressure === "standard"
+            ? "standard"
+            : undefined,
       savedAt:
         typeof parsed.savedAt === "string"
           ? parsed.savedAt

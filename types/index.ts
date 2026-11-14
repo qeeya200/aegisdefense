@@ -256,6 +256,9 @@ export interface DefenseProjectContext {
 
 export type ContentLanguage = "en" | "cn";
 
+/** Session-level panel pressure, switchable mid-defense. */
+export type DefensePressure = "calm" | "standard" | "relentless";
+
 export interface DefenseDeepInquiry {
   judgeId: string;
   trigger: string | null;
@@ -268,6 +271,7 @@ export interface DefenseRequestPayload {
   judgeIds?: string[];
   language?: ContentLanguage;
   deepInquiry?: DefenseDeepInquiry;
+  pressure?: DefensePressure;
 }
 
 export interface MentorPersonaProfile {
