@@ -5,7 +5,7 @@ const dashboard = {
     accentLine1: "Ask the hard questions",
     accentLine2: "before the real panel does.",
     description:
-      "Upload your project, then three AI judges question it from different angles, so you can fix weak spots before the real defense.",
+      "Upload your materials and AI judges question them round by round, pressing hard where the evidence is thin — then walk away with a four-dimension scorecard, cited passages, and concrete fixes.",
     initialize: "Upload your project",
     enterRoom: "Start rehearsal",
     inputVector: "Input: PDF / MD / TXT",

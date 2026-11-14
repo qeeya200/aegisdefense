@@ -5,7 +5,7 @@ const dashboard = {
     accentLine1: "多角度提问，",
     accentLine2: "提前发现薄弱点",
     description:
-      "上传项目材料后，三位 AI 评委会从不同角度提问，帮你在正式答辩前发现问题、补足论据。",
+      "上传项目材料后，AI 评委按各自视角逐轮追问、对薄弱处连续深挖；答辩结束即生成四维评分报告，附原文引用与改进建议。",
     initialize: "上传项目材料",
     enterRoom: "开始模拟答辩",
     inputVector: "支持格式：PDF / MD / TXT",
