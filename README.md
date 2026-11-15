@@ -2,13 +2,35 @@
 
 ![Vetrum 衡鉴](./public/logo.svg)
 
-Vetrum（衡鉴）是一个面向**学术答辩与创业路演**的多智能体防御评审平台。导入项目档案后，系统按所选场景装配评委组，进行多轮流式质询（支持阶梯式追问与脚手架），结束后编译出可量化、可修复的评审报告，并归档到云端。
+Vetrum（衡鉴）是一个 AI 模拟答辩系统，面向学术答辩与创业路演。用户导入论文或项目材料（PDF / 文本），选择场景、严苛度与评委组后，由多位 AI 评委进行多轮质询，结束后编译出带四维评分、缺陷清单与结论的结构化报告，并归档到云端。
 
-界面为高对比、低噪声的赛博科技风格，支持浅色 / 深色双主题与中英双语。
+系统要解决的核心矛盾是：**大模型天然发散，而答辩要求收敛**。因此工程复杂度集中在一处——把生成能力限制在可控轨道内：服务端决定谁发言、何时追问、何时换人，模型只负责措辞。
 
-- 技术文档（架构 / 意图控制 / 可复现性）：[`docs/TECHNICAL_DOCUMENTATION.md`](./docs/TECHNICAL_DOCUMENTATION.md)
-- 产品形态：Next.js 全栈应用，自带本地 PostgreSQL（PGlite），可私有化部署
-- 模型：任意 OpenAI 兼容接口，密钥存数据库，由管理台配置
+### 核心能力
+
+| 能力 | 实现位置 | 说明 |
+| --- | --- | --- |
+| 多评委轮转质询 | `lib/ai-agent.ts` `orchestrateDefenseStream` | 服务端控制发言权与交接 |
+| 阶梯式追问 | `buildDeepInquiryDirective` / `decideDeepInquiry` | 三阶：基础验证 → 边界探针 → 脚手架 |
+| 场景与严苛度校准 | `PRESSURE_OVERLAY` / `SCENARIO_OVERLAY` | 6 场景 × 3 档压力，联动评委组与评分权重 |
+| 原文引用定位 | `lib/doc-reference.ts` + `DossierRail.tsx` | 评语中的引文跳转原文并高亮 |
+| 结构化报告 | `lib/defense-report.ts` `normalizeReport` | 模型输出 JSON，服务端钳制与归一化 |
+| 评委中心 | `lib/judges-db.ts` + `app/judges` | 系统评委 + 自定义评委与知识库 |
+| 云端归档 | `app/api/report/route.ts` | 先落库再响应，本地队列兜底 |
+
+### 运行形态
+
+| 层 | 选型 |
+| --- | --- |
+| 前端 | React 18 / Next.js 14 App Router / TypeScript / Tailwind CSS / HeroUI |
+| 服务端 | Next.js Route Handlers（Node runtime）、`server-only` 模块 |
+| 模型 | 任意 OpenAI 兼容 Chat Completions；密钥存 `settings` 表，仅服务端读取 |
+| 数据库 | Netlify DB（本地由 `@netlify/database` emulator / PGlite 提供，SQL 迁移） |
+| 流式 | 手写 SSE（`text/event-stream`），客户端 `fetch` + `ReadableStream` |
+
+界面为高对比、低噪声的科技风格，支持浅色 / 深色双主题与中英双语；可私有化部署。
+
+技术文档（架构 / 意图控制 / 可复现性）：[`docs/TECHNICAL_DOCUMENTATION.md`](./docs/TECHNICAL_DOCUMENTATION.md)
 
 ---
 
