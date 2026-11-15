@@ -391,7 +391,7 @@ function parseDeepInquiry(value: unknown): DefenseDeepInquiry | undefined {
       : null;
   const round =
     typeof value.round === "number" && Number.isFinite(value.round)
-      ? Math.min(3, Math.max(1, Math.round(value.round)))
+      ? Math.min(4, Math.max(1, Math.round(value.round)))
       : 1;
 
   return { judgeId, trigger, round };
@@ -862,6 +862,17 @@ const CONTINUATION_NUDGE: Record<ContentLanguage, string> = {
   en: "(Your previous reply was cut off by the token limit. Continue from the exact character where it stopped — do not repeat or restart — and end with your single question.)",
 };
 
+/**
+ * Sent when a completion produced no visible content at all. Some providers
+ * spend the whole budget on reasoning tokens, which leaves `delta.content`
+ * empty; without a retry the turn is silently lost and the UI reports an empty
+ * examiner reply.
+ */
+const EMPTY_RETRY_NUDGE: Record<ContentLanguage, string> = {
+  cn: "（上一条回复为空。请直接给出你的追问，一到三句话，不要输出思考过程，不要复述题目。）",
+  en: "(Your previous reply was empty. Answer directly with your single question in one to three sentences. Do not output reasoning or restate the prompt.)",
+};
+
 /** How many times a length-truncated completion is continued automatically. */
 const MAX_CONTINUATIONS = 2;
 
@@ -881,6 +892,7 @@ async function* streamCompletion(
 
   const messages: ChatMessage[] = [...chatHistory];
   const nudge = CONTINUATION_NUDGE[language === "cn" ? "cn" : "en"];
+  const emptyNudge = EMPTY_RETRY_NUDGE[language === "cn" ? "cn" : "en"];
 
   for (let pass = 0; pass <= MAX_CONTINUATIONS; pass += 1) {
     const completion = await client.chat.completions.create(
@@ -907,7 +919,14 @@ async function* streamCompletion(
       if (choice?.finish_reason) finishReason = choice.finish_reason;
     }
 
-    if (finishReason !== "length" || !text.trim()) return;
+    if (!text.trim()) {
+      // No visible tokens at all: retry instead of ending the turn empty.
+      if (pass >= MAX_CONTINUATIONS) return;
+      messages.push({ role: "user", content: emptyNudge });
+      continue;
+    }
+
+    if (finishReason !== "length") return;
 
     // The provider stopped at the token ceiling mid-sentence: resume so the
     // examiner can finish the argument and still ask the question.
@@ -989,12 +1008,12 @@ export async function orchestrateDefenseStream(
       input.abortSignal,
     );
     judge = continuingJudge;
-    const currentRound = Math.min(3, Math.max(1, incoming.round ?? 1));
+    const currentRound = Math.min(4, Math.max(1, incoming.round ?? 1));
     if (isEvasiveAnswer(lastAnswer, language)) {
       // A dodge never ends the thread: escalate the ladder instead of wrapping.
-      // Once step 3 (scaffolding) has been offered, a still-empty answer ends
-      // the sequence so the panel does not stall on one point forever.
-      if (currentRound >= 3) {
+      // Once the scaffolding step has been delivered *and* answered evasively,
+      // the sequence closes so the panel does not stall on one point forever.
+      if (currentRound >= 4) {
         wrapUpNextJudge = announcedNext(continuingJudge);
       } else {
         deepInquiry = {

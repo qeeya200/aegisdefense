@@ -186,6 +186,25 @@ export async function PUT(request: Request) {
     };
   }
 
+  if (isRecord(body.video)) {
+    const url = readString(body.video.url);
+    if (url !== undefined) {
+      const trimmed = url.trim().slice(0, 1_000);
+      if (trimmed && !/^https?:\/\/\S+$/i.test(trimmed)) {
+        return Response.json(
+          {
+            error: {
+              code: "INVALID_VIDEO_URL",
+              message: "Video URL must start with http:// or https://.",
+            },
+          },
+          { status: 400, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+      patch.video = { url: trimmed };
+    }
+  }
+
   await saveGlobalSettings(patch);
 
   return Response.json(

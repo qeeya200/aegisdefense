@@ -40,6 +40,13 @@ import { DOSSIER_LOCATE_EVENT } from "./DossierRail";
 
 const THREADS_STORAGE_KEY = "aegis.threads.expanded";
 
+/** Ladder labels shown next to the deep-inquiry badge, indexed by round - 1. */
+const STEP_KEYS: TranslationKey[] = [
+  "studio.room.deepInquiry.step1",
+  "studio.room.deepInquiry.step2",
+  "studio.room.deepInquiry.step3",
+];
+
 const STYLE_KEYS: Record<JudgeStyle, TranslationKey> = {
   sharp: "judges.styles.sharp",
   encouraging: "judges.styles.encouraging",
@@ -143,6 +150,9 @@ export function DefenseTranscript({
         <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-2.5 border-l-2 border-[#2563eb]/45 bg-panel/90 px-4 py-2 backdrop-blur-md dark:border-[#3b82f6]/50 md:-mx-6 md:px-6">
           <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-[#2563eb] dark:text-[#93c5fd]">
             {t("studio.room.deepInquiry.badge")}
+          </span>
+          <span className="rounded border border-[#2563eb]/30 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-[#2563eb] dark:border-[#3b82f6]/40 dark:text-[#93c5fd]">
+            {t(STEP_KEYS[Math.min(3, Math.max(1, deepInquiry.round ?? 1)) - 1])}
           </span>
           {deepInquiry.trigger ? (
             <span className="min-w-0 flex-1 truncate text-[11px] text-slate-500">
@@ -280,6 +290,14 @@ export function DefenseTranscript({
                         chunks={chunks}
                         inquiry={
                           firstDeepRound !== null && round >= firstDeepRound
+                        }
+                        step={
+                          deepInquiry &&
+                          deepInquiry.judgeId === speaker.id &&
+                          firstDeepRound !== null &&
+                          round >= firstDeepRound
+                            ? Math.min(3, round - firstDeepRound + 1)
+                            : 0
                         }
                       />
                     </>
@@ -443,12 +461,14 @@ function JudgeBubble({
   round,
   chunks,
   inquiry = false,
+  step = 0,
 }: {
   message: DefenseRoomMessage;
   judge: JudgeProfile;
   round: number;
   chunks: DocumentChunk[];
   inquiry?: boolean;
+  step?: number;
 }) {
   const { t, language } = useLanguage();
   const accent = ACCENT_STYLES[judge.accent];
@@ -476,6 +496,11 @@ function JudgeBubble({
           <span className={META_TAG_CLASS}>
             {t(STYLE_KEYS[judge.style])}
           </span>
+          {step > 0 ? (
+            <span className="rounded border border-[#2563eb]/30 px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.14em] text-[#2563eb] dark:border-[#3b82f6]/40 dark:text-[#93c5fd]">
+              {t(STEP_KEYS[step - 1])}
+            </span>
+          ) : null}
           {!judge.isSystem ? (
             <span className={META_TAG_CLASS}>
               {t("judges.defense.customBadge")}

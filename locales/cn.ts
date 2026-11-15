@@ -6,6 +6,7 @@ import report from "./cn/report";
 import shared from "./cn/shared";
 import studio from "./cn/studio";
 import upload from "./cn/upload";
+import video from "./cn/video";
 import voice from "./cn/voice";
 import type { Dictionary } from "./types";
 
@@ -18,6 +19,7 @@ const cn: Dictionary = {
   studio,
   report,
   voice,
+  video,
   onboarding,
 };
 

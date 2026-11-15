@@ -6,6 +6,7 @@ import report from "./en/report";
 import shared from "./en/shared";
 import studio from "./en/studio";
 import upload from "./en/upload";
+import video from "./en/video";
 import voice from "./en/voice";
 
 const en = {
@@ -17,6 +18,7 @@ const en = {
   studio,
   report,
   voice,
+  video,
   onboarding,
 };
 

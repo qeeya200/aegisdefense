@@ -54,6 +54,9 @@ const studio = {
       badge: "深度质询模式",
       started: "已开启深度质询",
       focus: "聚焦：{trigger}",
+      step1: "STEP 1/3 · 基础验证",
+      step2: "STEP 2/3 · 边界探针",
+      step3: "STEP 3/3 · 脚手架",
     },
     guestBanner:
       "访客模式 · 剩余 {remaining}/{limit} 轮 · 登录后解锁云端历史、文件管理与报告导出",

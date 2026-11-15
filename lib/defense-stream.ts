@@ -75,6 +75,12 @@ function readDeepInquiry(value: unknown): DefenseDeepInquiry | null {
       typeof value.trigger === "string" && value.trigger.trim()
         ? value.trigger.trim()
         : null,
+    // The ladder round must survive the round trip back to the server, otherwise
+    // every follow-up is replayed as step 1 and the scaffolding step never fires.
+    round:
+      typeof value.round === "number" && Number.isFinite(value.round)
+        ? Math.min(4, Math.max(1, Math.round(value.round)))
+        : 1,
   };
 }
 

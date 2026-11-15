@@ -158,6 +158,13 @@ const account = {
       judgeTagsAdd: "添加标签",
       judgeTagsDelete: "删除",
       judgeTagsEmpty: "暂无标签，点击下方按钮添加",
+      videoTitle: "介绍视频",
+      videoHint:
+        "配置视频页的播放地址；留空时视频页显示未配置状态。保存后立即生效。",
+      videoUrl: "播放链接",
+      videoUrlHint:
+        "支持 MP4 / WebM / OGG 直链，其他链接会以嵌入页面方式打开；请确保允许跨域播放。",
+      videoPreview: "打开链接预览",
     },
     users: {
       title: "账号管理",

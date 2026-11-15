@@ -12,6 +12,7 @@ import {
   Sparkles,
   Trash2,
   UserRound,
+  Video,
   X,
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
@@ -76,6 +77,9 @@ interface AdminSettings {
   };
   judge: {
     tags: JudgeTagOption[];
+  };
+  video: {
+    url: string;
   };
 }
 
@@ -338,6 +342,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
     defense?: Partial<AdminSettings["defense"]>;
     smsGuard?: Partial<AdminSettings["smsGuard"]>;
     judge?: Partial<AdminSettings["judge"]>;
+    video?: Partial<AdminSettings["video"]>;
   }) => {
     const current = settingsRef.current;
     if (!current) return;
@@ -350,6 +355,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
       defense: { ...current.defense, ...(patch.defense ?? {}) },
       smsGuard: { ...current.smsGuard, ...(patch.smsGuard ?? {}) },
       judge: { ...current.judge, ...(patch.judge ?? {}) },
+      video: { ...current.video, ...(patch.video ?? {}) },
     };
 
     settingsRef.current = next;
@@ -431,6 +437,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
       defense,
       smsGuard: current.smsGuard,
       judge: current.judge,
+      video: current.video,
     });
     if (snapshot === savedSnapshotRef.current) return;
 
@@ -449,6 +456,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
           defense,
           smsGuard: current.smsGuard,
           judge: current.judge,
+          video: current.video,
         }),
       });
 
@@ -489,6 +497,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
           defense: latest.defense,
           smsGuard: latest.smsGuard,
           judge: latest.judge,
+          video: latest.video,
         }) !== savedSnapshotRef.current
       ) {
         scheduleAutoSave();
@@ -1066,6 +1075,53 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
               </div>
             </section>
           </div>
+
+          <section className="mt-5 border-t border-line/50 pt-4">
+            <div className="flex items-center gap-2">
+              <Video
+                className="h-3.5 w-3.5 shrink-0 text-[#2563eb] dark:text-[#93c5fd]"
+                strokeWidth={1.8}
+              />
+              <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-slate-100">
+                {t("admin.settings.videoTitle")}
+              </h3>
+            </div>
+            <p className="mt-1.5 max-w-xl text-[11px] leading-5 text-slate-400">
+              {t("admin.settings.videoHint")}
+            </p>
+            <div className="mt-3">
+              <label className={LABEL_CLASS} htmlFor="admin-video-url">
+                {t("admin.settings.videoUrl")}
+              </label>
+              <Input
+                id="admin-video-url"
+                value={settings.video.url}
+                onChange={(event) =>
+                  patchSettings({ video: { url: event.target.value } })
+                }
+                placeholder="https://example.com/intro.mp4"
+                radius="lg"
+                variant="flat"
+                classNames={{
+                  ...INPUT_CLASSES,
+                  input: cn(INPUT_CLASSES.input, "font-mono"),
+                }}
+              />
+              <p className="mt-1.5 text-[10px] leading-4 text-slate-600">
+                {t("admin.settings.videoUrlHint")}
+              </p>
+              {settings.video.url ? (
+                <a
+                  href={settings.video.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.12em] text-[#2563eb] transition-opacity hover:opacity-80 dark:text-[#93c5fd]"
+                >
+                  {t("admin.settings.videoPreview")}
+                </a>
+              ) : null}
+            </div>
+          </section>
 
           <section className="mt-5 border-t border-line/50 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-3">

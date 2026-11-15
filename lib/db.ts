@@ -34,6 +34,10 @@ const DEFAULT_FEATURE_SETTINGS = {
   sms: false,
 };
 
+const DEFAULT_VIDEO_SETTINGS = {
+  url: "",
+};
+
 const DEFAULT_GUEST_SETTINGS = {
   turnLimit: 5,
   windowHours: 12,
@@ -98,6 +102,11 @@ export interface JudgeSettings {
   tags: JudgeTagOption[];
 }
 
+export interface VideoSettings {
+  /** Playback URL configured by an administrator; empty hides the player. */
+  url: string;
+}
+
 export interface GlobalSettings {
   ai: AiSettings;
   sms: SmsSettings;
@@ -106,6 +115,7 @@ export interface GlobalSettings {
   defense: DefenseSettings;
   smsGuard: SmsGuardSettings;
   judge: JudgeSettings;
+  video: VideoSettings;
 }
 
 type Row = pg.QueryResultRow;
@@ -318,6 +328,7 @@ function mergeSettings(value: unknown): GlobalSettings {
   const defense = isRecord(source.defense) ? source.defense : {};
   const smsGuard = isRecord(source.smsGuard) ? source.smsGuard : {};
   const judge = isRecord(source.judge) ? source.judge : {};
+  const video = isRecord(source.video) ? source.video : {};
 
   return {
     ai: {
@@ -404,6 +415,11 @@ function mergeSettings(value: unknown): GlobalSettings {
     judge: {
       tags: readTagOptions(judge.tags),
     },
+    video: {
+      url: readString(video.url, DEFAULT_VIDEO_SETTINGS.url)
+        .trim()
+        .slice(0, 1_000),
+    },
   };
 }
 
@@ -432,6 +448,7 @@ export interface SettingsPatch {
   defense?: Partial<DefenseSettings>;
   smsGuard?: Partial<SmsGuardSettings>;
   judge?: Partial<JudgeSettings>;
+  video?: Partial<VideoSettings>;
 }
 
 export async function saveGlobalSettings(
@@ -446,6 +463,7 @@ export async function saveGlobalSettings(
     defense: { ...current.defense, ...(patch.defense ?? {}) },
     smsGuard: { ...current.smsGuard, ...(patch.smsGuard ?? {}) },
     judge: { ...current.judge, ...(patch.judge ?? {}) },
+    video: { ...current.video, ...(patch.video ?? {}) },
   };
   const sanitized = mergeSettings(next);
 
@@ -469,6 +487,7 @@ export async function getAdminSettingsView(): Promise<{
   defense: DefenseSettings;
   smsGuard: SmsGuardSettings;
   judge: JudgeSettings;
+  video: VideoSettings;
 }> {
   const settings = await getGlobalSettings();
   const secretSet = settings.sms.accessKeySecret.length > 0;
@@ -496,5 +515,6 @@ export async function getAdminSettingsView(): Promise<{
     defense: settings.defense,
     smsGuard: settings.smsGuard,
     judge: settings.judge,
+    video: settings.video,
   };
 }

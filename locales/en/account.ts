@@ -169,6 +169,13 @@ const account = {
       judgeTagsAdd: "Add tag",
       judgeTagsDelete: "Delete",
       judgeTagsEmpty: "No tags yet. Use the button below to add one",
+      videoTitle: "Intro video",
+      videoHint:
+        "Sets the playback URL on the video page. Leave it empty to show an unconfigured state. Changes apply immediately.",
+      videoUrl: "Playback URL",
+      videoUrlHint:
+        "Direct MP4 / WebM / OGG links play inline; other URLs are embedded. Make sure the host allows cross-origin playback.",
+      videoPreview: "Open preview",
     },
     users: {
       title: "Accounts",

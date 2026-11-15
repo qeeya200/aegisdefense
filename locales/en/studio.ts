@@ -64,6 +64,9 @@ const studio = {
       badge: "Deep inquiry",
       started: "Deep inquiry engaged",
       focus: "Focus: {trigger}",
+      step1: "STEP 1/3 · Baseline check",
+      step2: "STEP 2/3 · Boundary probe",
+      step3: "STEP 3/3 · Scaffold",
     },
     guestBanner:
       "Visitor mode · {remaining}/{limit} turns left. Sign in for cloud history, file management, and report export.",
