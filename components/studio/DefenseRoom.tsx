@@ -776,6 +776,7 @@ export function DefenseRoom() {
       deepInquiry,
       pressure,
       scenario,
+      persistRoster,
       commitMessages,
       t,
       language,
