@@ -46,11 +46,12 @@ const FALLBACK_FONT_SIZES: Record<UserAvatarSize, number> = {
   lg: 17,
 };
 
+// 尺寸含 2px 内描边，绿色圆点本体 = 外径 - 4px。
 const DOT_SIZE_CLASSES: Record<UserAvatarSize, string> = {
-  xs: "h-1.5 w-1.5",
-  sm: "h-2 w-2",
-  md: "h-2.5 w-2.5",
-  lg: "h-3 w-3",
+  xs: "h-2 w-2",
+  sm: "h-2.5 w-2.5",
+  md: "h-3.5 w-3.5",
+  lg: "h-4 w-4",
 };
 
 // Literal hex values: the global emerald/amber/slate tokens are intentionally
@@ -151,8 +152,11 @@ export function UserAvatar({
         <span
           aria-hidden="true"
           className={cn(
-            "absolute -bottom-0.5 -right-0.5 rounded-full transition-colors duration-200",
-            "ring-2 ring-[#ffffff] dark:ring-[#0f172a]",
+            // 贴在头像框内侧：负偏移 + ring 会溢出到父级 padding 外，
+            // 一旦祖先容器裁剪（滚动区、圆角卡片）圆点就会被切掉一角。
+            // 改用 bottom-0/right-0 + 内描边，完全不越界。
+            "absolute bottom-0 right-0 rounded-full border-2 transition-colors duration-200",
+            "border-[#ffffff] dark:border-[#0f172a]",
             DOT_SIZE_CLASSES[size],
             STATUS_DOT_CLASSES[presence],
           )}

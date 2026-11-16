@@ -7,6 +7,8 @@ import {
   Card,
   CardBody,
   CardHeader,
+  Select,
+  SelectItem,
 } from "@heroui/react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/Button";
@@ -104,28 +106,47 @@ export function JudgeSquadPanel({
           {t("judges.squad.title")}
         </span>
         {onPressureChange ? (
-          <div
-            role="group"
+          <Select
             aria-label={t("judges.squad.pressureLabel")}
-            className="ml-auto flex items-center gap-0.5 rounded-md border border-line/60 bg-white/[0.02] p-0.5"
+            disallowEmptySelection
+            size="sm"
+            radius="lg"
+            variant="flat"
+            selectedKeys={[pressure]}
+            onSelectionChange={(keys) => {
+              if (keys === "all") return;
+              const [next] = Array.from(keys);
+              if (typeof next === "string") {
+                onPressureChange(next as DefensePressure);
+              }
+            }}
+            className="ml-auto w-[88px]"
+            classNames={{
+              mainWrapper: "h-6 min-h-6",
+              trigger:
+                "h-6 min-h-6 rounded-md border border-line/60 bg-white/[0.02] px-1.5 shadow-none data-[hover=true]:bg-white/[0.02] group-data-[focus=true]:border-[#2563eb]/40 group-data-[focus=true]:bg-white/[0.02]",
+              innerWrapper: "min-h-6 py-0",
+              value:
+                "whitespace-nowrap font-mono text-[8px] tracking-[0.02em] text-[#2563eb] dark:text-[#93c5fd]",
+              selectorIcon: "h-3 w-3 text-slate-500",
+              popoverContent: "min-w-[120px] border border-line/60 bg-panel p-1",
+            }}
           >
             {PRESSURE_LEVELS.map((level) => (
-              <button
+              <SelectItem
                 key={level.value}
-                type="button"
-                onClick={() => onPressureChange(level.value)}
-                aria-pressed={pressure === level.value}
-                className={cn(
-                  "rounded px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em] transition-colors",
-                  pressure === level.value
-                    ? "bg-[#2563eb]/15 text-[#2563eb] dark:text-[#93c5fd]"
-                    : "text-slate-600 hover:text-slate-400",
-                )}
+                textValue={t(level.key)}
+                classNames={{
+                  base: "min-h-0 gap-1.5 rounded px-2 py-1 data-[hover=true]:bg-white/[0.04]",
+                  title:
+                    "font-mono text-[10.5px] tracking-[0.04em] text-slate-700 dark:text-slate-200",
+                  selectedIcon: "h-3 w-3 text-[#2563eb] dark:text-[#93c5fd]",
+                }}
               >
                 {t(level.key)}
-              </button>
+              </SelectItem>
             ))}
-          </div>
+          </Select>
         ) : null}
         {sortable ? (
           <span
