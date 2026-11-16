@@ -165,6 +165,10 @@ const account = {
       videoUrlHint:
         "支持 MP4 / WebM / OGG 直链，其他链接会以嵌入页面方式打开；请确保允许跨域播放。",
       videoPreview: "打开链接预览",
+      processVideoUrl: "AI 协同过程复现链接",
+      processVideoUrlHint:
+        "用于视频页第二个标签页；支持 MP4 / WebM / OGG 直链，其他链接会以嵌入页面方式打开。",
+      processVideoPreview: "打开复现链接预览",
     },
     users: {
       title: "账号管理",

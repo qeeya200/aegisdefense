@@ -176,6 +176,10 @@ const account = {
       videoUrlHint:
         "Direct MP4 / WebM / OGG links play inline; other URLs are embedded. Make sure the host allows cross-origin playback.",
       videoPreview: "Open preview",
+      processVideoUrl: "AI collaboration replay URL",
+      processVideoUrlHint:
+        "Used by the second tab on the video page. Direct MP4 / WebM / OGG links play inline; other URLs are embedded.",
+      processVideoPreview: "Open replay preview",
     },
     users: {
       title: "Accounts",

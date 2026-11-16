@@ -11,5 +11,10 @@ export const dynamic = "force-dynamic";
 
 export default async function VideoPage() {
   const settings = await getGlobalSettings();
-  return <VideoStage url={settings.video.url} />;
+  return (
+    <VideoStage
+      url={settings.video.url}
+      processUrl={settings.video.processUrl}
+    />
+  );
 }

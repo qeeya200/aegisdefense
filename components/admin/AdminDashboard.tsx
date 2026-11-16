@@ -80,6 +80,7 @@ interface AdminSettings {
   };
   video: {
     url: string;
+    processUrl: string;
   };
 }
 
@@ -1118,6 +1119,38 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
                   className="mt-2 inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.12em] text-[#2563eb] transition-opacity hover:opacity-80 dark:text-[#93c5fd]"
                 >
                   {t("admin.settings.videoPreview")}
+                </a>
+              ) : null}
+            </div>
+            <div className="mt-3">
+              <label className={LABEL_CLASS} htmlFor="admin-video-process-url">
+                {t("admin.settings.processVideoUrl")}
+              </label>
+              <Input
+                id="admin-video-process-url"
+                value={settings.video.processUrl}
+                onChange={(event) =>
+                  patchSettings({ video: { processUrl: event.target.value } })
+                }
+                placeholder="https://example.com/process.mp4"
+                radius="lg"
+                variant="flat"
+                classNames={{
+                  ...INPUT_CLASSES,
+                  input: cn(INPUT_CLASSES.input, "font-mono"),
+                }}
+              />
+              <p className="mt-1.5 text-[10px] leading-4 text-slate-600">
+                {t("admin.settings.processVideoUrlHint")}
+              </p>
+              {settings.video.processUrl ? (
+                <a
+                  href={settings.video.processUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.12em] text-[#2563eb] transition-opacity hover:opacity-80 dark:text-[#93c5fd]"
+                >
+                  {t("admin.settings.processVideoPreview")}
                 </a>
               ) : null}
             </div>

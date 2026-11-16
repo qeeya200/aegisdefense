@@ -36,6 +36,7 @@ const DEFAULT_FEATURE_SETTINGS = {
 
 const DEFAULT_VIDEO_SETTINGS = {
   url: "",
+  processUrl: "",
 };
 
 const DEFAULT_GUEST_SETTINGS = {
@@ -103,8 +104,10 @@ export interface JudgeSettings {
 }
 
 export interface VideoSettings {
-  /** Playback URL configured by an administrator; empty hides the player. */
+  /** Demo playback URL configured by an administrator; empty hides the player. */
   url: string;
+  /** AI collaboration replay URL; empty shows the unconfigured state. */
+  processUrl: string;
 }
 
 export interface GlobalSettings {
@@ -417,6 +420,12 @@ function mergeSettings(value: unknown): GlobalSettings {
     },
     video: {
       url: readString(video.url, DEFAULT_VIDEO_SETTINGS.url)
+        .trim()
+        .slice(0, 1_000),
+      processUrl: readString(
+        video.processUrl,
+        DEFAULT_VIDEO_SETTINGS.processUrl,
+      )
         .trim()
         .slice(0, 1_000),
     },

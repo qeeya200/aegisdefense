@@ -187,9 +187,11 @@ export async function PUT(request: Request) {
   }
 
   if (isRecord(body.video)) {
-    const url = readString(body.video.url);
-    if (url !== undefined) {
-      const trimmed = url.trim().slice(0, 1_000);
+    const video: SettingsPatch["video"] = {};
+    for (const key of ["url", "processUrl"] as const) {
+      const value = readString(body.video[key]);
+      if (value === undefined) continue;
+      const trimmed = value.trim().slice(0, 1_000);
       if (trimmed && !/^https?:\/\/\S+$/i.test(trimmed)) {
         return Response.json(
           {
@@ -201,8 +203,9 @@ export async function PUT(request: Request) {
           { status: 400, headers: { "Cache-Control": "no-store" } },
         );
       }
-      patch.video = { url: trimmed };
+      video[key] = trimmed;
     }
+    patch.video = video;
   }
 
   await saveGlobalSettings(patch);
